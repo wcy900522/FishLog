@@ -1,0 +1,8 @@
+<fieldset class="form-section" id="sea-observation" hidden><legend>海钓观察<small>选填</small></legend><div class="form-grid">
+<label class="form-label">作钓方式<select id="catch-method" class="form-select"><option value="">未填写</option>{% for k,v in catch_methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label class="form-label">作钓水深（米）<input id="catch-depth" class="form-control" type="number" min="0" max="999999.99" step=".01"></label>
+<label class="form-label">假饵<input id="catch-lure" class="form-control" maxlength="100"></label>
+<label class="form-label">钓组<input id="catch-rig" class="form-control" maxlength="100"></label>
+<label class="form-label">潮汐资料来源<select id="catch-tide-source" class="form-select"><option value="">未填写</option>{% for k,v in catch_tides.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label class="form-label">选择鱼种（可多选，与上方鱼种同步）<select id="catch-species" class="form-select" multiple size="4"></select></label>
+</div></fieldset><p id="catch-editor-status" class="col-12" role="status"></p>

@@ -1,0 +1,19 @@
+{% extends "sea_base.html" %}{% from "_sea_discovery.html" import add_spot_link,card,filters with context %}
+{% block title %}海钓钓点 · AnglrLog{% endblock %}
+{% block sea_content %}<header class="sea-heading">
+<h1>海钓钓点</h1><div class="sea-actions">{{ add_spot_link() }}<a href="{{ f.url('/sea/map',**state) }}">切换到地图 →</a></div>
+</header>
+<div class="sea-layout"><aside>{{ filters('/sea/spots') }}</aside><section aria-label="筛选结果">
+<div class="sea-cards">{% for s in items %}{{ card(s) }}{% else %}<p class="sea-empty">当前条件下暂无公开地点。<a href="/sea/spots">查看全部</a></p>{% endfor %}</div>
+<nav class="sea-pagination" aria-label="结果分页">
+{% if state.offset %}<a href="{{ f.url('/sea/spots',offset=[0,state.offset-24]|max,lat=state.lat,lng=state.lng,z=state.z) }}">← 上一页</a>{% endif %}
+{% if items %}<span>第 {{ (state.offset or 0)//24+1 }} 页</span>{% endif %}
+{% if more %}<a href="{{ f.url('/sea/spots',offset=(state.offset or 0)+24,lat=state.lat,lng=state.lng,z=state.z) }}">下一页 →</a>{% endif %}</nav>
+</section></div>{% endblock %}
+
+
+{% block extra_js %}
+{{ super() }}
+{% include '_taxonomy_assets.html' %}
+<script src="/static/js/sea-classification.js?v=20261216-2"></script>
+{% endblock %}

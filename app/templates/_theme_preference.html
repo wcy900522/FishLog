@@ -1,0 +1,57 @@
+<script>
+(() => {
+    const preferenceKey = 'anglrlog.theme';
+    const root = document.documentElement;
+    const chromeColor = document.querySelector('meta[name="theme-color"]');
+    const colors = {dark: '#061E2D', light: '#F6FCFF'};
+    let savedTheme;
+
+    function apply(theme) {
+        root.setAttribute('data-bs-theme', theme);
+        chromeColor.content = colors[theme];
+        const isLight = theme === 'light';
+        for (const toggle of document.querySelectorAll('[data-theme-toggle]')) {
+            toggle.setAttribute('aria-pressed', String(isLight));
+            toggle.title = isLight ? '切换至蔚蓝深海' : '切换至晴日海岸';
+        }
+    }
+
+    function syncPreference(event) {
+        let preference;
+        try {
+            if (event && event.storageArea !== localStorage) return;
+            preference = localStorage.getItem(preferenceKey);
+        } catch {
+            // Keep the current theme when the browser blocks storage.
+            return;
+        }
+        // Keep an unsaved choice on history restore if storage hasn't changed.
+        if (preference === savedTheme) return;
+        savedTheme = preference;
+        apply(preference === 'light' ? 'light' : 'dark');
+    }
+
+    syncPreference();
+    window.addEventListener('storage', event => {
+        if (event.key === preferenceKey || event.key === null) syncPreference(event);
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) syncPreference();
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+        apply(root.getAttribute('data-bs-theme'));
+        for (const toggle of document.querySelectorAll('[data-theme-toggle]')) {
+            toggle.addEventListener('click', () => {
+                const next = root.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light';
+                apply(next);
+                try {
+                    localStorage.setItem(preferenceKey, next);
+                    savedTheme = next;
+                } catch {
+                    // The active theme remains usable without persistence.
+                }
+            });
+        }
+    }, {once: true});
+})();
+</script>

@@ -1,0 +1,332 @@
+/* AnglrLog V5 dual theme palettes: Abyssal Bioluminescence (dark) & Sunlit Reef (light). */
+:root, :root[data-bs-theme="dark"] {
+    color-scheme: dark;
+    --surface-page: #041520;
+    --surface-header: #061E2D;
+    --surface-header-glass: rgb(6 29 44 / 84%);
+    --surface-section: #082435;
+    --surface-elevated: #0D2F44;
+    --surface-input: #061B29;
+    --surface-hover: #103952;
+    --surface-selected: #124360;
+    --text-primary: #EFF9FF;
+    --text-heading: #F3FBFF;
+    --text-secondary: #A8CBE0;
+    --text-muted: #82A8BF;
+    --brand-primary: #2CE0F2;
+    --brand-hover: #72EEFA;
+    --brand-active: #0EC2D6;
+    --action-ink: #041824;
+    --action-primary: var(--brand-primary);
+    --action-hover: var(--brand-hover);
+    --action-support: #2AD6B8;
+    --status-ok: #2AD6B8;
+    --status-caution: #FBBF24;
+    --status-forbidden: #FB7185;
+    --info-tone: #5BB2FF;
+    --status-warning-text: #FCD34D;
+    --status-danger-text: #FFA1B1;
+    --status-info-text: #8CC8FF;
+    --status-success-text: #5EEAD4;
+    --warning-ink: #041520;
+    --danger-ink: #041520;
+    --border-subtle: #18445E;
+    --border-card: color-mix(in srgb, #3596B8 28%, #0E3147);
+    --border-hover: #3EA6CA;
+    --border-control: #4E82A1;
+    --border-focus: var(--brand-hover);
+    --brand-gold: #F2BE70;
+    --nature-sand: #D7B57E;
+    --disabled-text: #7393A8;
+    --disabled-surface: #0F2637;
+    --color-hot: #FB923C;
+    --hot-text: #FDBA74;
+    --color-achievement: #A78BFA;
+    --achievement-text: #C4B5FD;
+    --lake-scene: #072334;
+    --coast-scene: #062236;
+    --on-photo: #EFF9FF;
+    --photo-ink: #041520;
+    --chart-rain: var(--status-info-text);
+    --chart-tide: var(--brand-primary);
+    --chart-wind: var(--action-support);
+    --chart-wave: var(--info-tone);
+    --c-accent-rgb: 44, 224, 242;
+    --water-glint-rgb: 114, 238, 250;
+    --amber-glow-rgb: 242, 190, 112;
+    --s-inverse-rgb: 8, 36, 53;
+    --bs-primary-rgb: 44, 224, 242;
+    --bs-success-rgb: 42, 214, 184;
+    --bs-warning-rgb: 251, 191, 36;
+    --bs-danger-rgb: 251, 113, 133;
+    --bs-info-rgb: 91, 178, 255;
+    --surface-sheen: linear-gradient(180deg, rgba(var(--c-accent-rgb), .062) 0%, rgba(var(--c-accent-rgb), .012) 46%, transparent 100%);
+    --surface-lip: inset 0 1px 0 color-mix(in srgb, var(--brand-hover) 16%, transparent);
+    --sh-1: 0 4px 16px -4px rgb(2 10 18 / 38%);
+    --sh-2: 0 10px 28px -6px rgb(2 10 18 / 50%), 0 0 0 1px rgb(44 224 242 / 5%);
+    --sh-3: 0 20px 48px -10px rgb(1 8 15 / 66%), 0 0 26px -8px rgb(44 224 242 / 14%);
+    --page-atmosphere:
+        radial-gradient(66% 38% at 16% 0%, rgb(44 224 242 / 8.5%), transparent 72%),
+        radial-gradient(54% 34% at 84% 4%, rgb(42 214 184 / 6%), transparent 70%),
+        radial-gradient(45% 30% at 78% 18%, rgb(242 190 112 / 4%), transparent 72%);
+    --skeleton-shimmer: linear-gradient(100deg, transparent 18%, rgb(114 238 250 / 12%) 50%, transparent 82%);
+}
+
+:root[data-bs-theme="light"] {
+    color-scheme: light;
+    --surface-page: #EAF5FA;
+    --surface-header: #F6FCFF;
+    --surface-header-glass: rgb(246 252 255 / 86%);
+    --surface-section: #FFFFFF;
+    --surface-elevated: #F3FAFE;
+    --surface-input: #FFFFFF;
+    --surface-hover: #DAF0FA;
+    --surface-selected: #CEEAF7;
+    --text-primary: #0D2D42;
+    --text-heading: #0A2538;
+    --text-secondary: #3A6077;
+    --text-muted: #476C82;
+    --brand-primary: #00799E;
+    --brand-hover: #006585;
+    --brand-active: #00526E;
+    --action-ink: #FFFFFF;
+    --action-primary: var(--brand-primary);
+    --action-hover: var(--brand-hover);
+    --action-support: #007D6B;
+    --status-ok: #007D6B;
+    --status-caution: #B47708;
+    --status-forbidden: #DC3545;
+    --info-tone: #1E64D8;
+    --status-warning-text: #895A06;
+    --status-danger-text: #B42336;
+    --status-info-text: #184EB8;
+    --status-success-text: #006554;
+    --warning-ink: #FFFFFF;
+    --danger-ink: #FFFFFF;
+    --border-subtle: #C7E1EE;
+    --border-card: #C3DFED;
+    --border-hover: #3B84A6;
+    --border-control: #547D94;
+    --border-focus: var(--brand-active);
+    --brand-gold: #945C10;
+    --nature-sand: #8B632E;
+    --disabled-text: #5C7B8D;
+    --disabled-surface: #E1ECF3;
+    --color-hot: #C25E12;
+    --hot-text: #9C460C;
+    --color-achievement: #7C3AED;
+    --achievement-text: #6D28D9;
+    --lake-scene: #E0F2FB;
+    --coast-scene: #E2F1FC;
+    --on-photo: #EFF9FF;
+    --photo-ink: #041520;
+    --chart-rain: var(--status-info-text);
+    --chart-tide: var(--brand-primary);
+    --chart-wind: var(--action-support);
+    --chart-wave: var(--info-tone);
+    --c-accent-rgb: 0, 121, 158;
+    --water-glint-rgb: 0, 101, 133;
+    --amber-glow-rgb: 180, 119, 8;
+    --s-inverse-rgb: 255, 255, 255;
+    --bs-primary-rgb: 0, 121, 158;
+    --bs-success-rgb: 0, 125, 107;
+    --bs-warning-rgb: 180, 119, 8;
+    --bs-danger-rgb: 220, 53, 69;
+    --bs-info-rgb: 30, 100, 216;
+    --surface-sheen: linear-gradient(180deg, rgb(255 255 255 / 82%) 0%, rgba(var(--c-accent-rgb), .028) 100%);
+    --surface-lip: inset 0 1px 0 rgb(255 255 255 / 92%);
+    --sh-1: 0 3px 12px -3px rgb(11 45 68 / 7%);
+    --sh-2: 0 10px 26px -6px rgb(11 45 68 / 12%);
+    --sh-3: 0 18px 42px -8px rgb(11 45 68 / 18%);
+    --page-atmosphere:
+        radial-gradient(65% 38% at 15% 0%, rgb(14 165 233 / 9%), transparent 72%),
+        radial-gradient(55% 34% at 85% 4%, rgb(20 184 166 / 7%), transparent 70%),
+        radial-gradient(42% 28% at 80% 16%, rgb(245 158 11 / 5%), transparent 70%);
+    --skeleton-shimmer: linear-gradient(100deg, transparent 18%, rgb(255 255 255 / 72%) 50%, transparent 82%);
+}
+
+:root {
+    --lake-light: var(--action-primary);
+    --coast-light: var(--status-info-text);
+    --surface-card: var(--surface-section);
+    --surface-scrim: color-mix(in srgb, var(--photo-ink) 72%, transparent);
+    --surface-overlay: var(--surface-elevated);
+    --text-body-secondary: var(--text-secondary);
+    --action-deep: var(--surface-selected);
+    --button-primary-fill: var(--brand-primary);
+    --button-primary-hover: var(--brand-hover);
+    --button-primary-ink: var(--action-ink);
+    --disabled-border: var(--border-subtle);
+    --status-unknown: var(--text-muted);
+    --status-success: var(--status-success-text);
+    --status-warning: var(--status-warning-text);
+    --status-danger: var(--status-danger-text);
+    --status-info: var(--status-info-text);
+    --border-divider: color-mix(in srgb, var(--text-secondary) 16%, transparent);
+    --nature-muted: var(--action-support);
+    --c-primary: var(--text-heading);
+    --c-primary-hover: var(--action-hover);
+    --c-primary-soft: var(--surface-selected);
+    --c-primary-rgb: var(--bs-primary-rgb);
+    --c-accent: var(--action-primary);
+    --c-accent-hover: var(--action-hover);
+    --c-accent-soft: var(--surface-selected);
+    --c-amber: var(--status-warning);
+    --c-amber-text: var(--status-warning-text);
+    --c-amber-soft: color-mix(in srgb, var(--status-caution) 15%, var(--surface-section));
+    --c-danger: var(--status-danger-text);
+    --c-danger-hover: var(--status-danger-text);
+    --c-danger-soft: color-mix(in srgb, var(--status-forbidden) 15%, var(--surface-section));
+    --c-success: var(--status-success-text);
+    --c-success-soft: color-mix(in srgb, var(--status-ok) 15%, var(--surface-section));
+    --c-info: var(--status-info-text);
+    --c-info-soft: color-mix(in srgb, var(--info-tone) 14%, var(--surface-card));
+    --water-deep: var(--surface-page);
+    --water-mid: var(--surface-section);
+    --water-shallow: var(--nature-muted);
+    --water-glint: var(--action-hover);
+    --water-gradient: linear-gradient(125deg, var(--surface-elevated) 0%, var(--surface-section) 100%);
+    --water-contours: url('/static/svg/water-contours.svg');
+    --s-page: var(--surface-page);
+    --s-card: var(--surface-card);
+    --s-muted: var(--surface-section);
+    --s-inverse: var(--surface-section);
+    --s-inverse-2: var(--surface-card);
+    --t-1: var(--text-primary);
+    --t-2: var(--text-secondary);
+    --t-3: var(--text-muted);
+    --t-inverse: var(--text-primary);
+    --t-inverse-2: var(--text-body-secondary);
+    --b-1: var(--border-subtle);
+    --b-2: var(--border-control);
+    --b-inverse: var(--border-subtle);
+    --focus-ring: 0 0 0 3px rgba(var(--c-accent-rgb), .26);
+    --motion-fast: 170ms;
+    --motion-state: 240ms;
+    --motion-enter: 460ms;
+    /* One shared icon scale. Legacy brand sizes alias semantic roles. */
+    --icon-nav-size: 22px;
+    --icon-heading-size: 24px;
+    --icon-action-size: 19px;
+    --icon-weather-size: 76px;
+    --icon-marine-size: 52px;
+    --icon-metric-size: 26px;
+    --icon-stroke-width: 1.8;
+    --icon-color-primary: var(--action-primary);
+    --icon-color-secondary: var(--text-secondary);
+    --icon-color-muted: var(--text-muted);
+    --icon-dense: 18px;
+    --icon-action: var(--icon-action-size);
+    --icon-feature: 40px;
+    --icon-hero: var(--icon-weather-size);
+    --radius-panel: 18px;
+    --radius-hero: 22px;
+    --motion-dialog: 210ms;
+    --motion-complete: 320ms;
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --ease-water: cubic-bezier(.37, 0, .23, 1);
+    --bs-body-color: var(--text-primary);
+    --bs-body-bg: var(--surface-page);
+    --bs-secondary-color: var(--text-secondary);
+    --bs-secondary-bg: var(--surface-section);
+    --bs-tertiary-bg: var(--surface-hover);
+    --bs-border-color: var(--border-card);
+    --bs-emphasis-color: var(--text-heading);
+    --bs-link-color: var(--action-primary);
+    --bs-link-hover-color: var(--action-hover);
+    --bs-link-color-rgb: var(--c-accent-rgb);
+    --bs-link-hover-color-rgb: var(--water-glint-rgb);
+    --bs-primary: var(--brand-primary);
+    --bs-focus-ring-color: rgba(var(--c-accent-rgb), .26);
+    --bs-primary-bg-subtle: var(--surface-selected);
+    --bs-primary-text-emphasis: var(--action-primary);
+    --bs-primary-border-subtle: var(--border-card);
+    --bs-success: var(--status-ok);
+    --bs-warning: var(--status-caution);
+    --bs-danger: var(--status-forbidden);
+    --bs-info: var(--info-tone);
+    --bs-success-bg-subtle: var(--c-success-soft);
+    --bs-warning-bg-subtle: var(--c-amber-soft);
+    --bs-danger-bg-subtle: var(--c-danger-soft);
+    --bs-info-bg-subtle: var(--c-info-soft);
+    --bs-success-text-emphasis: var(--status-success-text);
+    --bs-warning-text-emphasis: var(--status-warning-text);
+    --bs-danger-text-emphasis: var(--status-danger-text);
+    --bs-info-text-emphasis: var(--status-info-text);
+    --button-primary-active: var(--brand-active);
+    --photo-scrim: color-mix(in srgb, var(--photo-ink) 74%, transparent);
+    --scrim-solid: var(--photo-ink);
+    --hot-surface: color-mix(in srgb, var(--color-hot) 13%, var(--surface-card));
+    --achievement-surface: color-mix(in srgb, var(--color-achievement) 14%, var(--surface-card));
+    --bs-success-border-subtle: var(--c-success);
+    --bs-warning-border-subtle: var(--c-amber-text);
+    --bs-danger-border-subtle: var(--c-danger);
+    --bs-info-border-subtle: var(--c-info);
+    /* ---- 圆角 ---- */
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-pill: 999px;
+
+    /* ---- 间距 ---- */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 24px;
+    --sp-6: 32px;
+    --sp-7: 48px;
+    --sp-8: 64px;
+
+    /* ---- 字体 ---- */
+    --ff-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+    --ff-display: 'Fraunces', Georgia, serif;
+    --fs-xs: 0.8125rem;
+    --fs-sm: 0.875rem;
+    --fs-md: 1rem;
+    --fs-lg: 1.125rem;
+    --fs-xl: 1.375rem;
+    --fs-2xl: 1.75rem;
+    --fs-3xl: 2.5rem;
+    --fs-4xl: clamp(2.75rem, 5vw, 4.25rem);
+    --lh-tight: 1.2;
+    --lh-body: 1.7;
+
+    /* ---- 层级 ---- */
+    --z-nav: 100;
+    --z-dropdown: 200;
+    --z-sticky: 90;
+    --z-modal-backdrop: 1040;
+    --z-modal: 1050;
+    --z-toast: 1100;
+
+    /* ---- 布局 ---- */
+    --container-max: 1200px;
+    --container-pad: clamp(16px, 3vw, 32px);
+    --nav-h: 64px;
+    --tabbar-h: 60px;
+
+    /* ---- 勋章 ---- */
+    --medal-gold: #F2BE70;
+    --medal-silver: #C9D5DC;
+    --medal-bronze: #D9A577;
+    --medal-gold-ink: #4E3700;
+    --medal-silver-ink: #2E3B45;
+    --medal-bronze-ink: #5C3A16;
+}
+
+/* Desktop containers include their inline padding. Mobile tokens stay unchanged. */
+@media (min-width: 1024px) {
+    :root {
+        --container-max: 1560px;
+        --container-pad: 32px;
+        --desktop-form-max: 1280px;
+        --desktop-reading-max: 900px;
+    }
+}
+@media (min-width: 1920px) {
+    :root {
+        --container-max: 1800px;
+        --container-pad: 40px;
+    }
+}

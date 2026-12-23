@@ -1,0 +1,1135 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% set needs_map = true %}
+
+{% block title %}发现钓点 - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/spot-catalog.css?v={{ theme_v }}">
+<link rel="stylesheet" href="/static/css/pages/spots.css?v={{ theme_v }}-water">
+{% endblock %}
+
+{% block body_class %}page-explore{% endblock %}
+
+{% block content %}
+<div class="container-app container-app--wide">
+    {% call page_head('发现钓点', icon='fa-map-location-dot', sub='正在加载…', sub_id='spotsSummary', compact=True) %}
+        {% if sea_public_enabled is defined and sea_public_enabled() %}<a class="btn btn-secondary" href="/sea">海钓专区</a>{% endif %}
+        <button class="btn btn-primary" id="addSpotBtn" type="button"><i class="fas fa-plus" aria-hidden="true"></i>新增钓点</button>
+    {% endcall %}
+
+    <div class="toolbar reveal">
+        <div class="toolbar__search">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" class="form-control" id="spotKeywordFilter" placeholder="搜索名称、城市、目标鱼、描述" aria-label="搜索钓点">
+        </div>
+        <button class="btn btn-secondary" type="button" onclick="applySpotFilters()">搜索</button>
+        <details class="filter-more">
+          <summary>筛选<span id="spotFilterSummary"></span></summary>
+          <div class="toolbar__side">
+            <div class="catalog-actions"><button class="btn btn-secondary" id="spotPrev" onclick="spotPage=Math.max(0,spotPage-1);loadMySpots()">上一页</button><span id="spotPageLabel" role="status"></span><button class="btn btn-secondary" id="spotNext" onclick="spotPage++;loadMySpots()">下一页</button></div><select class="form-select" id="spotScope" aria-label="钓点范围"><option value="all">全部钓点</option><option value="mine">我的钓点</option><option value="archived">我的归档钓点</option></select>
+            <select class="form-select" id="spotWaterFilter" aria-label="水体类型">
+                <option value="">全部水体</option>
+                {% for value, label in spot_water_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+            <input type="text" class="form-control" id="spotTagFilter" placeholder="标签：路亚、黑坑、夜钓" aria-label="标签">
+            <button class="btn btn-secondary" id="applySpotFiltersBtn">筛选</button>
+            <button class="btn btn-ghost" id="resetSpotFiltersBtn">重置</button>
+          </div>
+          <section class="catalog-filters" aria-label="海钓地点筛选">
+              <label>海域与沿海区域<select class="form-select" id="catalogRegion"><option value="">全部区域</option><option value="bohai">环渤海</option><option value="northern_yellow_sea">黄海北部</option><option value="liaoning">辽宁沿海</option><option value="hebei">河北沿海</option><option value="tianjin">天津沿海</option></select></label>
+              <label>地点类型<select class="form-select" id="catalogType"><option value="">全部类型</option><option value="shore">岸钓区域</option><option value="port">渔港码头</option><option value="island">海岛</option><option value="marine_ranch">海洋牧场</option><option value="boat_area">船钓海域</option><option value="fishing_service">海钓服务</option></select></label>
+              <label>省份<select class="form-select" id="catalogProvince"><option value="">全部省份</option></select></label>
+              <label>城市<select class="form-select" id="catalogCity"><option value="">全部城市</option></select></label>
+              <label>区县<select class="form-select" id="catalogDistrict"><option value="">全部区县</option></select></label>
+              <label>垂钓状态<select class="form-select" id="catalogConfirmed"><option value="">全部状态</option><option value="confirmed_fishing">可垂钓</option><option value="conditional_fishing">需许可或购票</option><option value="prohibited">禁钓</option><option value="unknown">待核实</option></select></label>
+          </section>
+          <div id="spotTaxonomyFields"></div>
+        </details>
+    </div>
+
+    <p class="catalog-notice">海岛、渔港和海洋牧场的收录不代表允许垂钓，请查看地点限制及资料核实时间。</p>
+    <button class="btn btn-secondary w-100 spots-map-toggle" type="button" id="spotsMapToggle" aria-expanded="false" aria-controls="spotsMapPanel">
+        <i class="fas fa-map"></i>展开地图
+    </button>
+
+    <div class="spots-layout">
+        <aside class="spots-layout__map" id="spotsMapPanel">
+            <div class="spots-map-caption"><span id="spotSelection" role="status">选择地点，查看水域与作钓信息</span><button type="button" class="btn btn-ghost btn-sm" onclick="fitSpotResults()">适配结果</button></div>
+            <p id="spotsMapStatus" class="results-status" role="status" hidden></p>
+            <div class="map-frame">
+                <div id="spotsMap" class="spots-map" aria-label="钓点位置地图"></div>
+            </div>
+        </aside>
+        <div class="spots-layout__list">
+            <p class="results-status" id="spotResults" role="status"></p>
+            <div class="row g-3" id="mySpots"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 钓点编辑/新增 抽屉 -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="spotModal" aria-labelledby="spotModalTitle">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title" id="spotModalTitle"><i class="fas fa-plus" aria-hidden="true"></i> 新增钓点</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form id="spotForm" novalidate>
+            <fieldset class="form-section">
+                <legend><i class="fas fa-signature"></i>基本信息</legend>
+                <div class="form-grid">
+                    <div class="span-all">
+                        <label class="form-label req" for="spotName">钓点名称</label>
+                        <input type="text" class="form-control" id="spotName" maxlength="100" placeholder="如某某河、某某湖、某某港防波堤" required>
+                    </div>
+                    <div class="span-all">
+                        <label class="form-label" for="waterType">水体类型</label>
+                        <select class="form-select" id="waterType">
+                            <option value="">选择水体类型</option>
+                            {% for value, label in spot_water_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select>
+                        <p id="seaSpotReviewNotice" class="form-hint" hidden>审核通过后会出现在海钓钓点列表。</p>
+                    </div>
+                    <details class="span-all">
+                        <summary>限定省市（选填）</summary>
+                        <div class="form-grid mt-2">
+                    <div>
+                        <label class="form-label" for="provinceSelect">省份</label>
+                        <select class="form-select" id="provinceSelect">
+                            <option value="">选择省份</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" for="citySelect">城市</label>
+                        <select class="form-select" id="citySelect">
+                            <option value="">先选择省份</option>
+                        </select>
+                    </div>
+                        </div>
+                    </details>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend><i class="fas fa-map-pin"></i>地图位置</legend>
+                <div class="spot-location-picker">
+                    <label class="form-label" for="spotLocationKeyword">补充地址（选填）</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="spotLocationKeyword" maxlength="300" aria-describedby="locationStatus" placeholder="如有同名地点，可填写附近街道或门牌">
+                        <button type="button" class="btn btn-secondary" id="searchSpotLocationBtn" aria-label="搜索位置">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="useCurrentLocationBtn" aria-label="使用当前位置">
+                            <i class="fas fa-location-crosshairs"></i>
+                        </button>
+                    </div>
+                    <div class="spot-location-results" id="spotLocationResults" role="status" aria-live="polite"></div>
+                    <div class="spot-location-map" id="spotPickerMap"></div>
+                    <div class="spot-location-selected" id="selectedLocationText">
+                        <i class="fas fa-circle-info"></i> 等待钓点名称
+                    </div>
+                    <input type="hidden" id="latitude" required>
+                    <input type="hidden" id="longitude" required>
+                </div>
+                <small class="form-hint" id="locationStatus">输入钓点名称后自动标记，可点地图调整。</small>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend><i class="fas fa-fish"></i>鱼情与标签</legend>
+                <div class="form-grid">
+                    <div class="span-all">
+                        <label class="form-label" for="targetSpecies">目标鱼种</label>
+                        <input type="text" class="form-control" id="targetSpecies" maxlength="255" aria-describedby="targetSpeciesHelp" placeholder="从下方多选，或手动填写">
+                        <div class="species-picker" id="targetSpeciesPicker"></div>
+                        <small class="form-hint" id="targetSpeciesHelp">可混合选择和手填，多个鱼种用顿号或逗号分隔。</small>
+                    </div>
+                    <div class="span-all">
+                        <label class="form-label" for="bestSeason">最佳季节</label>
+                        <input type="text" class="form-control" id="bestSeason" placeholder="例如：春末夏初、秋季">
+                    </div>
+                    <div class="span-all">
+                        <span class="form-label">标签</span>
+                        <div class="chip-row" id="spotTags">
+                            <button class="chip chip--sm spot-tag-option" type="button" data-tag="海钓">海钓</button>
+                            <button class="chip chip--sm spot-tag-option" type="button" data-tag="路亚">路亚</button>
+                            <button class="chip chip--sm spot-tag-option" type="button" data-tag="台钓">台钓</button>
+                            <button class="chip chip--sm spot-tag-option" type="button" data-tag="黑坑">黑坑</button>
+                            <button class="chip chip--sm spot-tag-option" type="button" data-tag="野钓">野钓</button>
+                            <button class="chip chip--sm spot-tag-option" type="button" data-tag="技术分享">技术分享</button>
+                            <button class="chip chip--sm spot-tag-option" type="button" data-tag="装备评测">装备评测</button>
+                            <button class="chip chip--sm spot-tag-option" type="button" data-tag="钓点攻略">钓点攻略</button>
+                        </div>
+                        <small class="form-hint">最多选择 2 个标签</small>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend><i class="fas fa-image"></i>照片与描述</legend>
+                <div class="form-grid">
+                    <div class="span-all">
+                        <label class="form-label" for="spotImages">钓点照片</label>
+                        <input type="file" class="form-control" id="spotImages" accept="image/*" capture="environment" multiple>
+                        <label><input type="checkbox" id="photoConsent"> 允许审核后公开本次上传的照片</label>
+                        <small class="form-hint">可拍照或从相册选择，最多 3 张</small>
+                        <div class="spot-photo-preview mt-2" id="spotPhotoPreview"></div>
+                    </div>
+                    <div class="span-all">
+                        <label class="form-label" for="spotDesc">钓点描述</label>
+                        <textarea class="form-control" id="spotDesc" rows="4" placeholder="钓点特点、常见鱼种、最佳钓鱼时间…"></textarea>
+                    </div>
+                </div>
+            </fieldset>
+        </form>
+    </div>
+    <div class="offcanvas-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="offcanvas">取消</button>
+        <button type="button" class="btn btn-primary" id="saveSpotBtn">
+            <i class="fas fa-check"></i>保存钓点
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+{% include '_taxonomy_assets.html' %}
+<script src="/static/js/spot-catalog.js?v={{ theme_v }}"></script>
+<script>
+const token = localStorage.getItem('token');
+const requestedSpotForm = new URLSearchParams(location.search).get('add');
+const openSpotFormOnLoad = requestedSpotForm === '1' || requestedSpotForm === 'sea';
+const waterTypeLabels = {{ spot_water_types | tojson }};
+const seaDirectoryEnabled = {{ sea_hub_enabled | tojson }};
+const freshwaterSpecies = {
+    label: '常见淡水鱼',
+    names: ['鲫鱼', '鲤鱼', '草鱼', '青鱼', '鳊鱼', '鲢鱼', '鳙鱼', '翘嘴', '罗非鱼', '大口黑鲈', '鳜鱼', '黑鱼', '马口', '军鱼', '鲶鱼'],
+};
+const marineSpecies = {
+    label: '常见海水鱼',
+    names: ['海鲈', '黑鲷', '黄鳍鲷', '鲅鱼', '小黄鱼', '白鲳', '石斑鱼', '虎头鱼'],
+};
+const estuarySpecies = {
+    label: '常见河口鱼',
+    names: ['海鲈', '鲻鱼', '梭鱼', '黑鲷', '黄鳍鲷'],
+};
+let currentSpotId = null;
+let provinces = [];
+let isSavingSpot = false;
+let allMySpots = [];
+let spotPage=0;
+let spotsMap = null;
+let spotMarkers = [];
+let spotClusters = null;
+let selectedSpotId = null;
+let mapHasFramed = false;
+let existingSpotImageUrls = [];
+let spotPickerMap = null;
+let spotPickerMarker = null;
+let selectedTargetSpecies = new Set();
+
+
+
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[char]));
+}
+
+function renderSpotsMessage(type, title, detail = '') {
+    const container = document.getElementById('mySpots');
+    container.innerHTML = `<div class="col-12">${AnglrState({ type, title, text: detail })}</div>`;
+    if (type === 'error') container.insertAdjacentHTML('beforeend', '<button class="btn btn-secondary" type="button" onclick="loadMySpots()">重新加载钓点</button>');
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', async function() {
+    if (openSpotFormOnLoad && !token) {
+        redirectToLogin('登录后即可分享钓点');
+        return;
+    }
+
+    const spotModal = document.getElementById('spotModal');
+    if (spotModal && spotModal.parentElement !== document.body) {
+        document.body.appendChild(spotModal);
+    }
+    document.getElementById('mySpots').innerHTML = AnglrSkeleton('card', 3);
+    void loadCatalogDirectory().catch(() => {
+        document.getElementById('spotResults').textContent = '区域目录暂时不可用，可继续搜索地点。';
+    });
+
+    const mapToggle = document.getElementById('spotsMapToggle');
+    const mapPanel = document.getElementById('spotsMapPanel');
+    mapToggle.addEventListener('click', () => {
+        const open = !mapPanel.classList.contains('is-open');
+        mapPanel.classList.toggle('is-open', open);
+        mapToggle.setAttribute('aria-expanded', String(open));
+        mapToggle.innerHTML = `<i class="fas fa-map"></i>${open ? '收起地图' : '展开地图'}`;
+        if (open && spotsMap) setTimeout(() => spotsMap.invalidateSize(), 60);
+    });
+
+    // 加载省份数据
+    if (token) await loadProvinces();
+
+    // 绑定事件
+    document.getElementById('provinceSelect').addEventListener('change', () => updateCities());
+    const addSpotButton = document.getElementById('addSpotBtn');
+    addSpotButton.addEventListener('click', () => {
+        if (!localStorage.getItem('token')) { redirectToLogin('登录后即可分享钓点'); return; }
+        resetForm(requestedSpotForm === 'sea' ? 'sea' : '');
+        bootstrap.Offcanvas.getOrCreateInstance(spotModal).show();
+    });
+    document.getElementById('spotScope').addEventListener('change', () => {
+        spotPage=0;
+        if (!token && document.getElementById('spotScope').value !== 'all') {
+            document.getElementById('spotScope').value = 'all';
+            redirectToLogin('登录后查看和管理你的钓点');
+            return;
+        }
+        loadMySpots();
+    });
+    document.getElementById('saveSpotBtn').addEventListener('click', saveSpot);
+    ['spotLocationKeyword','spotName'].forEach(id => document.getElementById(id).addEventListener('input', scheduleSpotLocation));
+    ['provinceSelect','citySelect'].forEach(id => document.getElementById(id).addEventListener('change', scheduleSpotLocation));
+    spotModal.addEventListener('hidden.bs.offcanvas', cancelLocationResolution);
+    window.addEventListener('pagehide', cancelLocationResolution);
+    document.getElementById('useCurrentLocationBtn').addEventListener('click', fillCurrentLocation);
+    document.getElementById('searchSpotLocationBtn').addEventListener('click', searchSpotLocation);
+    document.getElementById('spotLocationKeyword').addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            searchSpotLocation();
+        }
+    });
+    document.querySelectorAll('#spotTags .spot-tag-option').forEach(button => {
+        button.addEventListener('click', toggleSpotTag);
+    });
+    document.getElementById('spotImages').addEventListener('change', previewSpotImages);
+    document.getElementById('targetSpecies').addEventListener('input', syncTargetSpeciesFromInput);
+    document.getElementById('waterType').addEventListener('change', renderTargetSpeciesChips);
+    document.getElementById('targetSpeciesPicker').addEventListener('click', event => {
+        const chip = event.target.closest('button[data-species]');
+        if (chip) toggleTargetSpecies(chip.dataset.species);
+    });
+    document.getElementById('applySpotFiltersBtn').addEventListener('click', applySpotFilters);
+    document.getElementById('resetSpotFiltersBtn').addEventListener('click', resetSpotFilters);
+    document.getElementById('spotKeywordFilter').addEventListener('keydown', event => {
+        if (event.key === 'Enter') applySpotFilters();
+    });
+    document.getElementById('spotTagFilter').addEventListener('keydown', event => {
+        if (event.key === 'Enter') applySpotFilters();
+    });
+
+    spotModal.addEventListener('shown.bs.offcanvas', () => {
+        if (!spotPickerMap) ensureSpotPickerMap();
+        setTimeout(() => spotPickerMap && spotPickerMap.invalidateSize(), 80);
+    });
+    if (openSpotFormOnLoad) addSpotButton.click();
+    await loadMySpots();
+});
+
+// 加载省份数据
+async function loadProvinces() {
+    try {
+        const data = await apiFetch('/api/provinces');
+        provinces = Array.isArray(data?.provinces) ? data.provinces : (Array.isArray(data) ? data : []);
+
+        const select = document.getElementById('provinceSelect');
+        select.innerHTML = '<option value="">选择省份</option>';
+        provinces.forEach(province => {
+            if (!province || !province.name) return;
+            const option = document.createElement('option');
+            option.value = province.name;
+            option.textContent = province.name;
+            select.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Error loading provinces:', error);
+        AnglrToast.error('省份列表没加载出来：' + error.message);
+    }
+}
+
+// 更新城市列表
+function appendMissingOption(select, value) {
+    if (!value || Array.from(select.options).some(option => option.value === value)) {
+        return;
+    }
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = value;
+    select.appendChild(option);
+}
+
+function updateCities(selectedCity = '') {
+    if (typeof selectedCity !== 'string') {
+        selectedCity = '';
+    }
+    const provinceSelect = document.getElementById('provinceSelect');
+    const citySelect = document.getElementById('citySelect');
+    const selectedProvince = provinceSelect.value;
+
+    citySelect.innerHTML = '<option value="">选择城市</option>';
+
+    if (!selectedProvince) {
+        appendMissingOption(citySelect, selectedCity);
+        citySelect.value = selectedCity;
+        return;
+    }
+
+    const province = provinces.find(p => p.name === selectedProvince);
+    if (province && Array.isArray(province.cities)) {
+        province.cities.forEach(city => {
+            const option = document.createElement('option');
+            option.value = city;
+            option.textContent = city;
+            citySelect.appendChild(option);
+        });
+    }
+    appendMissingOption(citySelect, selectedCity);
+    citySelect.value = selectedCity;
+}
+
+// 重置表单
+function resetForm(initialWaterType = '') {
+    currentSpotId = null;
+    existingSpotImageUrls = [];
+    document.getElementById('spotForm').reset();
+    document.getElementById('spotModalTitle').innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i> 新增钓点';
+    document.getElementById('waterType').value = initialWaterType;
+    document.getElementById('citySelect').innerHTML = '<option value="">先选择省份</option>';
+    document.getElementById('locationStatus').textContent = '输入钓点名称后自动标记，可点地图调整。';
+    document.getElementById('spotLocationKeyword').value = '';
+    document.getElementById('spotLocationResults').innerHTML = '';
+    setSpotLocation(null, null, '等待钓点名称');
+    setTargetSpeciesValue('');
+    setSelectedSpotTags('');
+    renderSpotPhotoPreview([]);
+    ensureSpotPickerMap();
+}
+
+function ensureSpotPickerMap(center = [31.2304, 121.4737], zoom = 5) {
+    if (!spotPickerMap) {
+        spotPickerMap = AnglrMap.createMap('spotPickerMap', {
+            center,
+            zoom
+        });
+        spotPickerMap.on('click', event => {
+            setSpotLocation(event.latlng.lat, event.latlng.lng, '已选择地图点位。');
+        });
+        return spotPickerMap;
+    }
+    spotPickerMap.setView(center, zoom);
+    setTimeout(() => spotPickerMap.invalidateSize(), 60);
+    return spotPickerMap;
+}
+
+function setSpotLocation(lat, lng, label = '', source = 'tianditu_map', crs = 'WGS84', accuracy = 'point') {
+    cancelLocationResolution();
+    matchedRegion = {};
+    selectedCoordinateSource=source;selectedCoordinateCrs=crs;selectedLocationAccuracy=accuracy;
+    const latInput = document.getElementById('latitude');
+    const lngInput = document.getElementById('longitude');
+    const selectedText = document.getElementById('selectedLocationText');
+
+    if (lat==null || lng==null || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
+        latInput.value = '';
+        lngInput.value = '';
+        if (spotPickerMarker) {
+            spotPickerMarker.remove();
+            spotPickerMarker = null;
+        }
+        selectedText.innerHTML = `<i class="fas fa-circle-info"></i> ${escapeHTML(label || '请选择钓点位置')}`;
+        return;
+    }
+
+    const latitude = Number(lat);
+    const longitude = Number(lng);
+    latInput.value = latitude.toFixed(6);
+    lngInput.value = longitude.toFixed(6);
+    if(crs!=='WGS84'){
+        ensureSpotPickerMap();
+        if(spotPickerMarker){spotPickerMarker.remove();spotPickerMarker=null;}
+        selectedText.textContent='历史位置待核实，可点选地图更新。';
+        return;
+    }
+    ensureSpotPickerMap([latitude, longitude], 14);
+
+    if (spotPickerMarker) {
+        spotPickerMarker.setLatLng([latitude, longitude]);
+    } else {
+        spotPickerMarker = L.marker([latitude, longitude]).addTo(spotPickerMap);
+    }
+    spotPickerMarker.bindPopup('钓点位置').openPopup();
+    selectedText.innerHTML = `
+        <i class="fas fa-location-dot"></i>
+        <strong>${escapeHTML(label || '已选择钓点位置')}</strong>
+
+    `;
+}
+
+let matchedRegion = {};
+let locationRevision=0, locationTimer=0, spotLocationRequest=null, selectedLocationAccuracy=null;
+let pendingLocation = null;
+function cancelLocationResolution(){
+    ++locationRevision;clearTimeout(locationTimer);locationTimer=0;
+    spotLocationRequest?.abort();spotLocationRequest=null;
+    pendingLocation = null;
+    document.getElementById('spotLocationResults').setAttribute('aria-busy','false');
+}
+function locationInput(){return {
+    name:document.getElementById('spotName').value.trim(),
+    province:document.getElementById('provinceSelect').value,
+    city:document.getElementById('citySelect').value,
+    location_text:document.getElementById('spotLocationKeyword').value.trim()||null
+};}
+function scheduleSpotLocation(){
+    setSpotLocation(null,null,'等待地点匹配…');
+    document.getElementById('spotLocationResults').replaceChildren();
+    locationTimer=setTimeout(()=>{locationTimer=0;void searchSpotLocation();},900);
+}
+function searchSpotLocation(){
+    if (pendingLocation) return pendingLocation;
+    cancelLocationResolution();
+    const request = resolveSpotInput(locationInput());
+    pendingLocation = request;
+    request.finally(() => { if (pendingLocation === request) pendingLocation = null; });
+    return request;
+}
+async function resolveSpotInput(input){
+    const resultsContainer=document.getElementById('spotLocationResults');
+    if(!input.name&&!input.location_text){resultsContainer.textContent='请填写钓点名称或详细位置。';return false;}
+    const own=locationRevision,request=new AbortController();spotLocationRequest=request;
+    resultsContainer.setAttribute('aria-busy','true');resultsContainer.textContent='正在查找地点…';
+    try{
+        const data=await apiFetch('/api/spots/resolve-location',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),signal:request.signal});
+        if(own!==locationRevision)return false;
+        if(data.status==='resolved'&&data.selected){
+            const r=data.selected;
+            setSpotLocation(r.latitude,r.longitude,data.message,r.coordinate_source,r.coordinate_crs,r.location_accuracy);
+            matchedRegion = {province:r.province, city:r.city};
+            resultsContainer.replaceChildren();return true;
+        }
+        resultsContainer.textContent=data.message || '未找到该地点，可补充地址或点选地图。';
+        return false;
+    }catch(error){
+        if (own === locationRevision) resultsContainer.textContent = error.message.includes('登录') ? error.message : '地点查询失败，可重试或点选地图。';
+        return false;
+    }finally{
+        if(spotLocationRequest===request){spotLocationRequest=null;resultsContainer.setAttribute('aria-busy','false');}
+    }
+}
+
+function isValidLatLng(lat, lng) {
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+}
+
+function renderTargetSpeciesChips() {
+    const waterType = document.getElementById('waterType').value;
+    const coastalSpecies = { sea: marineSpecies, brackish: estuarySpecies }[waterType];
+    const groups = coastalSpecies ? [coastalSpecies] : [freshwaterSpecies];
+    if (!waterType || waterType === 'other') groups.push(marineSpecies);
+    document.getElementById('seaSpotReviewNotice').hidden = !seaDirectoryEnabled || !coastalSpecies;
+    document.getElementById('targetSpeciesPicker').innerHTML = groups.map(({ label, names }) => `
+        <div class="species-picker__group" role="group" aria-label="${escapeHTML(label)}">
+            <span class="species-picker__label">${escapeHTML(label)}</span>
+            <div class="chip-row">
+                ${names.map(name => `<button type="button" class="chip chip--sm target-species-chip" data-species="${escapeHTML(name)}" aria-pressed="false">${escapeHTML(name)}</button>`).join('')}
+            </div>
+        </div>
+    `).join('');
+    updateTargetSpeciesChipState();
+}
+
+function toggleTargetSpecies(species) {
+    const input = document.getElementById('targetSpecies');
+    if (selectedTargetSpecies.has(species)) {
+        selectedTargetSpecies.delete(species);
+    } else {
+        if ([...selectedTargetSpecies, species].join('、').length > input.maxLength) {
+            AnglrToast.warning('目标鱼种最多填写 255 个字符');
+            return;
+        }
+        selectedTargetSpecies.add(species);
+    }
+    input.value = Array.from(selectedTargetSpecies).join('、');
+    updateTargetSpeciesChipState();
+}
+
+function syncTargetSpeciesFromInput() {
+    selectedTargetSpecies = parseSpeciesText(document.getElementById('targetSpecies').value);
+    updateTargetSpeciesChipState();
+}
+
+function setTargetSpeciesValue(value) {
+    document.getElementById('targetSpecies').value = value || '';
+    selectedTargetSpecies = parseSpeciesText(value);
+    renderTargetSpeciesChips();
+}
+
+function parseSpeciesText(value) {
+    return new Set(
+        String(value || '')
+            .split(/[、,，;；\r\n]+/)
+            .map(item => item.trim())
+            .filter(Boolean)
+    );
+}
+
+function updateTargetSpeciesChipState() {
+    document.querySelectorAll('#targetSpeciesPicker button[data-species]').forEach(button => {
+        const selected = selectedTargetSpecies.has(button.dataset.species);
+        button.classList.toggle('chip--active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    });
+}
+
+function getSelectedSpotTags() {
+    return Array.from(document.querySelectorAll('#spotTags .spot-tag-option.active')).map(button => button.dataset.tag);
+}
+
+function setSelectedSpotTags(tags) {
+    const values = new Set(String(tags || '').split(',').map(tag => tag.trim()).filter(Boolean));
+    document.querySelectorAll('#spotTags .spot-tag-option').forEach(button => {
+        const selected = values.has(button.dataset.tag);
+        button.classList.toggle('active', selected);
+        button.classList.toggle('chip--active', selected);
+    });
+}
+
+function toggleSpotTag(event) {
+    const button = event.currentTarget;
+    const selected = getSelectedSpotTags();
+    if (!button.classList.contains('active') && selected.length >= 2) {
+        AnglrToast.warning('标签最多选择 2 个');
+        return;
+    }
+    const nextSelected = !button.classList.contains('active');
+    button.classList.toggle('active', nextSelected);
+    button.classList.toggle('chip--active', nextSelected);
+}
+
+function parseSpotImageUrls(value) {
+    return String(value || '').split(',').map(url => url.trim()).filter(Boolean).slice(0, 3);
+}
+
+function renderSpotPhotoPreview(urls) {
+    const preview = document.getElementById('spotPhotoPreview');
+    if (!preview) return;
+    preview.innerHTML = urls.map(url => `
+        <div class="spot-photo-preview__item">
+            <img src="${escapeHTML(url)}" alt="钓点照片">
+        </div>
+    `).join('');
+}
+
+function previewSpotImages() {
+    const input = document.getElementById('spotImages');
+    const files = Array.from(input.files || []);
+    if (files.length > 3) {
+        AnglrToast.warning('最多上传 3 张钓点照片');
+        input.value = '';
+        renderSpotPhotoPreview(existingSpotImageUrls);
+        return;
+    }
+    const urls = files.map(file => URL.createObjectURL(file));
+    renderSpotPhotoPreview(urls.length ? urls : existingSpotImageUrls);
+}
+
+async function uploadSpotImagesIfNeeded() {
+    const input = document.getElementById('spotImages');
+    const files = Array.from(input.files || []);
+    if (!files.length) return existingSpotImageUrls;
+    if (files.length > 3) {
+        throw new Error('最多上传 3 张钓点照片');
+    }
+
+    const urls = [];
+    for (const file of files) {
+        const formData = new FormData();
+        formData.append('image', file);
+            formData.append('consent', document.getElementById('photoConsent').checked);
+        const result = await apiFetch('/api/spots/image', {
+            method: 'POST',
+            body: formData
+        });
+        urls.push(result.url);
+    }
+    return urls;
+}
+
+async function fillCurrentLocation() {
+    const status = document.getElementById('locationStatus');
+    if (!navigator.geolocation) {
+        status.textContent = '此浏览器不支持定位，可输入名称或点选地图。';
+        return;
+    }
+
+    if (!AnglrMap.canPromptForLocation()) {
+        status.textContent = '请通过 HTTPS 使用当前位置，或点选地图。';
+        return;
+    }
+
+    cancelLocationResolution();
+    const revision = locationRevision;
+    const permissionState = await AnglrMap.getLocationPermissionState();
+    if (revision !== locationRevision) return;
+    if (permissionState === 'denied') {
+        status.textContent = '位置权限已关闭，可在浏览器中开启或点选地图。';
+        return;
+    }
+
+    status.textContent = '正在定位，稍等…';
+    navigator.geolocation.getCurrentPosition(
+        function(position) {
+            if (revision !== locationRevision) return;
+            const converted = position.coords;
+            setSpotLocation(converted.latitude, converted.longitude, '已使用当前位置','browser_wgs84');
+            status.textContent = `已定位，精度约 ${Math.round(position.coords.accuracy || 0)} 米。`;
+        },
+        function(error) {
+            if (revision !== locationRevision) return;
+            status.textContent = {
+                1: '位置权限已关闭，可点选地图。',
+                2: '无法获取设备位置，可点选地图。',
+                3: '设备定位超时，可重试或点选地图。'
+            }[error.code] || '定位没成功，待会儿再试。';
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 12000,
+            maximumAge: 60000
+        }
+    );
+}
+
+let selectedCoordinateSource='legacy_unverified',selectedCoordinateCrs='UNKNOWN';
+
+// 保存钓点
+async function saveSpot() {
+    if (isSavingSpot) return;
+
+    const saveBtn = document.getElementById('saveSpotBtn');
+    const originalText = saveBtn.innerHTML;
+    const name = document.getElementById('spotName').value.trim();
+    const province = document.getElementById('provinceSelect').value.trim();
+    const city = document.getElementById('citySelect').value.trim();
+    const waterType = document.getElementById('waterType').value;
+    let latitude = parseFloat(document.getElementById('latitude').value);
+    let longitude = parseFloat(document.getElementById('longitude').value);
+    const locationSnapshot=JSON.stringify(locationInput());
+    const targetSpecies = document.getElementById('targetSpecies').value.trim();
+    const bestSeason = document.getElementById('bestSeason').value.trim();
+    const tags = getSelectedSpotTags();
+    const description = document.getElementById('spotDesc').value.trim();
+    let persisted = false;
+
+    if (!name) {
+        AnglrToast.warning('请填写钓点名称');
+        return;
+    }
+
+    try {
+        isSavingSpot = true;
+        saveBtn.disabled = true;
+        if(!Number.isFinite(latitude)||!Number.isFinite(longitude)){
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 自动定位中…';
+            if(!await searchSpotLocation())throw Error(document.getElementById('spotLocationResults').textContent || '请补充地址或点选地图。');
+            latitude=parseFloat(document.getElementById('latitude').value);longitude=parseFloat(document.getElementById('longitude').value);
+        }
+        if(locationSnapshot!==JSON.stringify(locationInput()))throw Error('定位信息已变更，请重新保存。');
+        const coordinateRevision=locationRevision;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 上传中...';
+        const imageUrls = await uploadSpotImagesIfNeeded();
+
+        if(coordinateRevision!==locationRevision||locationSnapshot!==JSON.stringify(locationInput()))throw Error('定位信息已变更，请重新保存。');
+        const spotData = {
+            name,
+            province:province || matchedRegion.province || null,
+            city:city || matchedRegion.city || null,
+            water_type:waterType || null,
+            latitude,
+            longitude,
+            coordinate_crs:selectedCoordinateCrs,
+            coordinate_source:selectedCoordinateSource,
+            location_text:locationInput().location_text,
+            location_accuracy:selectedLocationAccuracy,
+            target_species: targetSpecies || null,
+            best_season: bestSeason || null,
+            tags: tags.length ? tags.join(',') : null,
+            image_url: imageUrls.length ? imageUrls.join(',') : null,
+            description
+        };
+
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 保存中...';
+
+        let url = '/api/spots';
+        let method = 'POST';
+
+        if (currentSpotId) {
+            url = `/api/spots/${currentSpotId}`;
+            method = 'PUT';
+        }
+
+        const savedSpot = await apiFetch(url, {
+            method,
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(spotData)
+        });
+
+        // Retain the saved ID if navigation fails so retry cannot create a duplicate.
+        currentSpotId = savedSpot.id;
+        persisted = true;
+        AnglrToast.success(savedSpot.review_pending ? '修改已提交审核，原资料在审核前保留' : (savedSpot.publish_status==='pending_review' ? '钓点已保存，待审核' : '钓点已保存'));
+        bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('spotModal')).hide();
+        window.location.assign(`/spots/${savedSpot.id}?mine=1#map`);
+    } catch (error) {
+        console.error('Error saving spot:', error);
+        if (error.message.includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        AnglrToast.error(persisted ? '钓点已保存，页面跳转失败，请从列表打开钓点。' : '保存失败：' + error.message);
+    } finally {
+        isSavingSpot = false;
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = originalText;
+    }
+}
+
+// 加载用户的钓点
+let spotsRequest = 0;
+let spotTaxonomy;
+document.addEventListener('DOMContentLoaded', () => {
+    const initial = new URLSearchParams(location.search).getAll('term');
+    const root = document.getElementById('spotTaxonomyFields');
+    AnglrTaxonomy.mount(root, ['channel','topic','method','venue_type','scene','target_species'], {initial})
+        .then(value => { spotTaxonomy = value; if (initial.length) applySpotFilters(); })
+        .catch(() => { root.textContent = '暂时无法加载分类筛选'; });
+});
+async function loadMySpots() {
+    const revision = ++spotsRequest;
+    const mine = document.getElementById('spotScope').value !== 'all';
+    allMySpots = [];
+    document.getElementById('mySpots').setAttribute('aria-busy', 'true');
+    document.getElementById('spotResults').textContent = '正在加载钓点…';
+    if (spotsMap) { spotClusters?.set([]); spotMarkers.forEach(marker => marker.remove()); spotMarkers = []; }
+    selectedSpotId = null;
+    document.getElementById('mySpots').innerHTML = AnglrSkeleton('card', 3);
+    try {
+        const params=new URLSearchParams();
+        for(const [key,id] of Object.entries({keyword:'spotKeywordFilter',water_type:'spotWaterFilter',tag:'spotTagFilter',region:'catalogRegion',location_type:'catalogType',province:'catalogProvince',city:'catalogCity',district:'catalogDistrict'})){const v=document.getElementById(id).value.trim();if(v)params.set(key,v);}
+        for (const term of spotTaxonomy?.read().terms || []) params.append('term', term);
+        if(document.getElementById('catalogConfirmed').value)params.set('fishing_status',document.getElementById('catalogConfirmed').value);
+        const spots = await apiFetch((mine ? '/api/spots/mine?archived='+String(document.getElementById('spotScope').value==='archived') : '/api/spots?')+'&offset='+spotPage*100+'&limit=100&'+params);
+        if (revision !== spotsRequest) return;
+        allMySpots = spots;
+        document.getElementById('spotPageLabel').textContent='第 '+(spotPage+1)+' 页 · 本页 '+spots.length+' 条';
+        document.getElementById('spotPrev').disabled=spotPage===0;document.getElementById('spotNext').disabled=spots.length<100;
+        renderSpotFilters();
+    } catch (error) {
+        if (revision !== spotsRequest) return;
+        console.error('Error loading spots:', error);
+        if (error.message.includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        renderSpotsMessage('error', '钓点没加载出来', error.message);
+        document.getElementById('spotResults').textContent = '加载失败，可重试';
+    } finally {
+        if (revision === spotsRequest) document.getElementById('mySpots').setAttribute('aria-busy', 'false');
+    }
+}
+
+function getFilteredSpots() {
+    const keyword = document.getElementById('spotKeywordFilter').value.trim().toLowerCase();
+    const waterType = document.getElementById('spotWaterFilter').value;
+    const tag = document.getElementById('spotTagFilter').value.trim().toLowerCase();
+
+    return allMySpots.filter(spot => {
+        if (!SpotCatalog.matches(spot, {region:document.getElementById('catalogRegion').value,type:document.getElementById('catalogType').value,province:document.getElementById('catalogProvince').value,city:document.getElementById('catalogCity').value,district:document.getElementById('catalogDistrict').value,status:document.getElementById('catalogConfirmed').value})) return false;
+        const haystack = [
+            spot.name,
+            spot.province,
+            spot.city,
+            spot.target_species,
+            spot.best_season,
+            spot.tags,
+            spot.description
+        ].join(' ').toLowerCase();
+        const tagText = String(spot.tags || '').toLowerCase();
+
+        if (keyword && !haystack.includes(keyword)) return false;
+        if (waterType && spot.water_type !== waterType) return false;
+        if (tag && !tagText.includes(tag)) return false;
+        return true;
+    });
+}
+
+function applySpotFilters() {spotPage=0;return loadMySpots();}
+
+function renderSpotFilters() {
+    const selectedFilters = ['spotScope', 'spotWaterFilter', 'catalogRegion', 'catalogType', 'catalogProvince', 'catalogCity', 'catalogDistrict', 'catalogConfirmed']
+        .map(id => document.getElementById(id))
+        .filter(select => select.value && select.value !== 'all')
+        .map(select => select.selectedOptions[0].textContent);
+    const tagText = document.getElementById('spotTagFilter').value.trim();
+    if (tagText) selectedFilters.push(tagText);
+    document.getElementById('spotFilterSummary').textContent = selectedFilters.join(' · ');
+    const spots = getFilteredSpots();
+    const summary = document.getElementById('spotsSummary');
+    if (summary) {
+        summary.textContent = allMySpots.length
+            ? `本页 ${allMySpots.length} 个钓点${spots.length !== allMySpots.length ? ` · 筛选出 ${spots.length} 个` : ''}`
+            : '暂无钓点';
+    }
+    renderSpotCards(spots);
+    try { renderSpotMap(spots); } catch (error) { document.getElementById('spotsMapStatus').hidden=false; document.getElementById('spotsMapStatus').textContent='地图暂时无法初始化，列表仍可使用。'; document.getElementById('spotsMap').innerHTML='<div class="anglr-map-status" data-state="error" role="status"><span>地图初始化失败</span><button class="btn btn-secondary btn-sm" type="button" onclick="location.reload()">重试</button></div>'; }
+    if (!spots.some(spot => spot.id === selectedSpotId)) selectedSpotId = null;
+    syncSpotSelection();
+    document.getElementById('spotResults').textContent = `${spots.length} 个钓点 · 地图标注 ${spots.filter(hasSpotCoordinates).length} 个 · 坐标待核实 ${spots.length-spots.filter(hasSpotCoordinates).length} 个`;
+}
+
+function resetSpotFilters() {
+    spotTaxonomy?.clear();
+    ['catalogRegion','catalogType','catalogProvince','catalogCity','catalogDistrict','catalogConfirmed'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('spotKeywordFilter').value = '';
+    document.getElementById('spotWaterFilter').value = '';
+    document.getElementById('spotTagFilter').value = '';
+    applySpotFilters();
+}
+
+function renderSpotMap(spots) {
+    const located = spots.filter(hasSpotCoordinates);
+    if (!spotsMap) {
+        spotsMap = AnglrMap.createMap('spotsMap', {
+            center: located.length ? [located[0].latitude, located[0].longitude] : [35, 105],
+            zoom: located.length ? 10 : 5
+        });
+        const query=new URLSearchParams(location.search),lat=Number(query.get('latitude')),lng=Number(query.get('longitude'));
+        if(query.has('latitude')&&query.has('longitude')&&isValidLatLng(lat,lng)){
+            spotsMap.setView([lat,lng],14);mapHasFramed=true;
+            L.marker([lat,lng]).addTo(spotsMap).bindPopup(document.createTextNode(query.get('name')||'所选位置')).openPopup();
+        }
+        spotsMap.eachLayer(layer => {
+            if (layer instanceof L.TileLayer) layer.on('tileerror', () => {
+                document.getElementById('spotsMapStatus').textContent = '底图暂时不可用，仍可通过列表查看钓点。';
+                document.getElementById('spotsMapStatus').hidden = false;
+            });
+        });
+    }
+
+    spotMarkers.forEach(marker => marker.remove());
+    spotMarkers = [];
+
+    const bounds = [];
+    spots.forEach(spot => {
+        if (!hasSpotCoordinates(spot)) return;
+        const marker = L.marker([spot.latitude, spot.longitude], { spotId: spot.id, title: spot.name, alt: spot.name,
+            icon: SpotCatalog.mapIcon(spot)
+        }).addTo(spotsMap).bindPopup(`
+            <strong>${escapeHTML(spot.name)}</strong><br>
+            ${escapeHTML(spot.city || '')} ${escapeHTML(getWaterTypePlainLabel(spot.water_type))}<br>
+            ${spot.target_species ? `目标鱼：${escapeHTML(spot.target_species)}<br>` : ''}
+            <a href="/spots/${spot.id}${document.getElementById('spotScope').value !== 'all' ? '?mine=1' : ''}">查看详情</a> · <a href="/spots/${spot.id}${document.getElementById('spotScope').value !== 'all' ? '?mine=1' : ''}#fishingEnvironment">钓点天气</a>
+        `);
+        marker.on('click', () => selectSpot(spot.id, true));
+        marker.getElement()?.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); marker.openPopup(); selectSpot(spot.id, true); }
+        });
+        spotMarkers.push(marker);
+        bounds.push([spot.latitude, spot.longitude]);
+    });
+
+    if (!spotClusters) spotClusters = new SpotCatalog.Clusters(spotsMap);
+    spotClusters.set(spotMarkers);
+    if (!mapHasFramed && bounds.length) { fitSpotResults(); mapHasFramed = true; }
+
+    setTimeout(() => spotsMap.invalidateSize(), 100);
+}
+
+function hasSpotCoordinates(spot) {
+    return AnglrMap.coordinatesVerified(spot) && [spot.latitude, spot.longitude].every(v => v != null && String(v).trim() !== '' && Number.isFinite(Number(v)))
+        && Math.abs(Number(spot.latitude)) <= 90 && Math.abs(Number(spot.longitude)) <= 180;
+}
+
+function fitSpotResults() {
+    if (!spotsMap || !spotMarkers.length) return;
+    spotsMap.invalidateSize();
+    spotsMap.fitBounds(L.latLngBounds(spotMarkers.map(marker => marker.getLatLng())), {padding:[28,28], maxZoom:13, animate:false});
+}
+
+function syncSpotSelection() {
+    document.querySelectorAll('#mySpots [data-spot-id]').forEach(card => {
+        const active = Number(card.dataset.spotId) === selectedSpotId;
+        card.classList.toggle('is-selected', active);
+        card.querySelector('[data-map-select]')?.setAttribute('aria-pressed', String(active));
+    });
+    spotMarkers.forEach(marker => marker.getElement()?.classList.toggle('is-selected', marker.options.spotId === selectedSpotId));
+    const selected = allMySpots.find(spot => spot.id === selectedSpotId);
+    document.getElementById('spotSelection').textContent = selected ? `已选：${selected.name}` : '选择地点，查看水域与作钓信息';
+}
+
+function selectSpot(id, fromMap = false) {
+    selectedSpotId = id;
+    syncSpotSelection();
+    if (fromMap) {
+        const card = document.querySelector(`#mySpots [data-spot-id="${id}"]`);
+        card?.scrollIntoView({behavior: 'auto', block:'nearest'});
+    }
+}
+
+function renderSpotCards(spots) {
+    const container = document.getElementById('mySpots');
+
+    if (spots.length === 0) {
+        const hasAnySpot = allMySpots.length > 0;
+        container.innerHTML = `<div class="col-12">${AnglrState(hasAnySpot
+            ? { title: '没找到符合条件的钓点', text: '换个关键词或水体类型再找找。', icon: 'fa-map-location-dot' }
+            : { title: '这里还没有钓点', text: '可新增钓点。', icon: 'fa-map-location-dot' })}</div>`;
+        if (!hasAnySpot) {
+            container.querySelector('.state').insertAdjacentHTML('beforeend', '<button class="btn btn-secondary btn-sm" type="button" onclick="document.getElementById(\'addSpotBtn\').click()"><i class="fas fa-plus"></i>新增钓点</button>');
+        } else {
+            container.querySelector('.state').insertAdjacentHTML('beforeend', '<button class="btn btn-secondary" type="button" onclick="resetSpotFilters()">清除筛选</button>');
+        }
+        return;
+    }
+
+    container.innerHTML = spots.map(spot => {
+        const images = parseSpotImageUrls(spot.image_url);
+        const tags = String(spot.tags || '').split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
+        return `
+            <article class="spot-result" data-spot-id="${spot.id}">
+                <div class="spot-result__head">
+                    <span class="spot-result__media">
+                        ${SpotCatalog.visual(spot, images[0])}
+                    </span>
+                    <div>
+                        <p class="spot-result__place">${escapeHTML(getWaterTypePlainLabel(spot.water_type))} · ${escapeHTML(spot.city || spot.province || '未知位置')}</p>
+                        <h2><a href="/spots/${spot.id}${document.getElementById('spotScope').value !== 'all' ? '?mine=1' : ''}">${escapeHTML(spot.name)}</a></h2>
+                    </div>
+                </div>
+                ${SpotCatalog.summary(spot)}
+                <div class="spot-result__facts">
+                    ${spot.target_species ? `<span><i class="fas fa-fish" aria-hidden="true"></i>${escapeHTML(spot.target_species)}</span>` : ''}
+                    ${spot.best_season ? `<span><i class="fas fa-calendar-days" aria-hidden="true"></i>${escapeHTML(spot.best_season)}</span>` : ''}
+                </div>
+                ${spot.description ? `<p class="spot-result__desc clamp-2">${escapeHTML(spot.description)}</p>` : ''}
+                ${tags.length ? `<div class="chip-row">${tags.slice(0,4).map(tag => `<span class="chip chip--sm chip--static">${escapeHTML(tag)}</span>`).join('')}</div>` : ''}
+                <div class="spot-result__actions">
+                    ${spot.publish_status==='archived'&&!spot.catalog_key?`<button class="btn btn-sm btn-secondary" onclick="restoreSpot(${spot.id})">恢复为本人钓点</button>`:''}
+                    <a class="btn btn-sm btn-secondary" href="/spots/${spot.id}${document.getElementById('spotScope').value !== 'all' ? '?mine=1' : ''}#fishingEnvironment"><i class="fas fa-cloud-sun" aria-hidden="true"></i>钓点天气</a>
+                    <button class="btn btn-sm btn-secondary" type="button" data-map-select aria-pressed="false" onclick="focusSpotOnMap(${spot.id})" ${hasSpotCoordinates(spot) ? '' : 'disabled'}><i class="fas fa-map"></i>${hasSpotCoordinates(spot) ? '地图定位' : '坐标待核实'}</button>
+                    <a class="btn btn-sm btn-ghost" href="/logs/create?spot_id=${spot.id}"><i class="fas fa-pen"></i>记一笔</a>
+                    ${document.getElementById('spotScope').value !== 'all' && !spot.catalog_key && spot.publish_status!=='archived' ? `<button class="btn btn-sm btn-ghost" type="button" onclick="editSpot(${spot.id})" aria-label="编辑${escapeHTML(spot.name)}"><i class="fas fa-pen-to-square"></i></button><button class="btn btn-sm btn-ghost text-danger" type="button" onclick="deleteSpot(${spot.id})" aria-label="归档${escapeHTML(spot.name)}"><i class="fas fa-trash"></i></button>` : ''}
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
+function focusSpotOnMap(spotId) {
+    const spot = allMySpots.find(item => item.id === spotId);
+    if (!spot || !spotsMap || !hasSpotCoordinates(spot)) return;
+    selectSpot(spotId);
+    const panel = document.getElementById('spotsMapPanel');
+    if (!panel.getClientRects().length) {
+        document.getElementById('spotsMapToggle').click();
+    }
+    panel.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+    spotsMap.invalidateSize();
+    spotsMap.setView([spot.latitude, spot.longitude], 14, {animate:false});
+    const marker = spotMarkers.find(m => m.options.spotId === spotId);
+    if (marker) marker.addTo(spotsMap).openPopup();
+}
+
+// 水体类型标签
+function getWaterTypePlainLabel(type) {
+    const key = String(type || '').trim().toLowerCase();
+    return waterTypeLabels[key] || type || '未知水体';
+}
+
+// 编辑钓点
+async function editSpot(spotId) {
+    try {
+        const spot = await apiFetch(`/api/spots/${spotId}/edit`);
+
+        currentSpotId = spotId;
+        appendMissingOption(document.getElementById('provinceSelect'), spot.province);
+        document.getElementById('spotName').value = spot.name || '';
+        document.getElementById('provinceSelect').value = spot.province || '';
+        updateCities(spot.city || '');
+        document.getElementById('waterType').value = spot.water_type || '';
+        setSpotLocation(spot.latitude, spot.longitude, spot.coordinates_verified?'已载入原钓点位置':'历史坐标待核实，未重新选点时保存原值',spot.coordinate_source||'legacy_unverified',spot.coordinate_crs||'UNKNOWN',spot.location_accuracy||null);
+        document.getElementById('spotLocationKeyword').value = spot.location_text || '';
+        if(!spot.coordinates_verified)void searchSpotLocation();
+        document.getElementById('spotLocationResults').innerHTML = '';
+        setTargetSpeciesValue(spot.target_species || '');
+        document.getElementById('bestSeason').value = spot.best_season || '';
+        setSelectedSpotTags(spot.tags || '');
+        existingSpotImageUrls = parseSpotImageUrls(spot.image_url);
+        document.getElementById('spotImages').value = '';
+        renderSpotPhotoPreview(existingSpotImageUrls);
+        document.getElementById('spotDesc').value = spot.description || '';
+
+        document.getElementById('spotModalTitle').innerHTML = '<i class="fas fa-edit"></i> 编辑钓点';
+        bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('spotModal')).show();
+    } catch (error) {
+        console.error('Error loading spot:', error);
+        if (error.message.includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        AnglrToast.error('钓点信息没加载出来：' + error.message);
+    }
+}
+
+// 删除钓点
+async function restoreSpot(spotId){try{await apiFetch('/api/spots/'+spotId+'/restore',{method:'POST'});AnglrToast.success('已恢复，公开展示须重新审核');await loadMySpots();}catch(e){AnglrToast.error(e.message);}}
+
+async function deleteSpot(spotId) {
+    const ok = await AnglrConfirm({ title: '归档钓点', body: '归档后退出公开列表，已有鱼获保留。', okText: '归档', danger: true });
+    if (!ok) return;
+
+    try {
+        await apiFetch(`/api/spots/${spotId}`, {
+            method: 'DELETE'
+        });
+
+        AnglrToast.success('钓点已归档');
+        await loadMySpots();
+    } catch (error) {
+        console.error('Error deleting spot:', error);
+        if (error.message.includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        AnglrToast.error('归档失败：' + error.message);
+    }
+}
+
+function catalogSelectOptions(id, values, title) {
+    const el=document.getElementById(id), prior=el.value;
+    el.innerHTML=`<option value="">${title}</option>`+[...new Set(values.filter(Boolean))].sort().map(v=>`<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('');
+    if ([...el.options].some(o=>o.value===prior))el.value=prior;
+}
+async function loadCatalogDirectory() {
+    const rows=await apiFetch('/api/spot-catalog/directory');
+    catalogSelectOptions('catalogProvince',rows.map(r=>r.province),'全部省份');
+    function populate() {
+        const province=document.getElementById('catalogProvince').value;
+        catalogSelectOptions('catalogCity',rows.filter(r=>!province||r.province===province).map(r=>r.city),'全部城市');
+        const city=document.getElementById('catalogCity').value;
+        catalogSelectOptions('catalogDistrict',rows.filter(r=>(!province||r.province===province)&&(!city||r.city===city)).map(r=>r.district),'全部区县');
+    }
+    populate();
+    ['catalogRegion','catalogType','catalogProvince','catalogCity','catalogDistrict','catalogConfirmed'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{populate();applySpotFilters();}));
+}
+</script>
+{% endblock %}

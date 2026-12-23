@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}地点资料审核 - 渔迹录{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/pages/spot-catalog.css?v={{ theme_v }}">{% endblock %}
+{% block content %}<div class="container-app"><a class="btn btn-secondary" href="/admin/review">鱼获、图片与地图位置审核 →</a></div>
+<main class="container-app catalog-admin">
+    <header class="page-head"><div><h1>地点资料审核</h1><p>导入候选资料、核实来源与坐标，再决定是否公开。</p></div>{% if sea_admin_enabled %}<a class="btn btn-secondary" href="/admin/sea">海钓资源管理</a>{% endif %}<a class="btn btn-secondary" href="/spots">返回钓点</a></header>
+    <p id="catalogAdminStatus" role="status">正在验证管理权限…</p>
+    <section class="card" id="catalogImport" hidden><div class="card-body">
+        <h2>候选资料导入</h2><p class="catalog-notice">支持 CSV、JSON、GeoJSON；每批最多 200 条 / 2 MiB，导入后进入待审核。预览会检查重复和资料完整性。</p>
+        <input type="file" id="catalogFile" accept=".csv,.json,.geojson" aria-label="选择候选资料文件">
+        <div class="catalog-actions"><button class="btn btn-secondary" id="catalogPreview">预览校验</button><button class="btn btn-primary" id="catalogApply" disabled>导入待审核</button></div>
+        <pre id="catalogImportResult" role="status"></pre>
+    </div></section>
+    <section class="card" id="catalogReviewPanel" hidden><div class="card-body"><h2>地点审核</h2><label for="catalogStatusFilter">资料状态</label><select id="catalogStatusFilter" class="form-select"><option value="pending_review">待审核</option><option value="verified">已核实</option><option value="published">已公开</option><option value="outdated">待更新</option><option value="archived">已归档</option></select><div id="catalogQueue"></div><button class="btn btn-secondary" id="catalogPrev" disabled>上一页</button><button class="btn btn-secondary" id="catalogNext">下一页</button></div></section>
+    <section class="card" id="catalogCorrectionsPanel" hidden><div class="card-body"><h2>用户反馈及修改</h2><div id="catalogCorrections"></div></div></section>
+    <section class="card" id="catalogBatchesPanel" hidden><div class="card-body"><h2>导入批次</h2><p>回滚先检查冲突；新导入地点归档，保留审计记录。</p><div id="catalogBatches"></div></div></section>
+</main>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/spot-catalog.js?v={{ theme_v }}"></script><script src="/static/js/admin-spot-catalog.js?v={{ theme_v }}"></script>{% endblock %}

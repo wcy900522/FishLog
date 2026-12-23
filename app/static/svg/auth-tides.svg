@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 680" preserveAspectRatio="none" fill="none" stroke="white" stroke-width="1.6">
+  <defs>
+    <path id="bank" d="M-50 98Q100 180 146 126T264 79Q408 103 466 -31"/>
+    <path id="eddy" d="M1510 -50C1595 91 1480 175 1638 210S1696 331 1870 287"/>
+    <path id="wake" d="M-50 548C192 484 276 664 597 577S1010 686 1387 560S1703 613 1850 493"/>
+    <g id="swell"><use href="#wake"/><use href="#wake" y="12"/><use href="#wake" y="27"/></g>
+  </defs>
+  <use href="#bank"/><use href="#bank" x="-9" y="16"/><use href="#bank" x="-17" y="36"/>
+  <use href="#bank" x="-26" y="60"/><use href="#bank" x="-40" y="88"/>
+  <use href="#eddy"/><use href="#eddy" x="21" y="-12"/><use href="#eddy" x="44" y="-24"/>
+  <use href="#eddy" x="71" y="-38"/><use href="#eddy" x="104" y="-53"/>
+  <path stroke="none" opacity=".6" fill="white" d="M0 395l74 23 54-11 42 19 93 19 135 9H0ZM1800 388l-63 32-35-5-103 33-143 6h344Z"/>
+  <path d="M0 467h94m25 0h47M0 483h57m25 11h139m1433-25h44m33 0h69m-200 14h125m15 7h60"/>
+  <use href="#swell"/><use href="#swell" y="50" opacity=".6"/><use href="#swell" y="115" opacity=".25"/>
+</svg>

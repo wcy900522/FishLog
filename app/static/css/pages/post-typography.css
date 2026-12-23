@@ -1,0 +1,23 @@
+.post-preview-title,
+.post-head__title {
+    color: var(--t-1);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.post-preview-title {
+    margin: var(--sp-2) 0;
+    font-size: var(--fs-md);
+    line-height: 1.45;
+}
+
+.post-head__title {
+    margin: 0 0 var(--sp-3);
+    font-size: 1.25rem;
+    line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+    .post-preview-title { font-size: var(--fs-lg); }
+    .post-head__title { font-size: 1.5rem; }
+}

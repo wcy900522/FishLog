@@ -1,0 +1,432 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="volume-water" x2=".86" y2="1">
+      <stop stop-color="#a9f5ff"/><stop offset=".38" stop-color="#39c7e1"/><stop offset="1" stop-color="#11689f"/>
+    </linearGradient>
+    <linearGradient id="volume-edge" x1="0" x2=".8" y2="1">
+      <stop stop-color="#267c98"/><stop offset="1" stop-color="#123d68"/>
+    </linearGradient>
+    <linearGradient id="volume-land" x2=".96" y2="1">
+      <stop stop-color="#d7f6a4"/><stop offset=".55" stop-color="#6cd2a5"/><stop offset="1" stop-color="#288884"/>
+    </linearGradient>
+    <linearGradient id="volume-gold" x2=".78" y2="1">
+      <stop stop-color="#fff5be"/><stop offset=".42" stop-color="#f9c477"/><stop offset="1" stop-color="#bb6742"/>
+    </linearGradient>
+    <linearGradient id="volume-steel" x2=".84" y2="1">
+      <stop stop-color="#fbffff"/><stop offset=".43" stop-color="#b4e6f3"/><stop offset="1" stop-color="#5697ba"/>
+    </linearGradient>
+    <linearGradient id="volume-ink" x2="1" y2="1">
+      <stop stop-color="#3485a2"/><stop offset="1" stop-color="#153a62"/>
+    </linearGradient>
+    <linearGradient id="volume-sky" x2=".3" y2="1">
+      <stop stop-color="#c4e2ff"/><stop offset="1" stop-color="#6878c7"/>
+    </linearGradient>
+    <radialGradient id="volume-shadow">
+      <stop stop-color="#091c30" stop-opacity=".32"/><stop offset="1" stop-color="#091c30" stop-opacity="0"/>
+    </radialGradient>
+    <ellipse id="art-shadow" cx="32" cy="57" rx="29" ry="6" fill="url(#volume-shadow)"/>
+    <g id="terrain-base">
+      <use href="#art-shadow"/>
+      <path d="M5 36 31 22l28 12v10L34 58 5 45Z" fill="url(#volume-edge)"/>
+      <path d="m5 36 29 12v10L5 45Z" fill="#1a5771"/>
+      <path d="m5 36 26-14 28 12-25 14Z" fill="url(#volume-land)" stroke="#ccf6c2" stroke-width=".65"/>
+      <path d="m34 48 25-14v3L34 51 5 39v-3Z" fill="#7dd5bb" opacity=".44"/>
+    </g>
+    <g id="terrain-water">
+      <use href="#art-shadow"/>
+      <path d="m5 36 26-14 28 12v10L34 58 5 45Z" fill="url(#volume-edge)"/>
+      <path d="m5 36 29 12v10L5 45Z" fill="#1b5879"/>
+      <path d="m5 36 26-14 28 12-25 14Z" fill="url(#volume-water)" stroke="#b5f4ff" stroke-width=".65"/>
+      <path d="m34 48 25-14v2L34 50 5 38v-2Z" fill="#c6fbff" opacity=".46"/>
+    </g>
+    <g id="art-pin">
+      <path d="M35 5c-9 0-16 7-16 16 0 11 11 21 16 26 2-.5 4-2 5-3 6-5 13-14 13-23 0-9-8-16-18-16Z" fill="#a34f3e"/>
+      <path d="M32 4c-9 0-16 7-16 16 0 11 11 22 16 27 5-5 16-16 16-27 0-9-7-16-16-16Z" fill="url(#volume-gold)" stroke="#fff0b7" stroke-width=".65"/>
+      <path d="M20 17a13 13 0 0 1 12-10" stroke="#fff7e0" stroke-width="1.35"/>
+      <circle cx="32" cy="20" r="8" fill="#ac6351"/>
+      <circle cx="32" cy="20.7" r="6.3" fill="url(#volume-ink)"/>
+      <circle cx="30" cy="19" r="1.45" fill="#acf8ff"/>
+    </g>
+    <g id="art-sailboat">
+      <path d="m14 39 33-5-8 11-15 2Z" fill="url(#volume-edge)" stroke="#97e5f0" stroke-width=".75"/>
+      <path d="m14 39 33-5-4 5-23 4Z" fill="url(#volume-gold)"/>
+      <path d="M31 12v24" stroke="#e4f5fb" stroke-width="1.75"/>
+      <path d="m30 15-13 19 13-2Zm3 6 8 10-8 1Z" fill="url(#volume-steel)"/>
+    </g>
+    <g id="weather-cloud">
+      <path d="M18 45a10 10 0 1 1 1-20 13 13 0 0 1 24 4h3a8 8 0 0 1 0 16Z" fill="url(#volume-steel)" stroke="currentColor" stroke-width="1.45"/>
+    </g>
+    <g id="weather-sun" stroke="var(--brand-icon-detail, currentColor)">
+      <circle cx="32" cy="32" r="12" fill="url(#volume-gold)"/>
+      <path d="M32 8v5m0 38v5M8 32h5m38 0h5M15 15l4 4m26 26 4 4m0-34-4 4M19 45l-4 4"/>
+    </g>
+    <g id="weather-moon" stroke="var(--brand-icon-detail, currentColor)">
+      <path d="M38 12a21 21 0 1 0 16 30 21 21 0 0 1-16-30Z" fill="url(#volume-sky)"/>
+    </g>
+    <path id="weather-flake" d="M0-4v8m-3.5-6 7 4m-7 0 7-4" stroke="var(--brand-icon-detail, currentColor)" stroke-width="2.1"/>
+  </defs>
+
+
+
+  <symbol id="lure" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M10 32c12-14 28-15 43-7-5 14-24 20-37 14Z" fill="#155a80"/>
+    <path d="M8 29c11-12 27-16 44-7-6 12-23 19-38 15a11 11 0 0 1-6-8Z" fill="url(#volume-water)" stroke="#b9faff" stroke-width=".9"/>
+    <path d="M17 32c11 1 21-4 29-8l-8 8-13 4Z" fill="url(#volume-gold)"/>
+    <path d="M12 28c8-8 23-11 35-7" stroke="#defcff" stroke-width="1.35"/>
+    <circle cx="17" cy="29" r="3.2" fill="#143852" stroke="#fff0be" stroke-width="1.5"/>
+    <path d="M51 22l6-4M29 39v7a6 6 0 0 0 12 0v-2m-12 2-4-3" stroke="var(--icon-metal-ink, currentColor)" stroke-width="3"/>
+  </symbol>
+  <symbol id="float" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M9 44h14m18 0h14m-40 7h11m12 0h10" stroke="var(--icon-metal-ink, currentColor)" stroke-width="2.6"/>
+    <path d="M32 8v11m0 30v7" stroke="#e1ae6c" stroke-width="3"/>
+    <path d="M32 15c4 5 10 11 10 19 0 6-5 11-10 17-5-6-10-11-10-17 0-8 6-14 10-19Z" fill="url(#volume-ink)"/>
+    <path d="M30 15c4 5 9 11 9 18 0 6-5 11-9 16-5-5-9-10-9-16 0-7 5-13 9-18Z" fill="url(#volume-water)" stroke="#c8fcff" stroke-width=".75"/>
+    <path d="M30 15c3 3 6 7 8 12l-16 2c1-5 5-11 8-14Z" fill="url(#volume-gold)"/>
+    <path d="M25 24c-2 6-2 11 0 15" stroke="#fff9de" stroke-width="1.45"/>
+  </symbol>
+  <symbol id="sea-fishing" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M33 18v29m-8-23h17M14 34c0 10 9 16 19 16 11 0 19-6 19-16" stroke="#10486b" stroke-width="6"/>
+    <path d="M31 16v30m-8-23h16M12 31c0 10 9 16 19 16 11 0 19-6 19-16" stroke="url(#volume-steel)" stroke-width="5.4"/>
+    <circle cx="31" cy="13" r="5.7" stroke="url(#volume-gold)" stroke-width="3.8"/>
+    <path d="m7 36 5-6 7 3m25 0 6-3 7 6" stroke="url(#volume-steel)" stroke-width="3.4"/>
+    <path d="M9 55q6-4 12 0t12 0 12 0 11 0" stroke="var(--icon-metal-ink, currentColor)" stroke-width="2.7"/>
+  </symbol>
+  <symbol id="traditional" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M10 53 42 13c5-7 14-4 14 4v17" stroke="#32667d" stroke-width="4"/>
+    <path d="M8 51 40 13c5-7 14-4 14 4v17" stroke="url(#volume-steel)" stroke-width="3.4"/>
+    <path d="m8 51 11-13" stroke="url(#volume-gold)" stroke-width="6"/>
+    <path d="M54 32v10m-3-4h6" stroke="#eab072" stroke-width="2.9"/>
+    <path d="M25 47h14m8 0h12m-39 7h13m7 0h12" stroke="var(--icon-metal-ink, currentColor)" stroke-width="2.4"/>
+  </symbol>
+  <symbol id="pay_pond" viewBox="0 0 64 64">
+    <use href="#place-pay_pond"/>
+    <path d="M38 12v14m-4-8 8 2" stroke="url(#volume-gold)" stroke-width="2.7"/>
+  </symbol>
+  <symbol id="wild" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <path d="M8 33 21 15l9 9 10-15 16 24-25 8Z" fill="url(#volume-land)" stroke="#c7efb4" stroke-width=".75"/>
+    <path d="m40 9-3 14 8 7 11 3Z" fill="#368f89"/>
+    <path d="m35 16 5-7 6 8-6-2Z" fill="#c8f3e0"/>
+    <path d="M36 28c-13 2-13 5-7 7l5 2c6 2-2 5-12 5l11 6c12-3 16-8 7-12-7-3-8-5 2-7Z" fill="url(#volume-water)"/>
+    <path d="M35 30c-9 2-5 4 0 6 8 3 4 6-3 8" stroke="#c4fbff" stroke-width="1.2"/>
+  </symbol>
+  <symbol id="pin" viewBox="0 0 64 64"><use href="#spot-explore"/></symbol>
+  <symbol id="journal" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="m15 15 30-6 9 6v32a7 7 0 0 1-6 7l-31 5-8-6V22Z" fill="#173c63"/>
+    <path d="m15 52 33-7 5 2v5l-36 6-6-4Z" fill="url(#volume-steel)"/>
+    <path d="m14 12 30-7 7 5v34l-36 8-6-4V20a8 8 0 0 1 5-8Z" fill="url(#volume-water)" stroke="#b9f2fd" stroke-width=".85"/>
+    <path d="M17 12v38l-7-2V20Z" fill="url(#volume-edge)"/>
+    <path d="m35 8 8-2v18l-4-2-4 4Z" fill="url(#volume-gold)"/>
+    <path d="M23 34c3-1 5-5 9-4s5 1 9-3m-16 14 17-4" fill="none" stroke="#dcfbff" stroke-width="1.65"/>
+    <path d="m10 24 5-1m-5 9 5-1m-5 9 5-1" stroke="#9ce1ed" stroke-width="1.4"/>
+  </symbol>
+  <symbol id="compass" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <circle cx="34" cy="35" r="22" fill="#153653"/>
+    <circle cx="31" cy="29" r="23" fill="url(#volume-steel)" stroke="#ebfdff" stroke-width=".85"/>
+    <circle cx="31" cy="29" r="18" fill="url(#volume-ink)"/>
+    <path d="m41 17-6 15-14 9 5-16Z" fill="url(#volume-gold)"/>
+    <path d="m26 25 9 7-14 9Z" fill="#b5e8fa"/>
+    <path d="M31 14v3m0 24v3M16 29h3m24 0h3" stroke="#b4e7f4" stroke-width="1.3"/>
+  </symbol>
+  <symbol id="waves" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M7 41c6-16 16-29 32-28-8 3-11 9-8 14 4 8 15 8 26 2-4 13-15 20-31 21Z" fill="url(#volume-edge)"/>
+    <path d="M7 38c6-16 16-29 32-28-8 3-11 9-8 14 4 8 15 8 26 2-4 13-15 20-31 21Z" fill="url(#volume-water)" stroke="#bdf9ff" stroke-width="1.05"/>
+    <path d="M12 36c5-12 9-20 21-24M12 52q5-4 10 0t10 0 10 0 10 0" stroke="#dbfcff" stroke-width="1.8"/>
+  </symbol>
+  <symbol id="community" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M26 27h25a6 6 0 0 1 6 6v18l-10-7H26Z" fill="url(#volume-ink)"/>
+    <path d="M12 16h25a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8H22L8 49V23a7 7 0 0 1 4-7Z" fill="#16678c"/>
+    <path d="M12 12h24a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7H22L8 43V20a8 8 0 0 1 4-8Z" fill="url(#volume-water)" stroke="#c9fbff" stroke-width=".8"/>
+    <circle cx="17" cy="24" r="2" fill="#eafeff"/><circle cx="25" cy="24" r="2" fill="#eafeff"/><circle cx="33" cy="24" r="2" fill="#eafeff"/>
+  </symbol>
+  <symbol id="fish" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M9 36c10-14 25-15 38-3l10-6v20l-10-6C34 50 18 50 9 36Z" fill="url(#volume-ink)"/>
+    <path d="M8 31c10-14 27-15 38-3l10-6v19l-10-5C33 46 17 45 8 31Z" fill="url(#volume-water)" stroke="#baf7ff" stroke-width=".9"/>
+    <path d="m26 34 11-4-5 8Z" fill="url(#volume-gold)"/>
+    <circle cx="17" cy="30" r="2.6" fill="#19465f" stroke="#f3fbeb" stroke-width="1.1"/>
+  </symbol>
+  <symbol id="catch" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M18 24v-5a14 14 0 0 1 28 0v5" stroke="url(#volume-steel)" stroke-width="3.6"/>
+    <path d="m10 25 43-4-6 29-27 7Z" fill="url(#volume-water)" stroke="#adf2ff" stroke-width=".9"/>
+    <path d="m45 23 8-2-6 29-8 2Z" fill="url(#volume-edge)"/>
+    <path d="M21 37c5-5 10-5 15 0l6-3v8l-6-3c-5 5-10 5-15-2Z" fill="url(#volume-gold)"/>
+  </symbol>
+  <symbol id="profile" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <circle cx="34" cy="34" r="22" fill="url(#volume-edge)"/>
+    <circle cx="31" cy="30" r="22" fill="url(#volume-water)" stroke="#cefbff" stroke-width="1"/>
+    <circle cx="31" cy="24" r="7" fill="url(#volume-steel)"/>
+    <path d="M18 44a13 13 0 0 1 26 0Z" fill="url(#volume-steel)"/>
+  </symbol>
+  <symbol id="trophy" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M20 17H9v6c0 6 5 11 13 12m22-18h11v6c0 6-5 11-13 12M32 39v13" stroke="url(#volume-gold)" stroke-width="4"/>
+    <path d="M19 11h26v16c0 9-6 14-13 14s-13-5-13-14Z" fill="url(#volume-gold)" stroke="#fff0b9" stroke-width=".7"/>
+    <path d="M24 16v10" stroke="#fff8d4" stroke-width="1.8"/>
+    <path d="M25 48h14l5 7H20Z" fill="url(#volume-edge)" stroke="#8fe4ec" stroke-width=".75"/>
+  </symbol>
+  <symbol id="tools" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="m10 24 33-9 12 6v28l-34 9-11-6Z" fill="url(#volume-edge)"/>
+    <path d="m21 30 34-9v24l-34 9Z" fill="url(#volume-water)" stroke="#bcf4fb" stroke-width=".8"/>
+    <path d="m10 24 33-9 12 6-34 9Z" fill="url(#volume-steel)"/>
+    <path d="m24 20-1-7 15-4 2 6" stroke="#accfe0" stroke-width="3"/>
+    <path d="m21 40 34-9" stroke="#216082" stroke-width="1.25"/>
+    <path d="m33 35 9-2v7l-9 3Z" fill="url(#volume-gold)"/>
+  </symbol>
+  <symbol id="pond" viewBox="0 0 64 64"><use href="#pay_pond"/></symbol>
+  <symbol id="river" viewBox="0 0 64 64"><use href="#wild"/></symbol>
+  <symbol id="spot-explore" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <path d="m8 36 12-6 8 2 4 4 9 3 11-3-18 10Z" fill="url(#volume-water)"/>
+    <path d="m10 36 11-4 7 2m10 7 5 1 6-3" stroke="#d0f5e5" stroke-width="1.2"/>
+    <ellipse cx="36" cy="40" rx="9" ry="3.1" fill="#25556b" opacity=".34"/>
+    <use href="#art-pin" transform="translate(8 0) scale(.82)"/>
+    <path d="m19 40 9 4m-15-6 3 1.2M21 49l7 3" stroke="#a3edfa" stroke-width="1.1" opacity=".71"/>
+  </symbol>
+  <symbol id="spot-marker" viewBox="0 0 64 64">
+    <ellipse cx="33" cy="54" rx="16" ry="4" fill="url(#volume-shadow)"/>
+    <use href="#art-pin" transform="translate(-3 1) scale(1.12)"/>
+  </symbol>
+  <symbol id="nav-home" viewBox="0 0 64 64">
+    <ellipse cx="33" cy="55" rx="22" ry="4.5" fill="url(#volume-shadow)"/>
+    <path d="M43 10h6v13l-6-4Z" fill="#9c4c3b"/>
+    <path d="M41 9.5h6v12l-6-4Z" fill="url(#volume-gold)" stroke="#fff0b7" stroke-width=".65"/>
+    <path d="M45 25l6.5 3.5v20.5L45 51Z" fill="url(#volume-edge)"/>
+    <path d="M13 26.5 30 13l16 13.5V50a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2Z" fill="url(#volume-steel)" stroke="#68aecb" stroke-width=".85"/>
+    <path d="M13 26.5 30 13l16 13.5v4.2L30 17.5 13 30.7Z" fill="#164b70" opacity=".42"/>
+    <rect x="11" y="48.5" width="38" height="4" rx="1.8" fill="url(#volume-ink)"/>
+    <path d="M12.5 49.3h34" stroke="#8fe3f2" stroke-width=".85" opacity=".7"/>
+    <path d="M24.5 34a5.5 5.5 0 0 1 11 0v14.5h-11Z" fill="#153a62"/>
+    <path d="M25.8 34.4a4.2 4.2 0 0 1 8.4 0v14.1h-8.4Z" fill="url(#volume-gold)" stroke="#fff3be" stroke-width=".65"/>
+    <circle cx="32.2" cy="41.8" r="1.15" fill="#fffbe6"/>
+    <circle cx="30" cy="23.5" r="3.1" fill="url(#volume-ink)" stroke="#dffbff" stroke-width="1"/>
+    <circle cx="29.1" cy="22.7" r=".95" fill="#acf8ff"/>
+    <path d="M7.5 29.2 29.2 10.2a3.6 3.6 0 0 1 4.8 0l21.5 19-3.6 4.5L31.6 16.2 11.1 33.7Z" fill="#114368"/>
+    <path d="M6 27.5 27.8 8.6a3.6 3.6 0 0 1 4.7 0L54 27.5l-3.6 4.4L30.1 14.5 9.6 31.9Z" fill="url(#volume-water)" stroke="#c7fbff" stroke-width=".9"/>
+    <path d="M10.2 26.8 29.4 10.2" stroke="#effeff" stroke-width="1.45"/>
+  </symbol>
+  <symbol id="nav-sea" viewBox="0 0 64 64">
+    <ellipse cx="33" cy="56" rx="22" ry="4.5" fill="url(#volume-shadow)"/>
+    <rect x="30.8" y="17" width="6.4" height="31" rx="3" fill="#114064"/>
+    <rect x="20.4" y="22.2" width="27.2" height="5.4" rx="2.7" fill="#114064"/>
+    <path d="M12.5 34.5l8.5-4.5 1.8 6.8-3.6.8c2.6 5.6 8.2 8.9 14.8 8.9s12.2-3.3 14.8-8.9l-3.6-.8 1.8-6.8 8.5 4.5-2.3 7.8-2.6-1.5c-3.5 7.6-10.8 12.2-19.4 12.2s-15.9-4.6-19.4-12.2l-2.6 1.5Z" fill="#114064"/>
+    <rect x="28.6" y="15.5" width="6.4" height="31" rx="3" fill="url(#volume-steel)" stroke="#3c88ab" stroke-width=".8"/>
+    <rect x="18.2" y="20.6" width="27.2" height="5.4" rx="2.7" fill="url(#volume-steel)" stroke="#3c88ab" stroke-width=".8"/>
+    <path d="M10.2 33l8.5-4.5 1.8 6.8-3.6.8c2.6 5.6 8.2 8.9 14.9 8.9s12.3-3.3 14.9-8.9l-3.6-.8 1.8-6.8 8.5 4.5-2.3 7.8-2.6-1.5c-3.5 7.6-10.8 12.2-19.5 12.2S16 46.9 12.5 39.3l-2.6 1.5Z" fill="url(#volume-steel)" stroke="#3c88ab" stroke-width=".85"/>
+    <path d="M20.8 22.4h21M30.5 18v24" stroke="#ffffff" stroke-width="1.3" opacity=".85"/>
+    <path fill-rule="evenodd" d="M33.8 6a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6Zm0 3.7a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2Z" fill="#a34f3e"/>
+    <path fill-rule="evenodd" d="M31.8 5.2a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6Zm0 3.7a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2Z" fill="url(#volume-gold)" stroke="#fff0b7" stroke-width=".65"/>
+    <path d="M9 50.5c5.5-4.5 11.5-4.5 17 0s11.5 4.5 17 0 9-4 13-1.5c-3.5 5.8-10.5 8.5-18.5 7.2-5-.8-9.5-3.2-14.5-3.2-5 0-9.5 2.4-14 2.2Z" fill="url(#volume-edge)"/>
+    <path d="M8 48.5c5.5-4.8 11.5-4.8 17.2-.3 5.6 4.4 11.6 4.4 17.2 0 4.2-3.3 8.5-3.6 12.6-1.2-3.6 5.5-10.4 8-18.2 6.7-5-.8-9.6-3.3-14.8-3.3-4.8 0-9.3 2.2-14 1.9Z" fill="url(#volume-water)" stroke="#c7fbff" stroke-width=".8"/>
+    <path d="M11.5 47.5c4.2-2.6 8.5-2.5 12.8.4" stroke="#f0ffff" stroke-width="1.35"/>
+  </symbol>
+  <symbol id="nav-guides" viewBox="0 0 64 64">
+    <ellipse cx="33" cy="56" rx="21" ry="4.5" fill="url(#volume-shadow)"/>
+    <path fill-rule="evenodd" d="M31 3.5a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2Zm0 2.3a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Z" fill="url(#volume-gold)" stroke="#d98b4e" stroke-width=".55"/>
+    <circle cx="33.8" cy="34.6" r="21.5" fill="#133a5c"/>
+    <circle cx="31" cy="31.5" r="21.5" fill="url(#volume-steel)" stroke="#4c93b4" stroke-width=".9"/>
+    <path d="M14.5 22A19 19 0 0 1 39 14" stroke="#ffffff" stroke-width="1.4"/>
+    <circle cx="31" cy="31.5" r="16.6" fill="#0e2c47"/>
+    <circle cx="31" cy="31.5" r="15.4" fill="url(#volume-ink)" stroke="#2b7598" stroke-width=".75"/>
+    <path d="M31 17.8v2.6m0 22.2v2.6M17.3 31.5h2.6m22.2 0h2.6" stroke="#9be8f7" stroke-width="1.6"/>
+    <path d="m41.5 21-6.8 14.2-14.2 6.8 6.8-14.2Z" fill="#0b2238" opacity=".45" transform="translate(1.2 1.4)"/>
+    <path d="m41.5 21-6.6 14-7.8-7.4Z" fill="url(#volume-gold)" stroke="#fff4c2" stroke-width=".6"/>
+    <path d="m20.5 42 6.6-14.4 7.8 7.4Z" fill="url(#volume-water)" stroke="#cbfbff" stroke-width=".6"/>
+    <circle cx="31" cy="31.5" r="2.5" fill="url(#volume-gold)" stroke="#153a62" stroke-width=".8"/>
+  </symbol>
+  <symbol id="nav-community" viewBox="0 0 64 64">
+    <ellipse cx="33" cy="56" rx="23" ry="4.5" fill="url(#volume-shadow)"/>
+    <path d="M27 24.5h23.5a7.5 7.5 0 0 1 7.5 7.5v11a7.5 7.5 0 0 1-5 7.1l2.2 6.4-8.8-5.5H27a7.5 7.5 0 0 1-7.5-7.5V32a7.5 7.5 0 0 1 7.5-7.5Z" fill="#a34f3e"/>
+    <path d="M25 22.5h23.5A7.5 7.5 0 0 1 56 30v11a7.5 7.5 0 0 1-4.8 7l2 6.2-8.6-5.2H25a7.5 7.5 0 0 1-7.5-7.5V30a7.5 7.5 0 0 1 7.5-7.5Z" fill="url(#volume-gold)" stroke="#fff0b7" stroke-width=".75"/>
+    <path d="M39 33.5h9.5m-7.5 5.5h7.5" stroke="#8c4527" stroke-width="2.2" opacity=".55"/>
+    <path d="M14.5 11.5h23A8.5 8.5 0 0 1 46 20v11.5A8.5 8.5 0 0 1 37.5 40H22.2l-9.4 6.6 2.1-7.2A8.5 8.5 0 0 1 6 31.5V20a8.5 8.5 0 0 1 8.5-8.5Z" fill="#12456b" transform="translate(2.2 2.2)"/>
+    <path d="M14.5 11.5h23A8.5 8.5 0 0 1 46 20v11.5A8.5 8.5 0 0 1 37.5 40H22.2l-9.4 6.6 2.1-7.2A8.5 8.5 0 0 1 6 31.5V20a8.5 8.5 0 0 1 8.5-8.5Z" fill="url(#volume-water)" stroke="#cbfbff" stroke-width=".9"/>
+    <path d="M10.2 20.5A5.8 5.8 0 0 1 16 14.8h18" stroke="#f0ffff" stroke-width="1.45"/>
+    <circle cx="18.6" cy="26.9" r="2.5" fill="#114b70" opacity=".45"/><circle cx="26.6" cy="26.9" r="2.5" fill="#114b70" opacity=".45"/><circle cx="34.6" cy="26.9" r="2.5" fill="#114b70" opacity=".45"/>
+    <circle cx="18" cy="25.8" r="2.5" fill="#f4ffff"/><circle cx="26" cy="25.8" r="2.5" fill="#f4ffff"/><circle cx="34" cy="25.8" r="2.5" fill="#f4ffff"/>
+  </symbol>
+  <symbol id="hero-marine" viewBox="0 0 64 64">
+    <use href="#terrain-water"/>
+    <circle cx="46.2" cy="18.2" r="5.6" fill="#a34f3e"/>
+    <circle cx="44.6" cy="16.8" r="5.6" fill="url(#volume-gold)" stroke="#fff3be" stroke-width=".75"/>
+    <path d="M13 35c5-15 15-24 29-23-7 3-10 8-7 13 3 6 11 6 18 2-4 10-12 16-25 16-6 0-11-3-15-8Z" fill="url(#volume-edge)"/>
+    <path d="M11 33c5-15 15-24 29-23-7 3-10 8-7 13 3 6 11 6 18 2-4 10-12 15-25 15-6 0-11-2-15-7Z" fill="url(#volume-water)" stroke="#cbfbff" stroke-width=".95"/>
+    <path d="M16 30c4-10 9-16 19-18" stroke="#f0ffff" stroke-width="1.5"/>
+    <path d="m18 41 9 3 8-3m2 6 11-5" stroke="#dffeff" stroke-width="1.25"/>
+  </symbol>
+  <symbol id="hero-guides" viewBox="0 0 64 64">
+    <use href="#art-shadow"/>
+    <path d="M8.5 23.5 30 16.5l3 3 3-3 21.5 7v26.5L36 44l-3 3-3-3-21.5 6Z" fill="#123d68"/>
+    <path d="M6.5 20.5 29 13.5l3 3 3-3 22.5 7v26.5L35 41l-3 3-3-3-22.5 6Z" fill="url(#volume-edge)" stroke="#68c6dc" stroke-width=".85"/>
+    <path d="M9.5 43.2 29.5 38l2.5 2.5L34.5 38l20 5.2v3.1l-20-5.1-2.5 2.6-2.5-2.6-20 5.1Z" fill="#89c4dc"/>
+    <path d="M9.5 17.8c7-3 14.2-3.2 22.5 1.4v23.2c-8.3-4.4-15.5-4.4-22.5-1.4Z" fill="url(#volume-steel)" stroke="#ebfdff" stroke-width=".85"/>
+    <path d="M54.5 17.8c-7-3-14.2-3.2-22.5 1.4v23.2c8.3-4.4 15.5-4.4 22.5-1.4Z" fill="url(#volume-steel)" stroke="#cbeff9" stroke-width=".85"/>
+    <path d="M32 19.2v23.2" stroke="#2c6f8e" stroke-width="1.4"/>
+    <path d="M13.5 27.5c3.5-3.5 8-3.5 11.5-.5l3-1.8v5.2l-3-1.6c-3.5 3-8 3-11.5-1.3Z" fill="url(#volume-water)"/>
+    <path d="M14 35h13m10-9.5h13m-13 5h10" stroke="#3b83a2" stroke-width="1.7"/>
+    <path d="M44.2 16.8l6 1.2v29.2l-3-2.4-3 2.8Z" fill="#a34f3e"/>
+    <path d="M43 15.6l6 1.2v29.2l-3-2.4-3 2.8Z" fill="url(#volume-gold)" stroke="#fff2bd" stroke-width=".65"/>
+  </symbol>
+  <symbol id="hero-tide" viewBox="0 0 64 64">
+    <use href="#terrain-water"/>
+    <path d="M25.5 9.5a9.5 9.5 0 1 0 9 13.2 8.2 8.2 0 0 1-9-13.2Z" fill="#a34f3e" transform="translate(1.4 1.2)"/>
+    <path d="M25.5 9.5a9.5 9.5 0 1 0 9 13.2 8.2 8.2 0 0 1-9-13.2Z" fill="url(#volume-gold)" stroke="#fff3be" stroke-width=".7"/>
+    <rect x="42.5" y="13.5" width="7" height="25" rx="2.6" fill="#123d68"/>
+    <rect x="41" y="12" width="7" height="25" rx="2.6" fill="url(#volume-steel)" stroke="#5ba3c4" stroke-width=".8"/>
+    <path d="M43 18h3m-3 5h2.2m-2.2 5h3" stroke="#184d70" stroke-width="1.5"/>
+    <path d="M11 36c6-6 13-6 19.5-1.5S43 39 52 33c-5 7-13 11-22 10-7-.8-13-4-19-7Z" fill="url(#volume-water)" stroke="#cbfbff" stroke-width=".85"/>
+  </symbol>
+  <symbol id="hero-sea-spots" viewBox="0 0 64 64">
+    <use href="#place-island"/>
+    <ellipse cx="40" cy="39" rx="8" ry="2.8" fill="#173f5c" opacity=".36"/>
+    <use href="#art-pin" transform="translate(9 -1) scale(.78)"/>
+  </symbol>
+  <symbol id="place-river" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <path d="M31 22l10 4c-16 4-16 6-5 9 10 3 6 8-2 13l-11-5c8-3 9-4 2-6-11-3-8-8 6-15Z" fill="url(#volume-water)"/>
+    <path d="M34 25c-11 4-13 7-4 10s7 5 0 8" stroke="#ccf9ff" stroke-width="1.2"/>
+    <path d="m13 34 4-3m29 1 5 2" stroke="#d8f3c5" stroke-width="1.3"/>
+  </symbol>
+  <symbol id="place-lake" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <path d="M16 34c4-4 9-1 13-4 6-3 17-2 19 3 2 4-7 5-9 10-4 3-13 0-17-2-8-1-11-4-6-7Z" fill="url(#volume-water)" stroke="#c1f5e5" stroke-width=".8"/>
+    <path d="m24 36 7-3m0 7 11-5" stroke="#d4fbff" stroke-width="1.2"/>
+    <path d="m14 34 6-14 7 11" fill="url(#volume-steel)"/>
+    <path d="m19 28 1-8 7 11" fill="#589b98"/>
+  </symbol>
+  <symbol id="place-reservoir" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <path d="m13 34 18-10 16 7-18 10Z" fill="url(#volume-water)"/>
+    <path d="m26 38 21-12v10L29 46Z" fill="url(#volume-edge)"/>
+    <path d="m25 36 21-12 4 2-21 12Z" fill="url(#volume-steel)"/>
+    <path d="m32 40 5-3m2-1 5-3" stroke="#8edff0" stroke-width="1.3"/>
+  </symbol>
+  <symbol id="place-pond" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <ellipse cx="32" cy="35" rx="15" ry="7.3" transform="rotate(-8 32 35)" fill="url(#volume-water)" stroke="#c6f7e5" stroke-width="1"/>
+    <path d="m20 37-3-9m5 8 1-10m11 11 8-4" stroke="#e2f8c2" stroke-width="1.4"/>
+  </symbol>
+  <symbol id="place-pay_pond" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <path d="m14 34 18-10 18 8-17 10Z" fill="url(#volume-water)" stroke="#e5fbf4" stroke-width="1.05"/>
+    <path d="m37 24 8 4-5 3-8-4Z" fill="url(#volume-gold)"/>
+    <path d="m20 34 4-2m7 6 7-4" stroke="#e1f9ff" stroke-width="1.1"/>
+  </symbol>
+  <symbol id="place-sea" viewBox="0 0 64 64">
+    <use href="#terrain-water"/>
+    <path d="M13 36c6-10 12-14 23-14-5 2-7 6-4 9 4 4 11 3 18 1-7 7-14 10-24 9Z" fill="url(#volume-water)" stroke="#c2f6ff" stroke-width="1.1"/>
+    <path d="m20 38 7 1 6-2m1 7 11-5" stroke="#ecffff" stroke-width="1.3"/>
+  </symbol>
+  <symbol id="place-shore" viewBox="0 0 64 64">
+    <use href="#terrain-water"/>
+    <path d="m5 36 26-14 14 6-9 3-5 7-12 4Z" fill="url(#volume-gold)"/>
+    <path d="m14 39 9-4 5-5 8-3" stroke="#ffe9b6" stroke-width="1.4"/>
+    <path d="m21 42 10-4 5-6 11-3" stroke="#e4fcff" stroke-width="1.25"/>
+  </symbol>
+  <symbol id="place-brackish" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <path d="m7 36 9-5 14 3 2-5 16-1 11 6-25 14Z" fill="url(#volume-water)"/>
+    <path d="m18 34 12 2 7-5m-6 12 16-8" stroke="#d9ffff" stroke-width="1.4"/>
+  </symbol>
+  <symbol id="place-harbor" viewBox="0 0 64 64">
+    <use href="#terrain-water"/>
+    <path d="m13 31 20-11 6 3-18 11v7l-8-4Z" fill="url(#volume-edge)"/>
+    <path d="m13 31 20-11 7 3-19 11 13 5-6 4-15-7Z" fill="url(#volume-gold)"/>
+    <path d="m25 31 13 6 12-6-13-5Z" fill="url(#volume-steel)"/>
+    <path d="M40 42l11-6" stroke="#c4faff" stroke-width="1.2"/>
+  </symbol>
+  <symbol id="place-island" viewBox="0 0 64 64">
+    <use href="#terrain-water"/>
+    <path d="m15 34 6-11 10-10 10 13 9 8-16 8Z" fill="url(#volume-land)" stroke="#c8f1b5" stroke-width=".75"/>
+    <path d="m31 13 3 29 16-8-9-8Z" fill="#308c8c"/>
+    <path d="m24 20 7-7 7 9-7-2-4 3Z" fill="#e7f7cf"/>
+    <path d="m13 38 11 4m18-2 9-5" stroke="#d3f9ff" stroke-width="1.4"/>
+  </symbol>
+  <symbol id="place-raft" viewBox="0 0 64 64">
+    <use href="#terrain-water"/>
+    <path d="m15 30 18-9 16 7v8l-17 9-17-8Z" fill="url(#volume-edge)"/>
+    <path d="m15 30 18-9 16 7-17 9Z" fill="url(#volume-gold)"/>
+    <path d="m21 28 16 7m-11-10 16 7m-15 1 17-9" stroke="#9b5f4d" stroke-width="1.1"/>
+    <path d="m40 43 10-6" stroke="#ddfcff" stroke-width="1.2"/>
+  </symbol>
+  <symbol id="place-boat" viewBox="0 0 64 64">
+    <use href="#terrain-water"/>
+    <use href="#art-sailboat" transform="translate(4 1) scale(.91)"/>
+    <path d="m15 39 5 2m20 2 10-6" stroke="#b9f7ff" stroke-width="1.1"/>
+  </symbol>
+  <symbol id="place-service" viewBox="0 0 64 64">
+    <use href="#terrain-base"/>
+    <path d="m17 25 15-8 15 7v14l-14 8-16-7Z" fill="url(#volume-steel)"/>
+    <path d="m33 31 14-7v14l-14 8Z" fill="url(#volume-edge)"/>
+    <path d="m13 25 17-17 21 15-18 11Z" fill="url(#volume-gold)"/>
+    <path d="m24 32 4 2v8l-4-2Z" fill="#1d5576"/>
+  </symbol>
+  <symbol id="place-other" viewBox="0 0 64 64"><use href="#spot-explore"/></symbol>
+
+  <symbol id="unknown" viewBox="0 0 64 64">
+    <use href="#weather-cloud"/>
+    <path d="M29 31a4 4 0 1 1 7 3l-3 3m0 4h.01" stroke="currentColor" stroke-width="2.4"/>
+  </symbol>
+  <symbol id="sun" viewBox="0 0 64 64"><use href="#weather-sun"/></symbol>
+  <symbol id="moon" viewBox="0 0 64 64">
+    <use href="#weather-moon"/>
+    <path d="M47 12v8m-4-4h8" stroke="currentColor" stroke-width="2.4"/>
+  </symbol>
+  <symbol id="cloudy" viewBox="0 0 64 64">
+    <path d="M32 21a9 9 0 1 1 13 6m-4-21v3m11 2-2 2m7 7h-3" stroke="var(--brand-icon-detail, currentColor)"/>
+    <use href="#weather-cloud" transform="translate(-3 6)"/>
+  </symbol>
+  <symbol id="night-cloudy" viewBox="0 0 64 64">
+    <path d="M31 20a13 13 0 0 1 11-10 12 12 0 0 0 11 16 11 11 0 0 1-6 5" stroke="var(--brand-icon-detail, currentColor)"/>
+    <use href="#weather-cloud" transform="translate(-3 6)"/>
+  </symbol>
+  <symbol id="overcast" viewBox="0 0 64 64">
+    <path d="M26 23a11 11 0 0 1 21-1h2a7 7 0 0 1 7 7" stroke="currentColor" stroke-opacity=".7"/>
+    <use href="#weather-cloud" transform="translate(-3 7)"/>
+  </symbol>
+  <symbol id="rain-light" viewBox="0 0 64 64">
+    <use href="#weather-cloud" transform="translate(0 -5)"/>
+    <path d="m32 46-4 9" stroke="var(--brand-icon-detail, currentColor)"/>
+  </symbol>
+  <symbol id="rain" viewBox="0 0 64 64">
+    <use href="#weather-cloud" transform="translate(0 -5)"/>
+    <path d="m27 46-4 9m18-9-4 9" stroke="var(--brand-icon-detail, currentColor)"/>
+  </symbol>
+  <symbol id="rain-heavy" viewBox="0 0 64 64">
+    <use href="#weather-cloud" transform="translate(0 -5)"/>
+    <path d="m22 45-4 10m16-10-4 10m16-10-4 10" stroke="var(--brand-icon-detail, currentColor)"/>
+  </symbol>
+  <symbol id="thunder" viewBox="0 0 64 64">
+    <use href="#weather-cloud" transform="translate(0 -5)"/>
+    <path d="m34 34-7 12h8l-5 12 13-16h-8l5-8" fill="var(--brand-icon-detail, currentColor)" fill-opacity=".23" stroke="var(--brand-icon-detail, currentColor)" stroke-width="2.5"/>
+  </symbol>
+  <symbol id="snow" viewBox="0 0 64 64">
+    <use href="#weather-cloud" transform="translate(0 -5)"/>
+    <use href="#weather-flake" transform="translate(22 49)"/>
+    <use href="#weather-flake" transform="translate(33 55)"/>
+    <use href="#weather-flake" transform="translate(45 49)"/>
+  </symbol>
+  <symbol id="fog" viewBox="0 0 64 64">
+    <use href="#weather-cloud" transform="translate(0 -8)"/>
+    <path d="M15 45h31m-25 7h31" stroke="var(--brand-icon-detail, currentColor)"/>
+  </symbol>
+  <symbol id="neutral" viewBox="0 0 64 64">
+    <use href="#weather-cloud"/>
+    <path d="M27 36h12" stroke="currentColor" stroke-width="2.4"/>
+  </symbol>
+  <symbol id="wind" viewBox="0 0 64 64">
+    <path d="M8 24h31a7 7 0 1 0-7-7M8 33h46M8 42h29a7 7 0 1 1-7 7" stroke="currentColor"/>
+    <path d="M48 24h6" stroke="var(--brand-icon-detail, currentColor)"/>
+  </symbol>
+</svg>

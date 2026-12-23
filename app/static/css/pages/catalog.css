@@ -1,0 +1,25 @@
+/* Reference material is a readable index; personal equipment is a compact inventory. */
+.page-catalog .toolbar { padding:12px 0; background:transparent; border-inline:0; border-radius:0; }
+.page-catalog :is(#speciesList,#baitList,#equipmentList) { --bs-gutter-x:24px; --bs-gutter-y:24px; }
+.page-catalog :is(#speciesList,#baitList,#equipmentList) article { border:0; border-top:1px solid var(--border-subtle); border-radius:0; background:var(--surface-section); }
+.page-catalog .card__title { font-size:20px; }
+.page-catalog .card__desc { font-size:16px; line-height:1.75; color:var(--text-body-secondary); }
+.page-catalog .card__meta { font-size:14px; line-height:1.75; }
+.page-catalog .card__foot { margin-top:16px; }
+.page-catalog .media-thumb { aspect-ratio:4/3; height:auto; max-height:220px; object-fit:cover; }
+.page-catalog :is(#adminForm,#formCard) { border-color:var(--border-control); scroll-margin-top:90px; }
+.catalog-status { margin:0 0 16px; color:var(--text-secondary); font-size:14px; }
+@media (max-width:767.98px) {
+ .page-catalog .site-main > .container-app:first-child { padding-top:20px; }
+ .page-catalog .toolbar__search { flex-basis:100%; }
+ .page-catalog .toolbar__side > :is(.form-control,.form-select) { flex:1 1 120px; }
+ .page-catalog .card__body { padding:20px 16px; }
+}
+
+@media (min-width: 1024px) {
+ .page-catalog :is(#speciesList,#baitList,#equipmentList) { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px; margin:0; }
+ .page-catalog :is(#speciesList,#baitList,#equipmentList)>[class*=col-] { width:auto; padding:0; margin:0; min-width:0; }
+ .page-catalog :is(#speciesList,#baitList,#equipmentList)>.col-12 { grid-column:1/-1; }
+ .page-catalog :is(#speciesList,#baitList,#equipmentList)>[class*=col-md] { max-width:440px; }
+ .page-catalog :is(#adminForm,#formCard) { max-width:1120px; }
+}

@@ -1,0 +1,84 @@
+{# Original AnglrLog vector artwork. One scene/DOM for both layouts. #}
+<svg class="brand-scene" viewBox="0 0 800 420" fill="none" role="img" aria-labelledby="nightSessionTitle nightSessionDesc" xmlns="http://www.w3.org/2000/svg">
+ <title id="nightSessionTitle">水岸夜钓</title>
+ <desc id="nightSessionDesc">钓友坐在近岸的折叠椅上，握着带渔轮的弧形鱼竿。钓线垂向暖色浮漂，涟漪和月光映在安静的水面上，远处是层叠岸线。</desc>
+ <defs>
+  <linearGradient id="ns-sky" x2="0" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#081725"/><stop offset=".55" stop-color="#173748"/><stop offset="1" stop-color="#102B3B"/></linearGradient>
+  <linearGradient id="ns-water" x1="430" y1="174" x2="430" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#234B58"/><stop offset=".5" stop-color="#143A4B"/><stop offset="1" stop-color="#0B2638"/></linearGradient>
+  <linearGradient id="ns-bank" x1="140" y1="296" x2="230" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#315456"/><stop offset=".24" stop-color="#1A3B40"/><stop offset="1" stop-color="#081D2B"/></linearGradient>
+  <linearGradient id="ns-jacket" x1="198" y1="226" x2="255" y2="291" gradientUnits="userSpaceOnUse"><stop stop-color="#9BB9AD"/><stop offset=".45" stop-color="#5F8C85"/><stop offset="1" stop-color="#305A60"/></linearGradient>
+  <linearGradient id="ns-pants" x1="220" y1="289" x2="279" y2="354" gradientUnits="userSpaceOnUse"><stop stop-color="#3D6470"/><stop offset="1" stop-color="#183644"/></linearGradient>
+  <linearGradient id="ns-skin" x1="216" y1="194" x2="241" y2="218" gradientUnits="userSpaceOnUse"><stop stop-color="#D7B99C"/><stop offset="1" stop-color="#9D8977"/></linearGradient>
+  <linearGradient id="ns-light" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#EEE1B9"/><stop offset="1" stop-color="#AE966D"/></linearGradient>
+  <radialGradient id="ns-moon"><stop stop-color="#B1D5CD" stop-opacity=".13"/><stop offset="1" stop-color="#B1D5CD" stop-opacity="0"/></radialGradient>
+  <radialGradient id="ns-lamp"><stop stop-color="#E8C28A" stop-opacity=".25"/><stop offset="1" stop-color="#E8C28A" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ns-reflection" x1="570" y1="165" x2="570" y2="340" gradientUnits="userSpaceOnUse"><stop stop-color="#9BBAB4" stop-opacity=".21"/><stop offset="1" stop-color="#6BADA9" stop-opacity="0"/></linearGradient>
+ </defs>
+ <path fill="url(#ns-sky)" d="M0 0h800v420H0z"/>
+ <circle cx="662" cy="62" r="132" fill="url(#ns-moon)"/>
+ <g fill="#BDD5D7"><circle cx="105" cy="61" r="1" opacity=".45"/><circle cx="342" cy="48" r="1" opacity=".4"/><circle cx="451" cy="95" r=".8" opacity=".35"/><circle cx="737" cy="39" r="1" opacity=".5"/></g>
+ <path d="M627 63a22 22 0 1 0 14 34c-24 8-39-15-14-34Z" transform="translate(48 -20)" fill="url(#ns-light)" opacity=".8"/>
+ <!-- Low distant banks keep lake, river and coastal readings open. -->
+ <g class="brand-scene__distance">
+  <path d="M0 161c101-26 173-11 254 5 107 21 189 8 286-17 116-31 190-41 260-28v104H0Z" fill="#193D4B"/>
+  <path d="M0 187c113-17 186 9 280 6 128-4 209-34 330-40 80-4 132 1 190-9v87H0Z" fill="#244C56"/>
+  <path d="M490 181c70-5 118-11 165-23 57-14 95-19 145-20" stroke="#618683" stroke-opacity=".25"/>
+  <path d="M685 159v-18m-5 11 5-13 6 13m17 3v-17m-5 8 5-11 5 11m20 3v-22m-6 12 6-14 6 14" stroke="#1B3D44" stroke-width="3" stroke-linecap="round"/>
+ </g>
+ <path d="M0 204c155-22 267 9 395-7s246-28 405-24v247H0Z" fill="url(#ns-water)"/>
+ <path d="m584 183 65 2-11 9 32 4-12 10 21 13-40 12 28 9-41 18 58 21-90 18-32 29-66 9 47-24-31-16 57-19-31-10 36-19-20-13 31-13-17-11 30-13Z" fill="url(#ns-reflection)" class="brand-scene__reflection"/>
+ <g stroke="#8BB6B0" stroke-linecap="round" class="brand-scene__water">
+  <path d="M390 212h34m137-12h54m44 11h38m-204 23h41m93-6h51m-89 30h24m83-17h57m-340 38h49m-16 34h45m275-28h34m-202 46h61m-20 26h58m-173 23h81m111 3h35" opacity=".24"/>
+  <path d="M580 219h41m-18 49h42m-64 20h22m-78 42h56" stroke-width="2" opacity=".18"/>
+ </g>
+ <path d="M0 312c64-13 112-10 153-20 50-13 71 8 110 16 57 13 89 49 131 58 57 11 92 37 108 54H0Z" fill="url(#ns-bank)"/>
+ <path d="M28 316c54-9 85-5 127-16 49-13 70 11 107 16 41 6 80 41 111 48" stroke="#78928A" stroke-opacity=".38" stroke-width="2"/>
+ <g fill="#294B4E"><path d="m310 350 28-9 23 19-39 8Z"/><path d="m126 348 27-13 35 13-12 14-45 1Z"/><path d="m364 388 32-14 35 14-15 13-49 3Z"/></g>
+ <g stroke="#6B8D82" stroke-linecap="round" opacity=".7">
+  <path d="m42 333 5-101m-3 74-21-39m24 20 21-38m-22 15-9-29m21 108 14-74m-9 42 22-27m-12 52 19-62m-11 32 19-15"/>
+  <path d="m35 269-9-24m39 4 6-16m4 38 7-19" stroke-width="3"/>
+  <path d="m360 378 10-41m-6 22-12-16m19 40 18-35m-4 20 14-8m-274-1-8-30m5 21-11-9"/>
+ </g>
+ <!-- Equipment and chair sit on the same ground plane. -->
+ <ellipse cx="228" cy="352" rx="81" ry="14" fill="#061923" opacity=".6"/>
+ <g stroke-linejoin="round">
+  <path d="m194 278 25 75m19-68-35 67m-8-64h46m-50-28 9 29" stroke="#849C99" stroke-width="4"/>
+  <path d="m195 288 44 1-9 10-31-3Z" fill="#152F3B" stroke="#527780"/>
+  <path d="m183 260 33-4 7 23-32 7Z" fill="#244B57" stroke="#527780"/>
+ </g>
+ <!-- Bent legs, articulated arms, hood and cap; face looks along the line. -->
+ <path d="M212 282c14-5 33-6 47 5l23 19-8 38-17-3 4-27-30-7-22-7Z" fill="url(#ns-pants)"/>
+ <path d="m226 298 18 6-12 42-18-3 5-26-12-16Z" fill="#365964"/>
+ <path d="m257 339 18 3 7 12 17 3c5 1 6 8-1 8h-43l-2-10Z" fill="#112C39" stroke="#57727A" stroke-width="1.5"/>
+ <path d="m214 341 18 3-1 12 12 5c4 2 3 7-2 7h-32l-2-8Z" fill="#122C38" stroke="#57727A" stroke-width="1.5"/>
+ <path d="M212 220c-15 5-23 17-23 33l6 35c13 11 34 13 49 4l-6-32 10-17-17-18Z" fill="url(#ns-jacket)"/>
+ <path d="M208 223c-1 9 11 18 25 14l4-10-14-9Z" fill="#47716D"/>
+ <path d="m196 239 2 37m13-41 7 52m-16-7 13 5m6-35 13-3" stroke="#C0CCB8" stroke-opacity=".3" stroke-width="1.5"/>
+ <path d="M232 239c7-2 11 3 13 9l4 12 25-13 7 9-29 20c-6 4-13 2-16-3l-13-21Z" fill="#527D79"/>
+ <path d="m236 242 10 26 28-15" stroke="#A6BAA8" stroke-opacity=".6" stroke-width="2"/>
+ <path d="m272 246 10-6c4-2 8 2 6 5l-7 6 4 3-7 5-7-6Z" fill="url(#ns-skin)"/>
+ <path d="m210 216 3 11c5 7 12 9 17 5l1-11Z" fill="#A8957D"/>
+ <path d="M208 199c3-13 25-14 29 1l-1 8 7 6-6 3-3 9c-8 3-19-3-24-10Z" fill="url(#ns-skin)"/>
+ <path d="M205 203c-4-9 0-19 10-21 12-3 22 3 23 13l15 6-2 4-21-3-23 5Z" fill="#527B7A"/>
+ <path d="M209 190c7-8 20-6 25 3m-27 9 25-5 16 5" stroke="#9FB9A7" stroke-width="2" stroke-opacity=".65"/>
+ <path d="m230 208 3 1m-14-4-4 9" stroke="#6D7367" stroke-width="1.5" stroke-linecap="round"/>
+ <!-- Grip, reel seat, spool and a single connected line. -->
+ <path d="M250 282 287 242" stroke="#0B202D" stroke-width="6" stroke-linecap="round"/>
+ <path d="M252 280 287 242" stroke="#A78E69" stroke-width="3" stroke-linecap="round"/>
+ <path d="M284 245Q415 118 602 99" stroke="#D3B78A" stroke-width="2.4" stroke-linecap="round"/>
+ <path d="M290 240Q432 118 602 99" stroke="#F0E1BB" stroke-width=".65" stroke-linecap="round" opacity=".75"/>
+ <g fill="none" stroke="#A6B9B1" stroke-width="1.3"><circle cx="312" cy="223" r="3"/><circle cx="383" cy="172" r="2.6"/><circle cx="468" cy="132" r="2"/><circle cx="540" cy="110" r="1.5"/></g>
+ <path d="m272 263 5 5" stroke="#A6B9B1" stroke-width="2"/>
+ <ellipse cx="280" cy="270" rx="8" ry="9" transform="rotate(28 280 270)" fill="#193A48" stroke="#88ABA9" stroke-width="2"/>
+ <ellipse cx="280" cy="270" rx="4" ry="6" transform="rotate(28 280 270)" fill="#B9B59A"/>
+ <path d="m285 274 8 6 4-2" stroke="#8FAFA9" stroke-width="2" stroke-linecap="round"/>
+ <path class="brand-scene__line" d="M602 99C593 159 616 224 614 295" stroke="#CBDBD1" stroke-width=".9" opacity=".7"/>
+ <g class="brand-scene__ripples" stroke="#8FB6AE"><ellipse class="brand-scene__ring" cx="614" cy="313" rx="24" ry="5" stroke-opacity=".7"/><ellipse cx="614" cy="313" rx="43" ry="9" stroke-opacity=".28"/><path d="M553 326c26 5 92 5 122-2" stroke-opacity=".2"/></g>
+ <g class="brand-scene__float"><path d="M614 294v13" stroke="#E5C28E" stroke-width="2.5" stroke-linecap="round"/><path d="M614 307v7" stroke="#DBE7DE" stroke-width="3"/><path d="M614 314v6" stroke="#5DADA8" stroke-width="2"/></g>
+ <!-- Small tackle bag and shielded lantern: warm light stays local. -->
+ <ellipse cx="153" cy="335" rx="66" ry="48" fill="url(#ns-lamp)"/>
+ <path d="m110 330 31-4 6 24-37 4Z" fill="#284B53" stroke="#54777A"/><path d="m119 329 1-7 12-2 5 8m-24 8 27-3" stroke="#7E9790" stroke-width="1.5"/>
+ <rect x="160" y="320" width="14" height="21" rx="3" fill="#0C2837" stroke="#8A9A8D"/>
+ <path d="M162 321v-7a5 5 0 0 1 10 0v7" stroke="#A0A68E"/><rect x="164" y="324" width="6" height="10" rx="2" fill="#E8C38C"/><path d="m151 349 35-2" stroke="#D6B78B" stroke-opacity=".35"/>
+ <path d="M0 397c58-13 96-11 133-3m-58 12 81 2m259 3 28-6" stroke="#36565C" stroke-width="2"/>
+</svg>

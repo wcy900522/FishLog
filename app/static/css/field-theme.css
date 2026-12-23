@@ -1,0 +1,503 @@
+/* UI 2.0 shared legacy component boundary.
+   Palette is defined only in tokens.css; keep page-specific layout contracts. */
+.page-head { position:relative; isolation:isolate; padding:24px; border:1px solid var(--b-1); border-radius:var(--r-md); background:var(--s-muted); overflow:hidden; }
+.page-head__text, .page-head__actions { position:relative; z-index:1; }
+.page-head__title { font-size:clamp(28px,3vw,36px); letter-spacing:0; }
+.page-head__sub { color:var(--text-body-secondary); max-width:64ch; }
+.water-surface { position:absolute; inset:auto 0 0; width:100%; height:100%; pointer-events:none; opacity:.08; }
+.water-surface g { animation:none; }
+.discovery-card, .technique-card, .publish-option, .marine-metric { background:var(--s-card); border:1px solid var(--b-1); border-radius:var(--r-md); }
+.discovery-card:nth-child(n), .technique-card:nth-child(n), .publish-option:nth-child(n), .marine-metric:nth-child(n) { background:var(--s-card); border-color:var(--b-1); }
+.technique-card[aria-current="true"] { background:var(--surface-selected); border-color:var(--action-primary); }
+.technique-card__icon { color:var(--nature-muted); background:var(--surface-section); border-radius:12px; box-shadow:none; }
+.discovery-card::after, .technique-card::before, .publish-option::before { display:none; }
+.discovery-card>i, .publish-option>i { color:var(--c-accent); background:var(--s-muted); }
+.auth-layout__form { background:var(--s-page); }
+
+.sea-eyebrow, .sea-coordinate { color:var(--text-body-secondary); font-size:13px; }
+.auth-card { background:var(--s-card); border-radius:var(--r-md); }
+.sonar-ring { border-color:var(--nature-muted); opacity:.25; }
+.fishing-float { background:linear-gradient(var(--nature-sand) 0 25%,var(--t-1) 25% 40%,var(--nature-muted) 40%); box-shadow:none; }
+.marine-page { --marine-deep:var(--s-page); --marine-blue:var(--s-muted); }
+.marine-empty, .marine-toolbar select, .marine-details>div, .tide-event { background:var(--s-card); border-color:var(--b-1); }
+.marine-status, .marine-hour[aria-pressed=true] { background:var(--c-accent-soft); color:var(--c-accent); }
+.marine-notice { color:var(--c-amber-text); background:var(--c-amber-soft); }
+.marine-plot { color:var(--c-accent); }
+.marine-plot text, #tidePlot text { fill:var(--t-2); }
+.tide-grid { stroke:var(--b-1); }
+.tide-line, #tideCursor { stroke:var(--chart-tide); }
+.tide-overview>div, .tide-placeholder { background:var(--s-muted); border-color:var(--b-2); }
+.tide-overview strong, .tide-range, .tide-reading output { color:var(--t-1); }
+.tide-overview span, .tide-overview small, .tide-event span, .tide-event small, .tide-source { color:var(--t-2); }
+.tide-days [aria-pressed=true] { background:var(--c-accent-soft); border-color:var(--c-accent); color:var(--t-1); }
+#tideDot { fill:var(--c-accent); stroke:var(--s-card); }
+#tideTime { accent-color:var(--c-accent); }
+.wave-bar i { background:var(--nature-muted); box-shadow:none; }
+/* Legacy decorative animations are retired, not paused mid-frame. */
+.site-main .scene-art, .sonar-ring, .fishing-float, .sea-fish,
+.marine-orbit, .marine-orbit::before, .marine-orbit::after, .marine-orbit span,
+.wave-bar i, .water-surface g { animation:none !important; }
+.site-main .form-control:focus, .site-main .form-select:focus { border-color:var(--border-focus); box-shadow:var(--focus-ring); }
+@media (max-width:575.98px) {
+ .page-head { padding:20px; }
+ .page-head__sub { font-size:15px; }
+ .page-head__eyebrow { font-size:13px; }
+}
+/* Keep inherited page components within the shared typography and motion scale. */
+.technique-card::after { display:none; }
+.technique-card__eyebrow { font-size:12px; }
+.technique-card, .technique-card__icon { transition:transform var(--motion-state) var(--ease-out),border-color var(--motion-state),background-color var(--motion-state),box-shadow var(--motion-state); }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+    .technique-card:hover { transform:translateY(-2px); border-color:var(--border-hover); box-shadow:var(--surface-lip),var(--sh-2); }
+    .technique-card:hover .technique-card__icon { transform:scale(1.04); }
+}
+.post-row__excerpt { font-size:15px; color:var(--text-body-secondary); }
+.marine-hour strong { color:var(--text-primary); }
+.marine-hour, .marine-hour small { font-size:13px; }
+.marine-orbit i { animation:none !important; }
+.tide-placeholder i, .tide-placeholder span { color:var(--text-secondary); }
+.auth-card { border:1px solid var(--border-subtle); padding:28px; }
+@media (max-width:575.98px) { .auth-card { padding:24px 20px; } }
+
+/* Visual roles shared by discovery, community, personal tools and forms. */
+.card-header h2,.section-title { line-height:1.4; }
+:is(.spot-card,.sea-card,.discovery-card,.publish-option,.auth-card,.identity-card) { border-radius:var(--radius-panel); }
+:is(.spot-card,.sea-card,.discovery-card,.publish-option):focus-visible { outline:2px solid var(--action-primary); outline-offset:3px; }
+:is(.post-row__meta,.row-item__stats,.identity-card__meta,.form-label,.state,.empty-state,.error-state) > i { color:var(--icon-color-secondary); }
+:is(.post-row__meta,.row-item__stats,.identity-card__meta) i { font-size:var(--icon-dense); flex-shrink:0; }
+.stat-tile__value { font-variant-numeric:tabular-nums; letter-spacing:-.025em; }
+.stat-tile__label { display:flex; align-items:center; gap:8px; }
+.stat-tile__label i { font-size:var(--icon-metric-size); color:var(--icon-color-primary); }
+.btn { touch-action:manipulation; }
+.btn[aria-busy="true"] { cursor:progress; }
+.btn:is(:disabled,.disabled,[aria-disabled="true"]) {
+    color:var(--disabled-text);
+    background:var(--disabled-surface);
+    border-color:var(--disabled-border);
+    opacity:1;
+    filter:none;
+    box-shadow:none;
+}
+:is(.form-control,.form-select) { min-height:44px; }
+textarea.form-control { min-height:100px; }
+:is(.empty-state,.error-state,.state) > .brand-icon { color:var(--icon-color-secondary); }
+.medal__icon .brand-icon { width:40px; height:40px; }
+@media(max-width:575.98px) { .card-header { padding:16px; }.card-body { padding:20px 16px; } }
+
+/* Shared surface and control finishes across the site. */
+:is(.toolbar,.auth-card,.modal-content,.dropdown-menu,.sea-panel,.marine-chart-card,.marine-tide-card),
+.page-profile .identity-card,
+:is(.home-explore,.home-journal,.sea-home-panel,.sea-filters,.sea-map-panel,.page-head--scene),
+.page-form .form-layout > form {
+    background-image:var(--surface-sheen);
+    box-shadow:var(--surface-lip);
+}
+.modal-content,.dropdown-menu { box-shadow:var(--surface-lip),var(--sh-3); }
+.dropdown-item:focus-visible { outline-offset:-3px; }
+.dropdown-item > i { width:1.2em; text-align:center; }
+.btn:is(.btn-primary,.btn-on-dark,.btn-secondary,.btn-on-dark-ghost):not(:disabled,.disabled,[aria-disabled="true"],:focus-visible) {
+    box-shadow:var(--surface-lip);
+}
+
+/* Leaflet injects its controls and loads a white palette in its vendor sheet. */
+.leaflet-container :is(.leaflet-control-layers,.leaflet-bar) {
+    background:var(--surface-card);
+    color:var(--text-primary);
+    border-color:var(--border-control);
+    border-radius:var(--r-sm);
+    box-shadow:var(--surface-lip),var(--sh-2);
+}
+.leaflet-container .leaflet-control-layers-toggle {
+    background:none;
+    color:var(--text-primary);
+    border-radius:inherit;
+}
+.leaflet-control-layers-toggle::before {
+    content:"\f5fd";
+    display:grid;
+    place-items:center;
+    height:100%;
+    font:900 17px/1 "Font Awesome 6 Free";
+}
+.leaflet-container .leaflet-control-layers-separator { border-color:var(--border-subtle); }
+.leaflet-container .leaflet-control-layers-selector { accent-color:var(--action-primary); }
+.leaflet-container .leaflet-bar a {
+    background:var(--surface-card);
+    color:var(--text-primary);
+    border-color:var(--border-subtle);
+}
+.leaflet-container :is(.leaflet-control-layers-toggle,.leaflet-bar a):hover { background:var(--surface-hover); }
+.leaflet-container .leaflet-bar a.leaflet-disabled { background:var(--disabled-surface); color:var(--disabled-text); }
+.leaflet-container .leaflet-control-attribution { background:var(--surface-overlay); color:var(--text-secondary); }
+.leaflet-container .leaflet-control-attribution a { color:var(--action-primary); text-decoration:underline; }
+.btn:is(.btn-primary,.btn-on-dark,.btn-secondary,.btn-on-dark-ghost):focus-visible {
+    box-shadow:var(--focus-ring);
+}
+.page-catalog:has(:is(#formCard,#adminForm):not([hidden])) :is(#toggleFormBtn,#addBtn) {
+    --bs-btn-active-color:var(--text-primary);
+    --bs-btn-active-bg:var(--surface-hover);
+    --bs-btn-active-border-color:var(--action-primary);
+    color:var(--text-primary);
+    background:var(--surface-card);
+    border-color:var(--border-control);
+}
+.page-catalog:has(:is(#formCard,#adminForm):not([hidden])) :is(#toggleFormBtn,#addBtn):hover {
+    background:var(--surface-hover);
+    border-color:var(--action-primary);
+}
+.toast-item__close:hover { background-color:var(--surface-hover); }
+.input-group-text { background:var(--surface-section); color:var(--icon-color-secondary); }
+.toast-item { box-shadow:var(--surface-lip),var(--sh-2); }
+.toolbar__search > i { color:var(--icon-color-secondary); }
+.section-title > i,.card-header :is(h2,h3) > i { color:var(--icon-color-primary); }
+.row-item__stats,.post-row__side,.environment-metrics,.marine-hour,.tide-overview,.sea-coordinate {
+    font-variant-numeric:tabular-nums;
+}
+
+.scene-blend {
+    /* Fade the artwork's alpha so the banner's own color shows through. */
+    --scene-mask: linear-gradient(var(--scene-fade-direction, 90deg),
+        transparent 0,
+        rgb(0 0 0 / .08) calc(var(--scene-fade-length) * .18),
+        rgb(0 0 0 / .27) calc(var(--scene-fade-length) * .36),
+        rgb(0 0 0 / .54) calc(var(--scene-fade-length) * .58),
+        rgb(0 0 0 / .83) calc(var(--scene-fade-length) * .81),
+        #000 var(--scene-fade-length));
+    -webkit-mask-image: var(--scene-mask);
+    mask-image: var(--scene-mask);
+}
+
+.split-hero {
+    display: grid;
+    grid-template: "copy art" minmax(var(--hero-min-height), auto) / minmax(0, var(--hero-copy-width)) minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-hero);
+    background: var(--surface-section);
+}
+
+.split-hero__copy {
+    grid-area: copy;
+    align-self: center;
+    min-width: 0;
+}
+
+.hero-visual {
+    grid-area: art;
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+.hero-visual > img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--hero-art-position, right center);
+}
+
+@media (max-width: 767.98px) {
+    .split-hero {
+        grid-template: "art" auto "copy" auto / minmax(0, 1fr);
+        border-radius: var(--radius-panel);
+    }
+    .hero-visual {
+        --scene-fade-direction: 0deg;
+        --scene-fade-length: 14%;
+        aspect-ratio: var(--hero-mobile-ratio);
+    }
+}
+
+/* Artwork stays on the larger, subject-specific icons. */
+.home-methods__grid a,
+:is(.spot-card,.sea-card,.discovery-card,.publish-option) {
+    box-shadow:var(--surface-lip);
+}
+.home-methods__grid a > span,.technique-card__icon {
+    background:radial-gradient(circle, rgba(var(--c-accent-rgb), .13), transparent 72%);
+}
+.home-methods__grid a > span { min-width:58px; min-height:48px; }
+.marine-hour[aria-pressed="true"] { border-color:var(--action-primary); }
+.environment-badge { background:var(--surface-section); }
+.environment-temperature .brand-icon,.environment-wave .brand-icon {
+    filter:drop-shadow(0 3px 4px rgb(3 14 23 / 35%));
+}
+.sea-search:focus-within { border-color:var(--action-primary); box-shadow:var(--focus-ring); }
+.sea-nav a { gap:6px; }
+.sea-nav a > i { color:var(--icon-color-secondary); }
+.sea-nav a[aria-current] > i { color:inherit; }
+@media (max-width:767.98px) {
+    .sea-nav a:not(:last-child) > i { display:none; }
+}
+
+.site-main .page-head.page-head--scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto min(26%, 17rem);
+    align-items: center;
+    gap: .75rem clamp(.85rem, 1.8vw, 1.5rem);
+    padding: clamp(.9rem, 2vw, 1.35rem);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-section);
+}
+.page-head--scene .page-head__text { grid-column: 1; grid-row: 1; }
+.page-head--scene .page-head__actions { grid-column: 2; grid-row: 1; }
+.site-main .page-head--scene > .scene-art {
+    --scene-fade-length: clamp(2rem, 5vw, 4.5rem);
+    display: block;
+    position: static;
+    grid-column: 3;
+    grid-row: 1;
+    width: 100%;
+    height: auto;
+    opacity: 1;
+    overflow: hidden;
+    border-radius: 0 .65rem .65rem 0;
+}
+.page-head--scene .scene-art img { display: block; width: 100%; height: auto; }
+
+.site-main .page-head.page-head--compact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .65rem 1.1rem;
+    margin-bottom: .9rem;
+    padding: 0 0 .85rem;
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+}
+.page-head--compact .page-head__text { flex: 1 1 15rem; }
+.page-head--compact .page-head__sub { margin-top: .35rem; }
+
+.site-main :is(.home-spot__visual, .spot-result__media) {
+    background: radial-gradient(ellipse at 50% 25%, var(--surface-hover), var(--surface-section) 77%);
+    box-shadow: var(--surface-lip);
+}
+
+@media (max-width: 767.98px) {
+    .site-main .page-head.page-head--scene {
+        grid-template-columns: minmax(0, 1fr) clamp(5.25rem, 28%, 10rem);
+    }
+    .site-main .page-head--scene > .scene-art {
+        --scene-fade-length: clamp(1.25rem, 6vw, 2.5rem);
+        grid-column: 2;
+    }
+    .page-head--scene .page-head__actions { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (max-width: 575.98px) {
+    .site-main .page-head.page-head--compact { gap: .55rem; padding-bottom: .7rem; }
+    .page-head--compact .page-head__text { flex-basis: 100%; }
+}
+
+.scene-hero:not(.home-hero__stage) {
+    --scene-base: var(--lake-scene);
+    --scene-light: var(--lake-light);
+    --scene-border: color-mix(in srgb, var(--scene-light) 25%, var(--scene-base));
+    --scene-panel: color-mix(in srgb, var(--scene-light) 8%, var(--scene-base));
+    border: 1px solid var(--scene-border);
+    background:
+        radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--scene-light) 12%, transparent), transparent 62%),
+        var(--scene-base);
+    box-shadow: var(--surface-lip), var(--sh-2);
+}
+
+.scene-hero--coast:not(.home-hero__stage) {
+    --scene-base: var(--coast-scene);
+    --scene-light: var(--coast-light);
+}
+
+.scene-hero:not(.home-hero__stage) .scene-hero__art {
+    --hero-mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 16%) 18%, rgb(0 0 0 / 67%) 42%, #000 66%);
+    -webkit-mask-image: var(--hero-mask);
+    mask-image: var(--hero-mask);
+}
+
+.scene-hero:not(.home-hero__stage) .scene-hero__brand,
+.scene-hero:not(.home-hero__stage) .scene-hero__features a {
+    border: 1px solid var(--scene-border);
+    background: var(--scene-panel) var(--surface-sheen);
+    box-shadow: var(--surface-lip);
+    color: var(--text-primary);
+}
+
+.scene-hero:not(.home-hero__stage) .scene-hero__brand > :is(svg, i) {
+    color: var(--brand-gold);
+}
+
+.scene-hero:not(.home-hero__stage) .scene-hero__features a > :is(svg, i) {
+    color: var(--scene-light);
+}
+
+.scene-hero:not(.home-hero__stage) .scene-hero__features a:hover {
+    border-color: var(--scene-light);
+    background-color: color-mix(in srgb, var(--scene-light) 16%, var(--scene-base));
+    color: var(--text-primary);
+}
+
+[data-status-badge] { --status-tone:var(--status-unknown); }
+[data-status-badge="confirmed_fishing"],
+[data-status-badge="good"] { --status-tone:var(--status-ok); }
+[data-status-badge="conditional_fishing"],
+[data-status-badge="restricted"],
+[data-status-badge="caution"],
+[data-status-badge="expired"] { --status-tone:var(--status-caution); }
+[data-status-badge="prohibited"],
+[data-status-badge="avoid"] { --status-tone:var(--status-forbidden); }
+[data-status-badge],
+.weather-assistant__assessment [data-status-badge] {
+    padding-inline:.45em;
+    color:var(--text-primary);
+    background:color-mix(in srgb, var(--status-tone) 15%, transparent);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--status-tone) 55%, transparent);
+    border-radius:var(--r-sm);
+    -webkit-box-decoration-break:clone;
+    box-decoration-break:clone;
+}
+.weather-assistant__assessment p[data-status-badge] { width:fit-content; }
+
+.scene-hero .scene-hero__features a:focus-visible {
+    outline: 2px solid var(--scene-light);
+    outline-offset: 3px;
+}
+
+@media (max-width: 767.98px) {
+    .scene-hero:not(.home-hero__stage) .scene-hero__art {
+        --hero-mask: linear-gradient(180deg, #000 62%, rgb(0 0 0 / 65%) 82%, transparent);
+    }
+}
+
+
+/* Vendor-supplied control glyphs keep a dark mark on the light brand fill. */
+.form-check-input:checked[type="checkbox"] {
+    --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23081522' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3E%3C/svg%3E");
+}
+.form-check-input:checked[type="radio"] {
+    --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='2' fill='%23081522'/%3E%3C/svg%3E");
+}
+.form-check-input[type="checkbox"]:indeterminate {
+    --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath stroke='%23081522' stroke-linecap='round' stroke-width='3' d='M6 10h8'/%3E%3C/svg%3E");
+    background-color:var(--action-primary);
+    border-color:var(--action-primary);
+}
+.form-switch .form-check-input:not(:checked) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23adc6db'/%3E%3C/svg%3E");
+}
+.form-switch .form-check-input:checked {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23081522'/%3E%3C/svg%3E");
+}
+.form-control:is(:disabled,[readonly]), .form-select:disabled {
+    background-color:var(--disabled-surface);
+}
+.form-control:disabled, .form-select:disabled { color:var(--disabled-text); }
+.catalog-admin :is(select,textarea):not(:disabled) {
+    background-color:var(--surface-input);
+    color:var(--text-primary);
+    border-color:var(--border-control);
+}
+:is(.form-control,.form-select)[aria-invalid="true"],
+.site-main :is(.form-control,.form-select):is(.is-invalid,[aria-invalid="true"]):focus {
+    border-color:var(--status-danger);
+}
+.site-main :is(.form-control,.form-select):is(.is-invalid,[aria-invalid="true"]):focus {
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--status-danger) 24%, transparent);
+}
+.form-range::-webkit-slider-thumb { background:var(--action-primary); }
+.form-range::-moz-range-thumb { background:var(--action-primary); }
+
+.offcanvas, .environment-dialog {
+    --bs-offcanvas-bg:var(--surface-overlay);
+    --bs-offcanvas-color:var(--text-primary);
+    background-color:var(--surface-overlay);
+    color:var(--text-primary);
+}
+.tooltip { --bs-tooltip-bg:var(--surface-overlay); --bs-tooltip-color:var(--text-heading); }
+.modal-backdrop, .offcanvas-backdrop { background-color:var(--scrim-solid); }
+.dropdown-item:is(.active,[aria-current="true"]) { background:var(--surface-selected); color:var(--action-primary); }
+
+/* Theme the map chrome. Tile colors and feature data continue to come from the provider. */
+.leaflet-container :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip) {
+    background:var(--surface-overlay);
+    color:var(--text-primary);
+}
+.leaflet-container .leaflet-popup-content-wrapper { box-shadow:var(--sh-2); }
+.leaflet-container a.leaflet-popup-close-button { color:var(--text-secondary); }
+.leaflet-container a.leaflet-popup-close-button:hover { color:var(--action-primary); }
+.leaflet-container .leaflet-tooltip {
+    background:var(--surface-overlay);
+    color:var(--text-heading);
+    border-color:var(--border-control);
+}
+
+.spot-result.is-selected, .dropdown-item:is(.active,[aria-current="true"]) {
+    --t-3:var(--text-secondary);
+    --text-muted:var(--text-secondary);
+}
+.tide-fill-stop { stop-color:var(--chart-tide); }
+:is(.weather-assistant__precipitation > i,#environmentRainIntervals,#environmentRainDetailList) {
+    color:var(--chart-rain);
+}
+.weather-assistant :is(.environment-temperature strong,.weather-assistant__metrics dd) {
+    color:var(--text-heading);
+}
+
+
+:root[data-bs-theme="light"] .form-check-input:checked[type="checkbox"] {
+    --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3E%3C/svg%3E");
+}
+:root[data-bs-theme="light"] .form-check-input:checked[type="radio"] {
+    --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='2' fill='%23fff'/%3E%3C/svg%3E");
+}
+:root[data-bs-theme="light"] .form-check-input[type="checkbox"]:indeterminate {
+    --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='3' d='M6 10h8'/%3E%3C/svg%3E");
+}
+:root[data-bs-theme="light"] .form-switch .form-check-input:not(:checked) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%2345667c'/%3E%3C/svg%3E");
+}
+:root[data-bs-theme="light"] .form-switch .form-check-input:checked {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23fff'/%3E%3C/svg%3E");
+}
+
+.leaflet-container .leaflet-control-layers-expanded { background:var(--surface-overlay); }
+#sea-location .leaflet-overlay-pane path.leaflet-interactive {
+    stroke:var(--action-primary);
+    fill:var(--action-primary);
+}
+:is(.marine-metric,.environment-metrics,.sea-marine-summary,.weather-assistant__metrics) .fa-wind {
+    color:var(--chart-wind);
+}
+
+/* Map status and controls share the active theme surfaces. */
+.leaflet-container { background:var(--surface-section); color:var(--text-primary); }
+.leaflet-container .leaflet-bar a, .leaflet-container .leaflet-control-layers,
+.leaflet-container .leaflet-control-attribution, .leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip { color:var(--text-primary); background:var(--surface-card); border-color:var(--border-subtle); }
+.leaflet-container .leaflet-bar a:hover, .leaflet-container .leaflet-bar a:focus-visible { color:var(--text-primary); background:var(--surface-section); }
+.leaflet-container .leaflet-control-layers-toggle { filter:brightness(.78); }
+.leaflet-container .leaflet-control-attribution a { color:var(--action-primary); }
+.anglr-map-status { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; max-width:min(280px,70vw); padding:.65rem; color:var(--text-primary); background:var(--surface-card); border:1px solid var(--border-subtle); border-radius:var(--r-sm); box-shadow:var(--surface-lip); }
+.anglr-map-status[data-state="error"] { border:2px solid var(--status-forbidden); background:var(--surface-card); font-weight:600; }
+.anglr-map-status[hidden], .anglr-map-status button[hidden], #environmentMarine[hidden] { display:none !important; }
+.leaflet-container[data-map-state="loading"] { background:linear-gradient(110deg,var(--surface-section),var(--surface-card),var(--surface-section)); }
+.compliance-dialog { width:min(480px,calc(100vw - 2rem)); max-height:85vh; overflow:auto; color:var(--text-primary); background:var(--surface-card); }
+.compliance-dialog:not([open]) { display:none; }
+.compliance-dialog::backdrop { background:rgba(0,0,0,.56); }
+.registration-code-row { display:flex; gap:.5rem; align-items:stretch; }
+.registration-code-row input { min-width:0; flex:1; }
+.registration-code-row button { flex:0 0 auto; }
+.registration-consent { display:flex; align-items:flex-start; gap:.5rem; color:var(--text-primary); font-size:.9rem; line-height:1.5; }
+.registration-consent input { margin-top:.25em; flex:none; accent-color:var(--action-primary); }
+.registration-consent a,.compliance-content a { color:var(--action-primary); text-decoration:underline; }
+.compliance-content { max-width:920px; margin-inline:auto; overflow-wrap:anywhere; }
+.compliance-content h2 { font-size:1.15rem; margin:0 0 .5rem; }
+.compliance-content p,.compliance-content li { line-height:1.75; }
+
+.review-notice { padding:.4rem 1rem; text-align:center; background:var(--surface-card); color:var(--text-primary); border-bottom:1px solid var(--status-caution); font-size:.84rem; }
+.review-notice a { color:var(--action-primary); text-decoration:underline; }

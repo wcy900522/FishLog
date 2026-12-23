@@ -1,0 +1,6 @@
+{% extends "sea_base.html" %}{% block title %}我的海钓记录 · 渔迹录{% endblock %}
+{% block sea_content %}
+<header class="sea-heading"><h1>我的海钓记录</h1><a href="/logs/create">记录出钓 →</a></header>
+<p id="catch-status" role="status">正在读取记录…</p><div class="sea-cards" id="catch-list"></div>
+<nav class="sea-pagination" aria-label="记录分页"><button class="btn btn-secondary" id="catch-prev" hidden>上一页</button><button class="btn btn-secondary" id="catch-next" hidden>下一页</button><button class="btn btn-secondary" id="catch-retry" hidden>重试</button></nav>
+{% endblock %}{% block extra_js %}<script src="/static/js/sea-records.js?v=5"></script>{% endblock %}

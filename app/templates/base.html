@@ -1,0 +1,503 @@
+{% from '_brand_icons.html' import brand_icon %}
+{% set asset_v = '20261204-homebalance' %}
+{% set visual_v = '20261207-shore' %}
+{% set icon_v = '20261221-hero-3d-icons' %}
+{% set scene_blend_v = '20261209-split-visuals' %}
+{% set theme_v = '20261221-hero-3d-v1' %}
+{% macro theme_switch(placement) -%}
+<button type="button" class="btn btn-on-dark-ghost theme-switch theme-switch--{{ placement }}{% if placement == 'desktop' %} btn-icon{% endif %}" data-theme-toggle aria-label="晴日海岸浅色主题" aria-pressed="false" title="切换至晴日海岸">
+    <i class="fas fa-moon theme-switch__moon" aria-hidden="true"></i>
+    <i class="fas fa-sun theme-switch__sun" aria-hidden="true"></i>
+    {% if placement == 'mobile' %}
+    <span>浅色主题</span>
+    <span class="theme-switch__on" aria-hidden="true">已开启</span>
+    <span class="theme-switch__off" aria-hidden="true">已关闭</span>
+    {% endif %}
+</button>
+{%- endmacro %}
+{% set sea_hub_enabled = sea_public_enabled is defined and sea_public_enabled() %}
+<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#061E2D">
+    {% include "_theme_preference.html" %}
+    <title>{% block title %}渔迹录 AnglrLog · 找钓点 · 学攻略 · 聊鱼情{% endblock %}</title>
+    <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css?v={{ asset_v }}">
+    <link rel="stylesheet" href="/static/vendor/fontawesome/all.min.css?v={{ asset_v }}">
+    <link rel="stylesheet" href="/static/css/ui-icons.css?v={{ icon_v }}">
+    <link rel="stylesheet" href="/static/fonts/fonts.css?v={{ asset_v }}">
+    <link rel="stylesheet" href="/static/css/tokens.css?v={{ theme_v }}">
+    <link rel="stylesheet" href="/static/css/base.css?v={{ theme_v }}">
+    <link rel="stylesheet" href="/static/css/layout.css?v={{ theme_v }}">
+    <link rel="stylesheet" href="/static/css/components.css?v={{ theme_v }}">
+    <link rel="stylesheet" href="/static/css/motion.css?v={{ theme_v }}">
+    <script defer src="/static/js/site-motion.js?v={{ theme_v }}"></script>
+    <script defer src="/static/js/ui-feedback.js?v={{ asset_v }}"></script>
+    {% if needs_map %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v={{ asset_v }}">{% endif %}
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="/static/css/field-theme.css?v={{ theme_v }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% if request.headers.get('x-anglr-review') == 'old-compliance-preview' %}<div class="review-notice" role="status">旧机验收版 · 数据与正式站点独立 <a href="https://www.anglrlog.com/_review_exit">退出验收，返回正式站</a></div>{% endif %}
+    <a class="skip-link" href="#mainContent">跳到主要内容</a>
+    <nav class="topnav" aria-label="主导航">
+        <div class="container-app topnav__inner">
+            <a class="topnav__brand" href="/">
+                <i class="fas fa-fish" aria-hidden="true"></i><span class="topnav__wordmark">AnglrLog<small>渔迹录</small></span>
+            </a>
+            <ul class="topnav__menu">
+                <li><a class="topnav__link" href="/" data-nav="/">{{ brand_icon('nav-home', 'nav') }}首页</a></li>
+                <li><a class="topnav__link" href="/spots" data-nav="/spots">{{ brand_icon('spot-marker', 'nav') }}钓点</a></li>
+                {% if sea_hub_enabled %}
+                <li><a class="topnav__link" href="/sea" data-nav="/sea,/marine">{{ brand_icon('nav-sea', 'nav') }}海钓</a></li>
+                {% else %}
+                <li><a class="topnav__link" href="/marine" data-nav="/marine">{{ brand_icon('waves', 'nav') }}海况</a></li>
+                {% endif %}
+                <li><a class="topnav__link" href="/guides" data-nav="/guides">{{ brand_icon('nav-guides', 'nav') }}攻略</a></li>
+                <li><a class="topnav__link" href="/forum" data-nav="/forum">{{ brand_icon('nav-community', 'nav') }}社区</a></li>
+            </ul>
+            <div class="topnav__actions">
+                <a class="btn btn-on-dark-ghost btn-sm topnav__cta" href="/publish" data-auth-only hidden>
+                    <i class="fas fa-plus"></i>发布
+                </a>
+                <div id="authNav">
+                    <a class="btn btn-on-dark-ghost btn-sm" href="/login" data-guest-only>
+                        <i class="fas fa-right-to-bracket"></i>登录
+                    </a>
+                </div>
+                {{ theme_switch("desktop") }}
+                <button class="topnav__toggle" type="button" data-bs-toggle="collapse" data-bs-target="#topnavMobile" aria-controls="topnavMobile" aria-expanded="false" aria-label="打开菜单">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+        <div class="collapse topnav__mobile" id="topnavMobile">
+            <a href="/" data-nav="/">{{ brand_icon('nav-home', 'nav') }}首页</a>
+            <a href="/spots" data-nav="/spots">{{ brand_icon('spot-marker', 'nav') }}钓点</a>
+            {% if sea_hub_enabled %}
+            <a href="/sea" data-nav="/sea,/marine">{{ brand_icon('nav-sea', 'nav') }}海钓</a>
+            {% else %}
+            <a href="/marine" data-nav="/marine">{{ brand_icon('waves', 'nav') }}沿海海况</a>
+            {% endif %}
+            <a href="/records" data-nav="/records,/logs" data-auth-only hidden>{{ brand_icon('journal', 'nav') }}我的记录</a>
+            <a href="/forum" data-nav="/forum">{{ brand_icon('nav-community', 'nav') }}社区</a>
+            <a href="/guides" data-nav="/guides">{{ brand_icon('nav-guides', 'nav') }}钓鱼攻略</a>
+            <a href="/leaderboards" data-nav="/leaderboards">{{ brand_icon('trophy', 'nav') }}排行榜</a>
+            {{ theme_switch("mobile") }}
+            <hr>
+            <a href="/profile" data-nav="/profile" data-auth-only hidden><i class="fas fa-id-card"></i>个人中心</a>
+            <a href="/level" data-nav="/level" data-auth-only hidden><i class="fas fa-ranking-star"></i>我的等级</a>
+            <a href="/equipment" data-nav="/equipment" data-auth-only hidden><i class="fas fa-toolbox"></i>我的装备</a>
+            <a href="/species" data-nav="/species" data-auth-only hidden><i class="fas fa-fish"></i>鱼种库</a>
+            <a href="/baits" data-nav="/baits" data-auth-only hidden><i class="fas fa-worm"></i>饵料库</a>
+            <a href="/admin/users" data-nav="/admin" data-admin-only hidden><i class="fas fa-user-shield"></i>用户管理</a>
+            <a href="/admin/post-reports" data-admin-only hidden><i class="fas fa-flag"></i>帖子举报审核</a>
+            <a href="/admin/review" data-admin-only hidden><i class="fas fa-clipboard-check"></i>内容与地图审核</a>
+            <a href="/admin/sea" data-admin-only hidden><i class="fas fa-water"></i>海钓资源管理</a>
+            <a href="/about" data-nav="/about"><i class="fas fa-circle-info"></i>关于</a>
+            <hr data-auth-only hidden>
+            <a href="#" onclick="logout(); return false;" data-auth-only hidden><i class="fas fa-right-from-bracket"></i>退出登录</a>
+            <a class="btn btn-secondary" href="/logs/create" data-auth-only hidden><i class="fas fa-plus"></i>记一笔</a>
+            <a class="btn btn-secondary" href="/login" data-guest-only><i class="fas fa-right-to-bracket"></i>登录 / 注册</a>
+        </div>
+    </nav>
+
+    <main class="site-main" id="mainContent" tabindex="-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <nav class="tabbar" id="tabbar" hidden aria-label="底部导航">
+        <a class="tabbar__item" href="/" data-nav="/">{{ brand_icon('nav-home', 'nav') }}<span>首页</span></a>
+        <a class="tabbar__item" href="/spots" data-nav="/spots">{{ brand_icon('spot-marker', 'nav') }}<span>钓点</span></a>
+        <a class="tabbar__item tabbar__item--cta" href="/publish" aria-label="选择发布类型"><i class="fas fa-plus"></i><span>发布</span></a>
+        <a class="tabbar__item" href="/forum" data-nav="/forum">{{ brand_icon('nav-community', 'nav') }}<span>社区</span></a>
+        <a class="tabbar__item" href="/profile" data-nav="/profile,/records,/logs,/level,/equipment">{{ brand_icon('profile', 'nav') }}<span>我的</span></a>
+    </nav>
+
+    <footer class="site-footer">
+        <div class="container-app site-footer__inner">
+            <div>
+                <div class="site-footer__brand"><i class="fas fa-fish"></i>AnglrLog 渔迹录</div>
+
+            </div>
+            <div class="site-footer__links">
+                <a href="/about">关于</a>
+                <a href="/privacy">隐私政策</a>
+                <a href="/terms">用户协议</a>
+                <a href="/contact">联系与反馈</a>
+                <a href="/spots">钓点</a>
+                <a href="/forum">钓友社区</a>
+                <a href="/guides">钓鱼攻略</a>
+                {% if sea_hub_enabled %}<a href="/sea">海钓</a>{% else %}<a href="/marine">沿海海况</a>{% endif %}
+            </div>
+        </div>
+        <div class="site-footer__legal">
+            <div class="container-app">
+                <span>© 2026 AnglrLog</span>
+                <span>钓点信息仅供参考，出发前请自行确认当地规定。</span>
+                <span>京ICP备2026039833号-1 · 京公网安备11011302008165号</span>
+            </div>
+        </div>
+    </footer>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+    <div class="modal fade" id="anglrConfirmModal" aria-labelledby="anglrConfirmTitle" aria-describedby="anglrConfirmBody" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="anglrConfirmTitle">确认操作</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body" id="anglrConfirmBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="anglrConfirmCancel">取消</button>
+                    <button type="button" class="btn btn-primary" id="anglrConfirmOk">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/brand-icons.js?v={{ icon_v }}"></script>
+    <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js?v={{ asset_v }}"></script>
+    {% if needs_map %}<script src="/static/vendor/leaflet/leaflet.js?v={{ asset_v }}"></script>{% endif %}
+    <script src="/static/js/anglr-motion.js?v={{ asset_v }}"></script>
+    <script>
+        // Compatibility hook: reading content is visible even without animation/JS.
+        // Explicit callers remain supported; no whole-page mutation/hover listeners.
+        window.AnglrReveal = function (root = document) {
+            root.querySelectorAll('.reveal').forEach(el => el.classList.add('is-visible'));
+        };
+
+        // ——— 表单焦点流（C4）：当前分组高亮、填完打勾 ———
+        window.AnglrFocusFlow = function (form) {
+            if (!form || form.dataset.focusFlow) return;
+            form.dataset.focusFlow = '1';
+            form.classList.add('has-focus-flow');
+            const sections = Array.from(form.querySelectorAll('.form-section'));
+            if (!sections.length) return;
+
+            function sectionDone(section) {
+                // 组内所有可见 [required] 字段都有效 → 视为填完
+                const fields = Array.from(section.querySelectorAll('input[required], select[required], textarea[required]'))
+                    .filter(el => !el.disabled && el.offsetParent !== null);
+                return fields.length > 0 && fields.every(el => el.value && el.checkValidity());
+            }
+
+            function refresh(current) {
+                sections.forEach(section => {
+                    section.classList.toggle('is-current', section === current);
+                    section.classList.toggle('is-done', section !== current && sectionDone(section));
+                });
+            }
+
+            form.addEventListener('focusin', e => {
+                refresh(e.target.closest('.form-section'));
+            });
+            form.addEventListener('focusout', e => {
+                // 焦点离开表单时淡出当前组高亮
+                requestAnimationFrame(() => {
+                    if (!form.contains(document.activeElement)) refresh(null);
+                });
+            });
+            form.addEventListener('input', e => {
+                const section = e.target.closest('.form-section');
+                if (section && section.classList.contains('is-current')) refresh(section);
+            });
+            form.addEventListener('change', e => {
+                const section = e.target.closest('.form-section');
+                if (section && section.classList.contains('is-current')) refresh(section);
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            ['logForm', 'editForm', 'postForm'].forEach(id => {
+                const form = document.getElementById(id);
+                if (form) window.AnglrFocusFlow(form);
+            });
+        });
+
+        // ——— Toast ———
+        window.AnglrToast = (function () {
+            const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', warning: 'fa-triangle-exclamation', info: 'fa-circle-info' };
+            function show(message, type = 'info', timeout = 3200) {
+                const stack = document.getElementById('toastStack');
+                if (!stack) { alert(message); return; }
+                const item = document.createElement('div');
+                item.className = `toast-item toast-item--${type}`;
+                item.setAttribute('role', type === 'error' ? 'alert' : 'status');
+                item.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i><div class="toast-item__body"></div><button type="button" class="toast-item__close" aria-label="关闭">&times;</button>`;
+                item.querySelector('.toast-item__body').textContent = String(message ?? '');
+                const dismiss = () => {
+                    item.classList.remove('is-in');
+                    setTimeout(() => item.remove(), 260);
+                };
+                item.querySelector('.toast-item__close').addEventListener('click', dismiss);
+                stack.appendChild(item);
+                requestAnimationFrame(() => item.classList.add('is-in'));
+                if (timeout > 0) setTimeout(dismiss, timeout);
+            }
+            return {
+                show,
+                success: (m, t) => show(m, 'success', t),
+                error: (m, t) => show(m, 'error', t ?? 5000),
+                warning: (m, t) => show(m, 'warning', t),
+                info: (m, t) => show(m, 'info', t)
+            };
+        })();
+
+        // ——— 确认弹窗：返回 Promise<boolean> ———
+        window.AnglrConfirm = function (options) {
+            const opts = typeof options === 'string' ? { body: options } : (options || {});
+            const el = document.getElementById('anglrConfirmModal');
+            if (!el || !window.bootstrap) return Promise.resolve(confirm(opts.body || '确认操作？'));
+            const title = document.getElementById('anglrConfirmTitle');
+            const body = document.getElementById('anglrConfirmBody');
+            const ok = document.getElementById('anglrConfirmOk');
+            const cancel = document.getElementById('anglrConfirmCancel');
+            title.textContent = opts.title || '确认操作';
+            body.textContent = opts.body || '';
+            ok.textContent = opts.okText || '确定';
+            cancel.textContent = opts.cancelText || '取消';
+            ok.className = 'btn ' + (opts.danger ? 'btn-danger' : 'btn-primary');
+            const modal = bootstrap.Modal.getOrCreateInstance(el);
+            const trigger = document.activeElement;
+            el.addEventListener('hidden.bs.modal', () => {
+                if (trigger?.isConnected) trigger.focus({preventScroll:true});
+            }, {once:true});
+            return new Promise(resolve => {
+                let settled = false;
+                const done = value => {
+                    if (settled) return;
+                    settled = true;
+                    ok.removeEventListener('click', onOk);
+                    el.removeEventListener('hidden.bs.modal', onHide);
+                    resolve(value);
+                };
+                const onOk = () => { modal.hide(); done(true); };
+                const onHide = () => done(false);
+                ok.addEventListener('click', onOk);
+                el.addEventListener('hidden.bs.modal', onHide);
+                modal.show();
+            });
+        };
+
+        // ——— 骨架屏 ———
+        window.AnglrSkeleton = function (kind = 'card', count = 3) {
+            const card = `<div class="card skeleton-card"><span class="skeleton skeleton--media"></span><div class="card__body"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span></div></div>`;
+            const row = `<div class="row-item"><span class="skeleton skeleton--circle"></span><div class="row-item__main"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span></div><span class="skeleton skeleton--btn"></span></div>`;
+            const block = `<div class="card"><div class="card__body"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span></div></div>`;
+            const tpl = { card, row, block }[kind] || card;
+            if (kind === 'card') {
+                return Array.from({ length: count }, () => `<div class="col-md-6 col-xl-4">${tpl}</div>`).join('');
+            }
+            return Array.from({ length: count }, () => tpl).join('');
+        };
+
+        // ——— 状态区块 ———
+        // Shared original vector asset, also used by the Jinja state macro.
+        const STATE_ART = window.AnglrIcon?.html('float', 'hero') || '';
+        window.AnglrState = function (options) {
+            const o = options || {};
+            const cls = o.type === 'error' ? 'state state--error' : 'state';
+            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const visual = o.type === 'error'
+                ? `<i class="fas ${esc(o.icon || 'fa-triangle-exclamation')}"></i>`
+                : STATE_ART;
+            const action = o.actionHref ? `<a class="btn btn-secondary btn-sm" href="${esc(o.actionHref)}">${esc(o.actionText || '去看看')}</a>` : '';
+            return `<div class="${cls}">${visual}${o.title ? `<p class="state__title">${esc(o.title)}</p>` : ''}${o.text ? `<p>${esc(o.text)}</p>` : ''}${action}</div>`;
+        };
+
+        // ——— 把用户图片地址包成 CSS url()：只放行 http(s) / 站内相对路径，并转义引号与括号 ———
+        window.cssImageUrl = function (url) {
+            const raw = String(url ?? '').trim();
+            if (!/^(https?:\/\/|\/)/i.test(raw)) return 'none';
+            return `url("${raw.replace(/[\\"()\s]/g, c => encodeURIComponent(c))}")`;
+        };
+
+        // ——— 导航状态 ———
+        function setActiveNav(navPath = window.location.pathname) {
+            const path = navPath.replace(/\/+$/, '') || '/';
+            document.querySelectorAll('[data-nav]').forEach(link => {
+                const keys = link.getAttribute('data-nav').split(',');
+                const hit = keys.some(k => k === '/' ? path === '/' : path === k || path.startsWith(k + '/'));
+                if (hit) link.setAttribute('aria-current', 'page');
+                else link.removeAttribute('aria-current');
+            });
+        }
+        setActiveNav();
+
+        function setAuthVisibility(loggedIn, isAdmin) {
+            document.querySelectorAll('[data-auth-only]').forEach(el => { el.hidden = !loggedIn; });
+            document.querySelectorAll('[data-guest-only]').forEach(el => { el.hidden = loggedIn; });
+            document.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = !(loggedIn && isAdmin); });
+            const tabbar = document.getElementById('tabbar');
+            if (tabbar) tabbar.hidden = !loggedIn;
+            document.body.classList.toggle('has-tabbar', !!loggedIn);
+            document.dispatchEvent(new CustomEvent('anglr:auth', {detail:loggedIn}));
+        }
+
+        function renderUserMenu(user) {
+            const authNav = document.getElementById('authNav');
+            if (!authNav) return;
+            const name = (user && user.nickname) ? user.nickname : '账户';
+            const initial = name.trim().charAt(0).toUpperCase() || 'A';
+            const avatar = user && user.avatar
+                ? `<img class="topnav__avatar" src="${user.avatar.replace(/"/g, '&quot;')}" alt="">`
+                : `<span class="topnav__avatar">${initial}</span>`;
+            authNav.className = 'dropdown';
+            authNav.innerHTML = `
+                <button class="topnav__user dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    ${avatar}<span class="topnav__name"></span><i class="fas fa-chevron-down fs-xs"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><span class="dropdown-header">我的</span></li>
+                    <li><a class="dropdown-item" href="/profile"><i class="fas fa-id-card"></i>个人中心</a></li>
+                    <li><a class="dropdown-item" href="/records"><i class="fas fa-clipboard-list"></i>我的记录</a></li>
+                    <li><a class="dropdown-item" href="/level"><i class="fas fa-ranking-star"></i>我的等级</a></li>
+                    <li><a class="dropdown-item" href="/equipment"><i class="fas fa-toolbox"></i>我的装备</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><span class="dropdown-header">资料库</span></li>
+                    <li><a class="dropdown-item" href="/species"><i class="fas fa-fish"></i>鱼种库</a></li>
+                    <li><a class="dropdown-item" href="/baits"><i class="fas fa-worm"></i>饵料库</a></li>
+                    <li><a class="dropdown-item" href="/about"><i class="fas fa-circle-info"></i>关于</a></li>
+                    ${user && user.is_admin ? '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="/admin/users"><i class="fas fa-user-shield"></i>用户管理</a></li><li><a class="dropdown-item" href="/admin/post-reports"><i class="fas fa-flag"></i>帖子举报审核</a></li><li><a class="dropdown-item" href="/admin/review"><i class="fas fa-clipboard-check"></i>内容与地图审核</a></li><li><a class="dropdown-item" href="/admin/sea"><i class="fas fa-water"></i>海钓资源管理</a></li>' : ''}
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="#" onclick="logout(); return false;"><i class="fas fa-right-from-bracket"></i>退出登录</a></li>
+                </ul>
+            `;
+            authNav.querySelector('.topnav__name').textContent = name;
+        }
+
+        let authRevision = 0;
+        async function refreshAuth() {
+            const revision = ++authRevision;
+            const token = localStorage.getItem('token');
+            const authNav = document.getElementById('authNav');
+            if (authNav?.classList.contains('dropdown')) {
+                authNav.className = '';
+                authNav.innerHTML = '<a class="btn btn-on-dark-ghost btn-sm" href="/login" data-guest-only><i class="fas fa-right-to-bracket"></i>登录</a>';
+            }
+            setAuthVisibility(false, false);
+            if (!token) return;
+            const user = await apiFetch('/api/auth/me', {cache:'no-store'}).catch(() => null);
+            if (!user || revision !== authRevision || token !== localStorage.getItem('token')) return;
+            renderUserMenu(user);
+            setAuthVisibility(true, !!user.is_admin);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            window.AnglrReveal();
+            refreshAuth();
+        });
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/';
+        }
+
+        async function parseApiError(response) {
+            const fallback = `请求没成功（HTTP ${response.status}）`;
+            try {
+                const payload = await response.json();
+                if (Array.isArray(payload.detail)) {
+                    return payload.detail.map(item => item.msg || JSON.stringify(item)).join('；') || fallback;
+                }
+                if (payload.detail) return payload.detail;
+                if (payload.error) return payload.error;
+                if (payload.message) return payload.message;
+                return fallback;
+            } catch (error) {
+                return fallback;
+            }
+        }
+
+        async function apiFetch(url, options = {}) {
+            const headers = new Headers(options.headers || {});
+            const token = localStorage.getItem('token');
+            if (token && !headers.has('Authorization')) {
+                headers.set('Authorization', `Bearer ${token}`);
+            }
+
+            const response = await fetch(url, {
+                ...options,
+                headers
+            });
+
+            if (response.status === 401 || (response.status === 404 && url.includes('/api/auth/me'))) {
+                if (token && token === localStorage.getItem('token')) {
+                    localStorage.removeItem('token');
+                    refreshAuth();
+                }
+                throw new Error('登录状态已失效，请重新登录');
+            }
+
+            if (!response.ok) {
+                throw new Error(await parseApiError(response));
+            }
+
+            if (response.status === 204) {
+                return null;
+            }
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                return response.text();
+            }
+            return response.json();
+        }
+
+        // An owner's image request needs the same bearer token as the edit form.
+        document.addEventListener('error', async event => {
+            const image = event.target;
+            if (!(image instanceof HTMLImageElement)) return;
+            const path = image.getAttribute('src');
+            if (!/^\/media\/(spots|logs|fleet)\/[a-f0-9]{32}$/.test(path || '') || image.dataset.attempted === path) return;
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            image.dataset.attempted = path;
+            try {
+                const response = await fetch(path, {headers: {Authorization: 'Bearer ' + token}, cache: 'no-store'});
+                if (!response.ok || !image.isConnected || image.getAttribute('src') !== path) return;
+                const objectURL = URL.createObjectURL(await response.blob());
+                image.addEventListener('load', () => {image.hidden=false; URL.revokeObjectURL(objectURL);}, {once: true});
+                image.src = objectURL;
+            } catch { /* Keep the image's alternative text visible. */ }
+        }, true);
+
+        function redirectToLogin(message) {
+            if (message) {
+                try { sessionStorage.setItem('anglr.flash', message); } catch (e) { /* ignore */ }
+            }
+            const back=location.pathname+location.search+location.hash;
+            try {sessionStorage.setItem('anglr.return',back);} catch {}
+            window.location.href = '/login?next='+encodeURIComponent(back);
+        }
+
+        // 跨页提示：上一页写入 sessionStorage 的消息在本页以 toast 显示
+        document.addEventListener('DOMContentLoaded', function () {
+            try {
+                const flash = sessionStorage.getItem('anglr.flash');
+                if (flash) {
+                    sessionStorage.removeItem('anglr.flash');
+                    AnglrToast.info(flash);
+                }
+                // 记录保存成功的"上钩"微庆祝（create_log 写入）
+                const cel = sessionStorage.getItem('anglr.celebrate');
+                if (cel) {
+                    sessionStorage.removeItem('anglr.celebrate');
+                    const data = JSON.parse(cel);
+                    if (window.AnglrCelebrate) setTimeout(() => AnglrCelebrate({ caught: !!data.caught }), 150);
+                }
+            } catch (e) { /* ignore */ }
+        });
+
+
+    </script>
+    <script src="/static/js/tianditu-map.js?v={{ theme_v }}"></script>
+    <script src="/static/js/workflow.js?v=20261204-homebalance"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

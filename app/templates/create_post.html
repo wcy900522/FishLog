@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block body_class %}page-reading page-form{% endblock %}
+
+{% set section_name = '钓鱼攻略' if is_guide else '钓友社区' %}
+{% set section_url = '/guides' if is_guide else '/forum' %}
+{% set publish_label = '发布攻略' if is_guide else '发布动态' %}
+{% block title %}{{ '写攻略' if is_guide else '发社区' }} - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/post-images.css?v={{ theme_v }}">
+<link rel="stylesheet" href="/static/css/pages/forms.css?v={{ theme_v }}">
+<link rel="stylesheet" href="/static/css/pages/post-title.css?v=20261215-2">
+{% endblock %}
+
+{% block content %}
+<div class="container-app">
+    <ol class="breadcrumb-app" aria-label="面包屑">
+        <li><a href="/">首页</a></li>
+        <li><a href="{{ section_url }}">{{ section_name }}</a></li>
+        <li>{{ '写攻略' if is_guide else '发社区' }}</li>
+    </ol>
+
+    <h1 class="compose-title">{{ '写攻略' if is_guide else '发社区' }}</h1>
+
+    <div class="form-layout">
+        <form id="postForm" class="card reveal" novalidate>
+            <div class="card-body">
+                <input type="hidden" id="section" value="{{ 'guide' if is_guide else 'community' }}">
+                <fieldset class="form-section post-title-field">
+                    <legend class="post-title-heading"><label for="title">标题</label><output for="title" id="titleCount">0 / 80</output></legend>
+                    <input type="text" class="form-control" id="title" placeholder="{{ '输入攻略标题' if is_guide else '输入帖子标题' }}" maxlength="80" required aria-describedby="titleCount titleError">
+                    <div class="invalid-feedback" id="titleError" role="alert"></div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend><label for="content">正文</label></legend>
+                    <textarea class="form-control post-content-input" id="content" placeholder="{{ '输入攻略正文' if is_guide else '输入帖子正文' }}" required></textarea>
+                    <span class="form-hint">用「- 」创建列表，用「1、」创建小标题。</span>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend><label for="tag">内容类型</label></legend>
+                    <select class="form-select" id="tag" required>
+                        <option value="" disabled selected>请选择{{ '攻略分类' if is_guide else '话题' }}</option>
+                        {% if is_guide %}
+                        <option value="技术分享" data-term="content_type:tutorial">攻略教程</option>
+                        <option value="装备评测" data-term="content_type:equipment_review">装备评测</option>
+                        <option value="钓点攻略" data-term="content_type:spot_guide">钓点攻略</option>
+                        <option value="鱼种知识" data-term="content_type:species_guide">鱼种知识</option>
+                        <option value="海况解读" data-term="content_type:marine_guide">海况解读</option>
+                        {% else %}
+                        <option value="钓友交流" data-term="content_type:discussion">钓友交流</option>
+                        <option value="秀出鱼获" data-term="content_type:catch">鱼获分享</option>
+                        <option value="出钓日记" data-term="content_type:field">出钓实战</option>
+                        <option value="求助问答" data-term="content_type:question">技术问答</option>
+                        <option value="钓友交流" data-term="content_type:spot">钓点分享</option>
+                        <option value="钓友交流" data-term="content_type:equipment">装备交流</option>
+                        <option value="钓友交流" data-term="content_type:experience">经验心得</option>
+                        <option value="钓友交流" data-term="content_type:event">活动交流</option>
+                        {% endif %}
+                    </select>
+                </fieldset>
+                <details class="taxonomy-panel" id="postClassification">
+                    <summary>垂钓分类</summary>
+                    <p class="form-hint">按实际情况填写。主频道可留空，多选框可选择多个相关项。</p>
+                    <div id="postClassificationFields"></div>
+                    <div class="taxonomy-fields" id="postRelatedSpot"></div>
+                </details>
+
+
+                <fieldset class="form-section">
+                    <legend><i class="fas fa-camera" aria-hidden="true"></i>照片<small id="postImageLimitText">最多 9 张</small></legend>
+                    <label class="dropzone" id="postDropzone">
+                        <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
+                        <strong>点击或拖拽照片到这里</strong>
+                        <small>可拍照或从相册选择</small>
+                        <input type="file" id="postImages" accept="image/jpeg,image/png,image/webp" multiple>
+                    </label>
+                    <div class="image-manager" id="postImagePreview"></div>
+                </fieldset>
+
+                <div class="form-feedback" role="alert" tabindex="-1" hidden></div>
+                <div class="form-actions">
+                    <a href="{{ section_url }}" class="btn btn-secondary">取消</a>
+                    <button type="submit" class="btn btn-primary" id="submitBtn"><i class="fas fa-paper-plane"></i>{{ publish_label }}</button>
+                </div>
+            </div>
+        </form>
+
+        <aside class="form-layout__aside">
+            <div class="card form-aside-card form-aside-card--secondary card--muted reveal">
+                <div class="card-body">
+                    <h2 class="form-aside-card__title"><i class="fas fa-shield-halved" aria-hidden="true"></i>发布须知</h2>
+                    <p>请勿发布违法捕捞内容。上传照片前遮挡他人隐私信息。</p>
+                    <p>照片可追加和排序。</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% include '_taxonomy_assets.html' %}
+<script src="/static/js/post-images.js?v={{ asset_v }}"></script>
+<script src="/static/js/post-title.js?v=20261215-1"></script>
+<script>
+
+    let imageManager;
+    function updatePostImageLimitText() { document.getElementById('postImageLimitText').textContent = '最多 9 张'; }
+
+    let postTaxonomy, postRelatedSpot;
+    async function submitPost(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const title = document.getElementById('title').value.trim();
+        const tag = document.getElementById('tag').value;
+        const content = document.getElementById('content').value.trim();
+
+        form.classList.remove('was-validated');
+        if (!document.getElementById('title').validateTitle()) return;
+        if (!content) {
+            form.classList.add('was-validated');
+            AnglrToast.warning('请填写正文');
+            document.getElementById('content').focus();
+            return;
+        }
+
+        if (!tag) {
+            AnglrToast.warning({{ ('请选择攻略分类' if is_guide else '请选择话题') | tojson }});
+            document.getElementById('tag').focus();
+            return;
+        }
+
+        if (!localStorage.getItem('token')) {
+            redirectToLogin('请先登录');
+            return;
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        if (submitBtn.disabled) return;
+        AnglrForm.message(form);
+        AnglrForm.busy(submitBtn, true, '正在保存…');
+        try {
+            const imageUrls = await imageManager.ready();
+            const selected = postTaxonomy?.read() || {terms:[]};
+            selected.terms.push(document.getElementById('tag').selectedOptions[0].dataset.term);
+            const post = await apiFetch('/api/forum/posts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title,
+                    section: document.getElementById("section").value,
+                    tag,
+                    taxonomy:selected,
+                    related_spot_id:postRelatedSpot?.(),
+                    content,
+                    image_urls: imageUrls.length ? imageUrls : null
+                })
+            });
+            try { sessionStorage.setItem('anglr.flash', {{ ('攻略已发布' if is_guide else '社区动态已发布') | tojson }}); } catch (err) { /* ignore */ }
+            window.location.href = `/forum/posts/${post.id}`;
+        } catch (error) {
+            console.error('Error:', error);
+            if (error.message.includes('登录状态已失效')) {
+                redirectToLogin(error.message);
+                return;
+            }
+            imageManager.unlock();
+            AnglrToast.error('没发出去：' + error.message);
+            AnglrForm.busy(submitBtn, false);
+            AnglrForm.message(form, '提交失败，已保留填写内容。' + error.message);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!localStorage.getItem('token')) {
+            redirectToLogin('请先登录');
+            return;
+        }
+        const tag = document.getElementById('tag');
+        const requestedTag = new URLSearchParams(location.search).get('tag');
+        if (requestedTag && Array.from(tag.options).some(opt => opt.value === requestedTag)) tag.value = requestedTag;
+        const selected = new URLSearchParams(location.search).getAll('term');
+        if (requestedTag) {
+            const channels = {{ fishing_channels | tojson }};
+            const channel = channels.find(row => row[1] === requestedTag);
+            if (channel) selected.push('channel:' + channel[0]);
+        }
+        const channel = selected.find(term => term.startsWith('channel:')) || '';
+        const fields = document.getElementById('postClassificationFields');
+        postRelatedSpot = AnglrTaxonomy.spotPicker(document.getElementById('postRelatedSpot'));
+        AnglrTaxonomy.mount(fields, ['channel','topic','method','rig','presentation','water_type','scene','target_species','equipment_type','bait_type','season','time_period','activity_type','knowledge_topic'],
+            {primary:true, initial:selected, channel}).then(value => { postTaxonomy = value; })
+            .catch(() => { fields.textContent = '暂时无法加载分类'; });
+        setActiveNav({{ section_url | tojson }});
+        imageManager = new AnglrPostImages.ImageManager({input:document.getElementById('postImages'),preview:document.getElementById('postImagePreview'),zone:document.getElementById('postDropzone')});
+        document.getElementById('postForm').addEventListener('submit', submitPost);
+        bindPostTitle(document.getElementById('title'));
+        updatePostImageLimitText();
+    });
+</script>
+{% endblock %}

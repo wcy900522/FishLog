@@ -1,0 +1,31 @@
+{% extends "sea_base.html" %}{% from "_sea_discovery.html" import catch_rows with context %}
+{% block title %}{{ spot.name }} · 海钓资料{% endblock %}
+{% block sea_content %}
+<a href="{{ back }}">← {{ {'list':'返回钓点列表','map':'返回原地图视野','home':'返回海钓首页'}[origin] }}</a>
+<header class="sea-detail-head">{% if spot.image_url %}<img src="{{ spot.image_url.split(',')[0] }}" alt="{{ spot.name }}">{% endif %}
+<div><small>{{ roles.get(spot.role,'地点') }} · <span data-status-badge="{{ spot.fishing_status or 'unknown' }}">{{ {'confirmed_fishing':'可垂钓','conditional_fishing':'需许可或购票','prohibited':'禁钓'}.get(spot.fishing_status,'待核实') }}</span></small><h1>{{ spot.name }}</h1>
+<p>{{ [spot.province,spot.city,spot.district,spot.area_name]|select|join(' · ') or '地区待补充' }}{% if spot.last_verified_at %} · 核验于 {{ spot.last_verified_at.strftime('%Y-%m-%d') }}{% endif %}</p>
+{% if spot.fishing_status in ['unknown','prohibited'] %}<p class="alert alert-warning">出发前请自行确认当地规定。</p>{% endif %}{% if spot.fishing_status_source %}<p>状态依据：{{ spot.fishing_status_source }}</p>{% endif %}{% if spot.description %}<p>{{ spot.description }}</p>{% endif %}</div></header>
+<div class="sea-columns"><section class="sea-panel"><h2>区域位置</h2>
+{% if spot.location_accuracy %}{% set exact = spot.direct_navigation %}{% set loc = spot if exact else spot.area_reference %}
+<div id="sea-location" data-lat="{{ loc.latitude }}" data-lng="{{ loc.longitude }}" data-precision="{{ spot.location_accuracy }}" aria-label="公开位置地图"></div>
+<p>{{ '已核验点位' if exact else '区域参考位置，作钓点位待核实' }}</p>
+{% if exact %}<a href="/spots?latitude={{ loc.latitude }}&amp;longitude={{ loc.longitude }}&amp;name={{ spot.name|urlencode }}">查看点位 →</a>{% endif %}
+<a href="/marine?sea_spot={{ spot.id }}">查看{{ '钓点' if exact else '区域参考' }}海况 →</a>
+{% else %}<p>坐标待核实。</p><a href="/marine">按海区查海况 →</a>{% endif %}</section>
+<section class="sea-panel"><h2>作钓资料</h2>
+{% if spot.classification %}<nav class="taxonomy-meta" aria-label="已记录垂钓分类">
+{% for term in spot.classification %}
+{% if term.active %}<a class="badge badge-info" href="{{ '/sea/spots?term=' ~ (term.key|urlencode) }}">{{ term.label }}</a>
+{% else %}<span class="badge badge-info">{{ term.label }}</span>{% endif %}
+{% endfor %}
+</nav>{% endif %}<dl>
+{% set target_species = (spot.species|map(attribute='name')|join('、')) or spot.target_species %}
+{% for label,value in [('水体类型',spot_water_types.get(spot.water_type)),('地点类型',spot.types|map('sea_type')|join('、')),('作钓方式',spot.methods|map('sea_method')|join('、')),('目标鱼种',target_species),('适钓月份',spot.months|join('、'))] %}
+{% if value %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endif %}{% endfor %}
+{% if spot.depth_min_m is not none or spot.depth_max_m is not none %}<dt>水深</dt><dd>{{ spot.depth_min_m if spot.depth_min_m is not none else '未记录下限' }} 至 {{ spot.depth_max_m if spot.depth_max_m is not none else '未记录上限' }} 米</dd>{% endif %}
+{% for key,label in [('terrain','地形'),('seabed','底质'),('current_notes','水流'),('tide_conditions','潮汐资料'),('techniques','钓法资料'),('equipment','装备资料'),('precautions','注意事项')] %}{% if spot[key] %}<dt>{{ label }}</dt><dd>{{ spot[key] }}</dd>{% endif %}{% endfor %}</dl>
+{% if not (spot.types or spot.methods or target_species or spot.months or spot.terrain or spot.seabed or spot.current_notes or spot.tide_conditions or spot.techniques or spot.equipment or spot.precautions or spot.depth_min_m is not none or spot.depth_max_m is not none) %}<p>作钓资料待补充</p>{% endif %}</section></div>
+<section class="sea-band" id="services"><h2>关联船钓服务</h2><ul class="sea-rows">{% for service in spot.services %}<li><a href="/sea/services/{{ service.id }}">{{ service.name }}</a></li>{% else %}<li>暂无公开服务</li>{% endfor %}</ul></section>
+<section class="sea-band"><header class="sea-heading"><h2>历史鱼获</h2><a href="/logs/create?spot_id={{ spot.id }}">记录出钓 →</a></header>{{ catch_rows(catches) }}</section>
+<a href="/spots/{{ spot.id }}#catalogCorrection">补充地点资料或提交纠错 →</a>{% endblock %}

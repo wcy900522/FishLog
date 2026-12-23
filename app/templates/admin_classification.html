@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% block title %}垂钓分类管理 · AnglrLog{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/pages/classification.css?v=20261216-v2">{% endblock %}
+{% block content %}
+<div class="container-app">
+    {% call page_head('垂钓分类管理', icon='fa-sitemap', compact=True) %}{% endcall %}
+    <p id="taxonomyAdminStatus" role="status">正在验证管理员权限…</p>
+    <div id="taxonomyAdmin" hidden>
+        <label>维度<select class="form-select" id="taxonomyDimension"></select></label>
+        <p id="legacyReview" role="status"></p>
+        <div id="taxonomyAdminList" class="taxonomy-admin-list"></div>
+        <form class="taxonomy-admin-form" id="taxonomyAdminForm">
+            <label>稳定编码<input class="form-control" id="taxonomyKey" required placeholder="method:example"></label>
+            <label>标准名称<input class="form-control" id="taxonomyLabel" required maxlength="80"></label>
+            <label>英文名称<input class="form-control" id="taxonomyEnglish" maxlength="120"></label>
+            <label>说明<textarea class="form-control" id="taxonomyDescription" maxlength="500"></textarea></label>
+            <label>上级编码<input class="form-control" id="taxonomyParent"></label>
+            <label>别名（每行一个）<textarea class="form-control" id="taxonomyAliases"></textarea></label>
+            <label>关联频道<select class="form-select" id="taxonomyChannels" multiple></select></label>
+            <label>目标生物类别<select class="form-select" id="taxonomyBiology"><option value="">不适用</option>
+                <option value="fish">鱼类</option><option value="cephalopod">头足类</option><option value="other_aquatic">其他水生生物</option>
+            </select></label>
+            <label>现有封面路径<input class="form-control" id="taxonomyCover" placeholder="/static/images/fishing-3d/…"></label>
+            <label>图标资源名<input class="form-control" id="taxonomyIcon" maxlength="80"></label>
+            <label>排序<input class="form-control" id="taxonomyOrder" type="number" value="10" min="0" max="9999"></label>
+            <label><span><input type="checkbox" id="taxonomyActive" checked> 启用供新内容选择</span></label>
+            <div><button type="submit" class="btn btn-primary">保存分类</button>
+                <button type="button" class="btn btn-secondary" id="taxonomyNew">新建</button></div>
+        </form>
+        <details class="taxonomy-panel" id="taxonomySuggestions">
+            <summary>分类建议审核</summary>
+            <div id="taxonomySuggestionQueue"></div>
+        </details>
+        <details class="taxonomy-panel" id="taxonomyMerges">
+            <summary>分类合并与回退</summary>
+            <form class="taxonomy-admin-form" id="taxonomyMergeForm">
+                <label>历史分类编码<input class="form-control" name="source" required></label>
+                <label>标准分类编码<input class="form-control" name="target" required></label>
+                <button type="submit" class="btn btn-secondary">预览影响</button>
+                <output id="taxonomyMergePreview"></output>
+                <button type="button" class="btn btn-primary" id="taxonomyMergeApply" hidden>确认合并</button>
+            </form>
+            <div id="taxonomyMergeEvents"></div>
+        </details>
+        <details class="taxonomy-panel">
+            <summary>核实钓点分类及冰钓资料</summary>
+            <label>钓点编号<input class="form-control" type="number" id="taxonomySpotId" min="1"></label>
+            <button type="button" class="btn btn-secondary" id="taxonomySpotLoad">加载钓点</button>
+            <div id="taxonomySpotFields"></div>
+            <button type="button" class="btn btn-primary" id="taxonomySpotSave" disabled>保存已核实分类</button>
+            <form class="taxonomy-admin-form" id="taxIceEvidence">
+                <label>冰钓公告状态<select class="form-select" id="taxIceStatus"><option value="unverified">未核实</option>
+                  <option value="open_notice">有开放公告</option><option value="restricted">存在限禁规定</option></select></label>
+                <label>资料来源<input class="form-control" type="url" id="taxIceSource" required></label>
+                <label>核实时间<input class="form-control" type="datetime-local" id="taxIceVerified" required></label>
+                <button class="btn btn-secondary">保存资料</button>
+            </form>
+        </details>
+    </div>
+</div>
+{% include '_taxonomy_assets.html' %}
+<script src="/static/js/classification-admin.js?v=20261216-2"></script>
+<script src="/static/js/classification-governance.js?v=20261216-2"></script>
+{% endblock %}

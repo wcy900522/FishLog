@@ -1,0 +1,23 @@
+{% extends 'sea_base.html' %}
+{% block title %}{{ labels[kind] }}目录 · 海钓专区{% endblock %}
+{% block sea_content %}
+<header class="sea-heading"><h1>{{ labels[kind] }}目录</h1></header>
+<nav class="sea-tags" aria-label="船队目录">{% for key,label in labels.items() %}<a href="/sea/{{ key }}" {% if key == kind %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<div class="sea-layout"><aside><form class="sea-filters" method="get">
+<label>名称<input class="form-control" type="search" name="q" value="{{ args.q }}" maxlength="100"></label>
+<label>地区<select class="form-select" name="region_id"><option value="">全部地区</option>{% for r in regions %}<option value="{{ r.id }}" {% if r.id == args.region_id %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></label>
+<div class="sea-actions"><button class="btn btn-primary" type="submit">查询</button><a href="/sea/{{ kind }}">清除条件</a></div></form></aside>
+<section aria-label="查询结果"><div class="sea-cards">{% for r in result['items'] %}
+<a class="sea-card" href="/sea/{{ kind }}/{{ r.id }}"><small>{{ r.region_name or '地区待补充' }}</small><strong>{{ r.name }}</strong><span>查看{{ labels[kind] }}资料 →</span></a>
+{% else %}<p class="sea-empty">当前条件下暂无公开{{ labels[kind] }}。</p>{% endfor %}</div>
+<nav class="sea-pagination" aria-label="分页">{% if result.offset %}<a href="?{{ request.url.include_query_params(offset=[0,result.offset-result.limit]|max).query }}">← 上一页</a>{% endif %}
+{% if result['items'] %}<span>第 {{ result.offset//result.limit+1 }} 页</span>{% endif %}
+{% if result.has_more %}<a href="?{{ request.url.include_query_params(offset=result.offset+result.limit).query }}">下一页 →</a>{% endif %}</nav></section></div>
+{% if kind == 'operators' and intake_enabled %}
+<details class="sea-panel"><summary>提交船长资料</summary><form id="fleet-candidate" class="sea-filters">
+<label>船长或经营主体名称<input class="form-control" name="name" required maxlength="100"></label>
+<label>地区<select class="form-select" name="region_id"><option value="">请选择</option>{% for r in regions %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
+<label>从业介绍<textarea class="form-control" name="introduction" required maxlength="1000"></textarea></label>
+<button class="btn btn-secondary">提交审核</button><p role="status"></p></form></details>
+{% endif %}{% endblock %}
+{% block extra_js %}{% if kind=='operators' and intake_enabled %}<script defer src="/static/js/fleet-candidate.js?v=4"></script>{% endif %}{% endblock %}

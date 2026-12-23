@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_brand_icons.html" import brand_icon %}
+{% block body_class %}page-reading page-publish{% endblock %}
+{% from "_macros.html" import page_head %}
+{% block title %}发布 - 渔迹录{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/forms.css?v={{ theme_v }}">
+{% endblock %}
+{% block content %}
+<div class="container-app container-app--narrow">
+    {% call page_head('发布内容', icon='fa-pen') %}{% endcall %}
+    <nav class="publish-options" aria-label="选择发布类型">
+        <a class="card publish-option" href="/guides/create">
+            {{ brand_icon('compass','hero') }}
+            <h2>写攻略</h2>
+            <p>钓法教程、装备评测、选位和用饵。</p>
+            <span>发布到钓鱼攻略 <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="card publish-option" href="/forum/create">
+            {{ brand_icon('community','hero') }}
+            <h2>发社区</h2>
+            <p>鱼获、出钓日记、提问和约钓。</p>
+            <span>发布到钓友社区 <span aria-hidden="true">↗</span></span>
+        </a>
+    </nav>
+</div>
+{% endblock %}

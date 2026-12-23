@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 90">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#F2BE82" stop-opacity=".65"/>
+      <stop offset=".43" stop-color="#C58D5E" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#C58D5E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ridge" x2="0" y2="1"><stop stop-color="#294B4D"/><stop offset="1" stop-color="#162B30"/></linearGradient>
+  </defs>
+  <ellipse cx="202" cy="46" rx="104" ry="40" fill="url(#halo)"/>
+  <path d="M10 82l34-9 21-3 24-12 14 3 16-8 15 3 18-10 19 8 20-11 19 8 12 2 17 11 25 5 24 8 22 4v8H10Z" fill="url(#ridge)"/>
+  <path d="M39 84l40-7 24-9 24-3 19-7 23 5 23-11 20 9 20 3 24 12 25 5 22 9H39z" fill="#102126"/>
+  <path d="m194 52 3-25h8l3 27-8-4Z" fill="#102126" stroke="#6C8988" stroke-width=".8"/>
+  <path d="M197 27v-7h8v7m-10-7 6-4 6 4" fill="#F2BE82" stroke="#302317" stroke-width="1.1"/>
+  <path d="m199 22-28 4 27-7m6 3 27 3-26-6" fill="#F2BE82" opacity=".31"/>
+  <path d="M200 24h3" stroke="#FFF2D9" stroke-linecap="round"/>
+  <path d="M36 88q54-5 104-3m55-4q23 0 48 3m-81 3h46" fill="none" stroke="#9DCEC3" stroke-opacity=".3"/>
+</svg>

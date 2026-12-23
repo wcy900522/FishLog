@@ -1,0 +1,196 @@
+/* 钓点列表 */
+.spots-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
+    gap: var(--sp-5);
+    align-items: start;
+}
+
+.spots-layout__map {
+    position: sticky;
+    top: calc(var(--nav-h) + var(--sp-4));
+}
+
+.spots-map {
+    height: calc(100vh - var(--nav-h) - 180px);
+    min-height: 420px;
+    max-height: 720px;
+}
+
+.spots-map-toggle { display: none; }
+.spots-map-caption { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:8px; font-size:14px; color:var(--t-2); }
+.spots-map-caption > span { min-width:0; }
+.spots-map-caption .btn { flex:none; }
+.spots-layout #mySpots { display:grid; gap:0; margin:0; border-top:1px solid var(--b-1); }
+.spot-result { min-width:0; padding:20px; margin:0; width:100%; border-bottom:1px solid var(--b-1); border-left:3px solid transparent; background:var(--surface-card); transition:background-color var(--motion-state),border-color var(--motion-state); }
+.spot-result:hover { background:var(--surface-hover); }
+.spot-result.is-selected { border-left-color:var(--action-primary); background:var(--surface-selected); }
+.spot-result__head { display:flex; gap:14px; align-items:center; margin-bottom:12px; }
+.spot-result__head > div { min-width:0; }
+.spot-result h2 { font-size:20px; line-height:1.45; margin:0; overflow-wrap:anywhere; }
+.spot-result h2 a { color:var(--t-1); }
+.spot-result h2 a:hover { color:var(--c-accent); }
+.spot-result__place { font-size:13px; color:var(--t-2); margin-bottom:4px; }
+.spot-result__media {
+    position:relative; display:grid; place-items:center; flex:none;
+    width:88px; aspect-ratio:4/3; overflow:hidden; border-radius:8px;
+    color:var(--nature-muted); background:var(--s-card); border:1px solid var(--b-1);
+}
+.spot-result__media img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.spot-result__media .water-icon { object-fit:contain; max-height:64px; margin:auto; }
+@media (max-width:767.98px) {
+    .spot-result__media:has(.water-icon) { width:54px; aspect-ratio:1; }
+}
+.spot-result__facts { display:flex; flex-wrap:wrap; gap:6px 12px; color:var(--t-2); font-size:14px; }
+.spot-result__facts i { margin-right:6px; }
+.spot-result__desc { font-size:15px; line-height:1.7; color:var(--text-body-secondary); margin:10px 0; }
+.spot-result__actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.spot-result__actions [aria-pressed=true] { border-color:var(--c-accent); color:var(--c-accent); }
+.spots-layout__list > .results-status { margin-top:0; min-height:44px; display:flex; align-items:center; }
+.page-explore .toolbar { padding:12px 0; background:transparent; border-inline:0; border-radius:0; }
+.page-explore .filter-more > summary { min-height:36px; }
+@media (max-width:767.98px) {
+ .page-explore .site-main > .container-app:first-child { padding-top:20px; }
+ .page-explore .page-head { flex-wrap:nowrap; gap:12px; align-items:center; }
+ .page-explore .page-head__eyebrow { display:none; }
+ .page-explore .page-head__actions { width:auto; flex:none; }
+ .page-explore .page-head__actions .btn { padding-inline:10px; font-size:14px; }
+ .page-explore .spots-map-toggle { margin-bottom:8px; }
+ .page-explore .spot-result { padding:16px 12px; }
+}
+.page-explore .spot-pin__dot { width:36px; height:36px; }
+
+.card--spot .card__media h3 a { color: inherit; }
+.card--spot .card__media h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 991.98px) {
+    .spots-layout { grid-template-columns: 1fr; }
+    .spots-layout__map { position: static; display: none; }
+    .spots-layout__map.is-open { display: block; }
+    .spots-map { height: 320px; min-height: 0; }
+    .spots-map-toggle { display: inline-flex; margin-bottom: var(--sp-4); }
+}
+
+/* 钓点抽屉 */
+.offcanvas-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-5) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--b-1);
+    background: var(--s-card);
+}
+
+.spot-location-picker {
+    display: grid;
+    gap: var(--sp-3);
+}
+
+.spot-location-map {
+    height: 280px;
+    border: 1px solid var(--b-1);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    background: var(--s-muted);
+}
+
+.spot-location-results { display: grid; gap: var(--sp-2); }
+.spot-location-results:empty { display: none; }
+
+.spot-location-result {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--sp-3);
+    width: 100%;
+    padding: var(--sp-3);
+    border: 1px solid var(--b-1);
+    border-radius: var(--r-md);
+    background: var(--s-card);
+    text-align: left;
+    color: var(--t-1);
+    font-size: var(--fs-sm);
+}
+
+.spot-location-result__content { min-width: 0; }
+.spot-location-result__action { flex: 0 0 auto; }
+
+.spot-location-confirm {
+    padding: var(--sp-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    background: var(--c-success-soft);
+    color: var(--c-success);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+
+.spot-location-selected {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    align-items: center;
+    color: var(--t-2);
+    font-size: var(--fs-sm);
+}
+
+.spot-location-selected strong { color: var(--t-1); }
+
+.species-picker {
+    display: grid;
+    gap: var(--sp-3);
+    margin-top: var(--sp-3);
+}
+
+.species-picker__group { display: grid; gap: var(--sp-2); }
+
+.species-picker__label {
+    color: var(--t-3);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.spot-photo-preview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-2);
+}
+
+.spot-photo-preview:empty { display: none; }
+
+.spot-photo-preview__item {
+    aspect-ratio: 1;
+    border: 1px solid var(--b-1);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    background: var(--s-muted);
+}
+
+.spot-photo-preview__item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+@media (max-width: 767.98px) {
+    .offcanvas-end { width: 100vw; }
+    .spot-location-map { height: 240px; }
+    .spot-location-result { flex-direction: column; align-items: stretch; }
+    .offcanvas-footer { padding-inline: var(--sp-4); }
+    .offcanvas-footer .btn { flex: 1 1 auto; }
+}
+
+@media (min-width: 1024px) {
+ .spots-layout { grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr); gap:24px; }
+ .spot-result { padding:20px; }
+ .spots-map { max-height:800px; }
+}
+@media (min-width: 1440px) {
+ .spots-layout { grid-template-columns:minmax(0,1.5fr) minmax(460px,1fr); gap:32px; }
+ .spot-result__media { width:104px; }
+}
+
+.page-explore .catalog-filters { margin-top:16px; }
+#spotFilterSummary { color:var(--t-2); font-weight:400; overflow-wrap:anywhere; }
+.species-picker .target-species-chip { min-height: 44px; }

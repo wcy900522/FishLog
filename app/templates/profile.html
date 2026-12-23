@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+
+{% block title %}个人中心 - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/profile.css?v={{ theme_v }}-security2">
+<link rel="stylesheet" href="/static/css/pages/module-workspace.css?v=20261214-modules">
+{% endblock %}
+
+{% block body_class %}page-data page-profile module-workspace module-workspace--profile{% endblock %}
+
+{% block content %}
+<div class="container-app">
+    {% call page_head('个人中心', icon='fa-user-circle', sub='查看出钓统计、常去钓点和账号资料。', compact=True) %}
+        <a class="btn btn-secondary" href="/level"><i class="fas fa-ranking-star"></i>等级详情</a>
+        <a class="btn btn-primary" href="/logs/create"><i class="fas fa-plus"></i>记一笔</a>
+    {% endcall %}
+
+    <div class="stack module-stack">
+        <section class="identity-card reveal" id="profileHero" aria-live="polite">
+            <div class="identity-card__avatar-wrap">
+                <div class="identity-card__avatar skeleton skeleton--circle"></div>
+            </div>
+            <div>
+                <div class="skeleton skeleton--title"></div>
+                <div class="skeleton skeleton--text"></div>
+            </div>
+        </section>
+
+        <nav class="module-shortcuts" aria-label="个人功能">
+            <a class="btn btn-secondary" href="/records"><i class="fas fa-clipboard-list" aria-hidden="true"></i>我的记录</a>
+            <a class="btn btn-secondary" href="/equipment"><i class="fas fa-toolbox" aria-hidden="true"></i>我的装备<small id="profileEquipmentCount" class="text-muted" hidden></small></a>
+        </nav>
+        <section class="card module-recent" aria-labelledby="recentTripTitle">
+            <div class="card-header"><h2 id="recentTripTitle">最近出钓</h2></div>
+            <div class="card-body" id="profileLatest" aria-live="polite"><p class="mini-list__empty mb-0">正在读取最近的记录…</p></div>
+        </section>
+        <div class="profile-grid">
+            <section class="card reveal" aria-labelledby="commonSpotsTitle">
+                <div class="card-header"><h2 id="commonSpotsTitle"><i class="fas fa-location-dot" aria-hidden="true"></i>常用钓点</h2></div>
+                <div class="card-body"><div class="mini-list" id="commonSpots"></div></div>
+            </section>
+            <section class="card reveal" aria-labelledby="commonSpeciesTitle">
+                <div class="card-header"><h2 id="commonSpeciesTitle"><i class="fas fa-fish" aria-hidden="true"></i>常用鱼种</h2></div>
+                <div class="card-body"><div class="mini-list" id="commonSpecies"></div></div>
+            </section>
+            <section class="card reveal" aria-labelledby="commonBaitsTitle">
+                <div class="card-header"><h2 id="commonBaitsTitle"><i class="fas fa-worm" aria-hidden="true"></i>常用饵料</h2></div>
+                <div class="card-body"><div class="mini-list" id="commonBaits"></div></div>
+            </section>
+        </div>
+    </div>
+    <section class="account-security" aria-labelledby="securityTitle">
+        <h2 id="securityTitle">账号安全</h2>
+        <div><strong><i class="fas fa-lock" aria-hidden="true"></i> 登录密码</strong>
+            <p id="passwordStatus" role="status">定期更新密码，保护账号安全。</p></div>
+        <button type="button" id="openPassword" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#passwordModal">修改密码</button>
+    </section>
+</div>
+<div class="modal fade" id="passwordModal" tabindex="-1" aria-labelledby="passwordTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="passwordForm" method="post" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title" id="passwordTitle">修改登录密码</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                {% for name, label, hint in [('current_password','当前密码','请输入当前密码'),('new_password','新密码','8 至 128 位，包含字母和数字'),('confirm_password','确认新密码','请再次输入新密码')] %}
+                <label class="form-label" for="{{ name }}">{{ label }}</label>
+                <div class="password-entry">
+                    <input type="password" id="{{ name }}" name="{{ name }}" class="form-control" autocomplete="{{ 'current-password' if loop.first else 'new-password' }}" placeholder="{{ hint }}" maxlength="128" {% if not loop.first %}minlength="8"{% endif %} required aria-describedby="{{ name }}Error">
+                    <button type="button" aria-controls="{{ name }}" aria-label="显示{{ label }}" title="显示{{ label }}"><i class="fas fa-eye" aria-hidden="true"></i></button>
+                </div>
+                <p class="password-error" id="{{ name }}Error" role="alert"></p>
+                {% endfor %}
+                <p class="form-hint">修改成功后，其他已登录设备需重新登录。</p>
+                <p class="password-error" id="passwordError" role="alert"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">取消</button>
+                <button class="btn btn-primary" type="submit">确认修改</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+}
+
+function renderList(id, rows, emptyText) {
+    document.getElementById(id).innerHTML = rows.length
+        ? rows.map(row => `<div class="mini-list__row"><span>${escapeHTML(row.name)}</span><strong>${row.count}</strong></div>`).join('')
+        : `<p class="mini-list__empty mb-0">${escapeHTML(emptyText)}</p>`;
+}
+
+function renderAvatar(user) {
+    const initial = escapeHTML((user.nickname || 'F').slice(0, 1).toUpperCase());
+    return `<div class="identity-card__avatar">${user.avatar ? `<img src="${escapeHTML(user.avatar)}" alt="${escapeHTML(user.nickname || '用户头像')}">` : initial}</div>`;
+}
+
+function renderProfileHero(me, level, dashboard) {
+    const trend = AnglrSparkline(dashboard.recent_quantities || [], { title: '最近渔获趋势' });
+    document.getElementById('profileHero').innerHTML = `
+        <div class="identity-card__avatar-wrap">
+            ${renderAvatar(me)}
+            <button class="btn btn-on-dark-ghost btn-sm" type="button" id="avatarUploadBtn"><i class="fas fa-camera"></i>更换头像</button>
+            <input type="file" id="avatarInput" accept="image/*" hidden>
+            <div class="identity-card__status" id="avatarUploadStatus" role="status"></div>
+        </div>
+        <div>
+            <h2 class="identity-card__name">
+                <span id="nicknameText">${escapeHTML(me.nickname)}</span>
+                <span class="level-badge"><i class="fas fa-star"></i>Lv${level.level} ${escapeHTML(level.title)}</span>
+                <button class="btn btn-on-dark-ghost btn-sm" type="button" id="nicknameEditBtn" aria-controls="nicknameEditPanel" aria-expanded="false"><i class="fas fa-pen"></i>修改昵称</button>
+            </h2>
+            <div class="nickname-edit" id="nicknameEditPanel">
+                <input class="form-control" id="nicknameInput" maxlength="50" value="${escapeHTML(me.nickname)}" aria-label="新昵称">
+                <button class="btn btn-secondary btn-sm" type="button" id="nicknameSaveBtn">保存</button>
+                <button class="btn btn-on-dark-ghost btn-sm" type="button" id="nicknameCancelBtn">取消</button>
+            </div>
+            <div class="identity-card__status" id="nicknameEditStatus" role="status"></div>
+            <div class="identity-card__meta">
+                <span><i class="fas fa-medal"></i> ${level.badges.length} 枚勋章</span>
+                ${me.email ? `<span><i class="fas fa-envelope"></i> ${escapeHTML(me.email)}</span>` : ''}
+            </div>
+        </div>
+        <div class="identity-card__progress">
+            <div class="identity-card__progress-text">
+                <span>${level.xp} / ${level.next_level_xp || level.xp} XP</span>
+                <span>${level.next_level_xp ? `距下一级还需 ${level.xp_to_next} XP` : '已满级'}</span>
+            </div>
+            <div class="progress" role="progressbar" aria-label="经验进度" aria-valuenow="${level.xp}" aria-valuemin="0" aria-valuemax="${level.next_level_xp || level.xp}">
+                <div class="progress-bar" id="xpBar"></div>
+            </div>
+        </div>
+        <div class="identity-card__stats stat-grid">
+            <div class="stat-tile"><span class="stat-tile__label">出钓次数</span><span class="stat-tile__value"><span data-count="${Number(dashboard.trip_count || 0)}">0</span><small>次</small></span></div>
+            <div class="stat-tile"><span class="stat-tile__label">累计渔获</span><span class="stat-tile__value"><span data-count="${Number(dashboard.total_quantity || 0)}">0</span><small>条</small></span>${trend}</div>
+        </div>
+    `;
+    requestAnimationFrame(() => { document.getElementById('xpBar').style.width = `${level.progress_percent}%`; });
+    AnglrCountScan(document.getElementById('profileHero'));
+    bindAvatarUpload(me, level, dashboard);
+    bindNicknameEdit(me, level, dashboard);
+}
+
+function bindAvatarUpload(me, level, dashboard) {
+    const input = document.getElementById('avatarInput');
+    const button = document.getElementById('avatarUploadBtn');
+    const status = document.getElementById('avatarUploadStatus');
+    button.addEventListener('click', () => input.click());
+    input.addEventListener('change', async function() {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (file.size > 3 * 1024 * 1024) {
+            AnglrToast.warning('头像不能超过 3MB');
+            input.value = '';
+            return;
+        }
+        status.textContent = '正在上传…';
+        status.classList.remove('is-error');
+        button.disabled = true;
+        try {
+            const formData = new FormData();
+            formData.append('avatar', file);
+            const updatedUser = await apiFetch('/api/users/me/avatar', { method: 'POST', body: formData });
+            renderProfileHero(updatedUser, level, dashboard);
+            AnglrToast.success('头像已更新');
+        } catch (error) {
+            if (error.message.includes('登录状态已失效')) {
+                redirectToLogin(error.message);
+                return;
+            }
+            status.textContent = '没传上去：' + error.message;
+            status.classList.add('is-error');
+            button.disabled = false;
+        } finally {
+            input.value = '';
+        }
+    });
+}
+
+function bindNicknameEdit(me, level, dashboard) {
+    const editButton = document.getElementById('nicknameEditBtn');
+    const panel = document.getElementById('nicknameEditPanel');
+    const input = document.getElementById('nicknameInput');
+    const saveButton = document.getElementById('nicknameSaveBtn');
+    const cancelButton = document.getElementById('nicknameCancelBtn');
+    const status = document.getElementById('nicknameEditStatus');
+
+    editButton.addEventListener('click', () => {
+        panel.classList.add('is-open');
+        editButton.setAttribute('aria-expanded', 'true');
+        input.focus();
+        input.select();
+    });
+
+    cancelButton.addEventListener('click', () => {
+        input.value = me.nickname || '';
+        status.textContent = '';
+        panel.classList.remove('is-open');
+        editButton.setAttribute('aria-expanded', 'false');
+        editButton.focus();
+    });
+
+    saveButton.addEventListener('click', async () => {
+        const nickname = input.value.trim();
+        if (!nickname) {
+            status.textContent = '昵称不能为空';
+            status.classList.add('is-error');
+            return;
+        }
+        saveButton.disabled = true;
+        status.textContent = '正在保存…';
+        status.classList.remove('is-error');
+        try {
+            const updatedUser = await apiFetch('/api/users/me', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nickname })
+            });
+            renderProfileHero(updatedUser, level, dashboard);
+            AnglrToast.success('昵称已更新');
+            document.getElementById('nicknameEditBtn').focus();
+        } catch (error) {
+            if (error.message.includes('登录状态已失效')) {
+                redirectToLogin(error.message);
+                return;
+            }
+            status.textContent = '没存上：' + error.message;
+            status.classList.add('is-error');
+            saveButton.disabled = false;
+        }
+    });
+
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') saveButton.click();
+        if (event.key === 'Escape') cancelButton.click();
+    });
+}
+
+async function loadProfile() {
+    const hero = document.getElementById('profileHero');
+    hero.setAttribute('aria-busy', 'true');
+    try {
+        const [me, dashboard, level] = await Promise.all([
+            apiFetch('/api/auth/me'),
+            apiFetch('/api/dashboard/me'),
+            apiFetch('/api/users/me/level')
+        ]);
+
+        renderProfileHero(me, level, dashboard);
+        const latest = dashboard.latest_log;
+        const tripDate = latest && new Date(latest.fishing_at);
+        document.getElementById('profileLatest').innerHTML = latest
+            ? `<div class="module-recent__facts"><strong>${escapeHTML(latest.species || '未记鱼种')}</strong>
+                ${tripDate && !Number.isNaN(tripDate.getTime()) ? `<time datetime="${escapeHTML(latest.fishing_at)}">${tripDate.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })}</time>` : ''}
+                ${latest.quantity != null ? `<span>${Number(latest.quantity)} 条</span>` : ''}
+                ${latest.bait ? `<span>${escapeHTML(latest.bait)}</span>` : ''}</div>`
+            : '<p class="mini-list__empty mb-0">暂无出钓记录。</p>';
+        renderList('commonSpots', dashboard.common_spots || [], '暂无钓点统计。');
+        renderList('commonSpecies', dashboard.common_species || [], '还没数据');
+        renderList('commonBaits', dashboard.common_baits || [], '还没数据');
+        apiFetch('/api/equipment').then(items => {
+            if (!Array.isArray(items)) return;
+            const equipmentCount = document.getElementById('profileEquipmentCount');
+            equipmentCount.textContent = `${items.length} 件`;
+            equipmentCount.hidden = false;
+        }).catch(() => {});
+    } catch (error) {
+        if (error.message.includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        hero.innerHTML = `<p class="identity-card__error" role="alert">没加载出来：${escapeHTML(error.message)}</p><button class="btn btn-secondary" type="button" onclick="loadProfile()">重新加载个人数据</button>`;
+    } finally {
+        hero.setAttribute('aria-busy', 'false');
+    }
+}
+document.addEventListener('DOMContentLoaded', loadProfile);
+(() => {
+    const modal = document.getElementById('passwordModal');
+    const form = document.getElementById('passwordForm');
+    const submit = form.querySelector('[type=submit]');
+    const status = document.getElementById('passwordStatus');
+    const {current_password:current, new_password:next, confirm_password:confirm} = form.elements;
+    function reveal(input, visible) {
+        const button = input.nextElementSibling;
+        input.type = visible ? 'text' : 'password';
+        button.title = (visible ? '隐藏' : '显示') + input.labels[0].textContent;
+        button.setAttribute('aria-label', button.title);
+        button.firstElementChild.className = visible ? 'fas fa-eye-slash' : 'fas fa-eye';
+    }
+    function error(input, message) {
+        document.getElementById(input.id+'Error').textContent = message;
+        input.setAttribute('aria-invalid', String(!!message));
+        if (message) input.focus();
+    }
+    function clear() {
+        form.reset();
+        for (const input of [current,next,confirm]) {
+            error(input,'');
+            reveal(input,false);
+        }
+        document.getElementById('passwordError').textContent = '';
+    }
+    for (const input of [current,next,confirm]) {
+        input.nextElementSibling.onclick = () => reveal(input, input.type === 'password');
+        input.oninput = () => error(input,'');
+    }
+    modal.addEventListener('shown.bs.modal', () => current.focus());
+    modal.addEventListener('hidden.bs.modal', clear);
+    window.addEventListener('pagehide', clear);
+    form.onsubmit = async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        const feedback = document.getElementById('passwordError');
+        feedback.textContent = '';
+        if (!current.value) return error(current,'请输入当前密码');
+        if (Array.from(next.value).length < 8 || !/\p{L}/u.test(next.value) || !/\p{Nd}/u.test(next.value)) return error(next,'新密码至少 8 位，需包含字母和数字');
+        if (next.value === current.value) return error(next,'新密码不能与当前密码相同');
+        if (next.value !== confirm.value) return error(confirm,'两次新密码不一致');
+        const token = localStorage.getItem('token');
+        submit.disabled = true;
+        try {
+            const data = await apiFetch('/api/auth/password', {method:'PUT', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({current_password:current.value, new_password:next.value})});
+            if (token && token === localStorage.getItem('token')) localStorage.setItem('token',data.access_token);
+            clear();
+            bootstrap.Modal.getInstance(modal)?.hide();
+            status.textContent = '密码已修改，其他设备的旧登录已失效。';
+        } catch (err) {
+            if (!modal.classList.contains('show')) status.textContent = '修改未完成，请重试。';
+            else if (err.message.includes('当前密码不正确')) error(current,err.message);
+            else if (err.message.includes('密码')) error(next,err.message.replace(/^Value error,\s*/,''));
+            else feedback.textContent = err.message;
+        } finally { submit.disabled = false; }
+    };
+})();
+</script>
+{% endblock %}

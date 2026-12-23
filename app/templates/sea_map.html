@@ -1,0 +1,17 @@
+{% extends "sea_base.html" %}{% from "_sea_discovery.html" import add_spot_link,filters with context %}
+{% block title %}海钓地图 · AnglrLog{% endblock %}
+{% block sea_content %}<header class="sea-heading">
+<h1>海钓地图</h1><div class="sea-actions">{{ add_spot_link() }}<a data-sea-return-list href="{{ f.url('/sea/spots',**state) }}">切换到列表 →</a></div>
+</header>
+<div class="sea-layout"><aside>{{ filters('/sea/map') }}</aside>
+<section class="sea-map-panel"><div id="sea-map" data-source="{{ f.url('/api/sea/map') }}" aria-label="海钓资源地图"></div>
+<p id="sea-map-status" role="status">正在加载地图…</p><button class="btn btn-secondary" id="sea-retry" type="button" hidden>重试</button>
+<noscript><a href="{{ f.url('/sea/spots',**state) }}">使用地点列表浏览</a></noscript>
+<ul class="sea-rows" id="sea-map-results" aria-label="当前视野地图结果"></ul></section></div>{% endblock %}
+
+
+{% block extra_js %}
+{{ super() }}
+{% include '_taxonomy_assets.html' %}
+<script src="/static/js/sea-classification.js?v=20261216-2"></script>
+{% endblock %}

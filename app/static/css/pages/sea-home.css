@@ -1,0 +1,271 @@
+.page-sea-home .sea-shell {
+    gap: clamp(1rem, 2.1vw, 1.75rem);
+}
+
+.page-sea-home .sea-nav {
+    gap: .25rem clamp(.2rem, 1.1vw, 1rem);
+    padding-bottom: .5rem;
+}
+
+.page-sea-home .sea-nav a {
+    padding-inline: .65rem;
+    border-bottom: 0;
+    border-radius: .45rem;
+    color: var(--text-body-secondary);
+}
+
+.page-sea-home .sea-nav a:is(:hover, [aria-current="page"]) {
+    background: var(--surface-selected);
+    color: var(--action-hover);
+}
+
+.sea-home-text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--action-hover);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.sea-home-text-link:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.sea-home-heading h2 i, .sea-home-readings i {
+    color: var(--icon-color-secondary);
+}
+
+.sea-home-text-link i {
+    margin-inline-start: .4rem;
+    font-size: .875em;
+}
+
+.sea-home-overview, .sea-home-catalog {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+    gap: clamp(.85rem, 1.7vw, 1.4rem);
+}
+
+.sea-home-catalog {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.sea-home-panel, .sea-home-empty {
+    display: grid;
+    align-content: start;
+    gap: .85rem;
+    padding: clamp(1rem, 2.3vw, 1.6rem);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-panel);
+    background: var(--surface-section) var(--surface-sheen);
+    box-shadow: var(--surface-lip), var(--sh-1);
+    transition: border-color var(--motion-state) var(--ease-out), box-shadow var(--motion-state) var(--ease-out);
+}
+
+.sea-home-heading, .sea-home-forecast__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem 1rem;
+}
+
+.sea-home-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 700;
+}
+
+.sea-home-heading h2 i {
+    font-size: var(--icon-heading-size);
+}
+
+.sea-home-forecast__select select {
+    max-width: 100%;
+    min-height: 44px;
+    padding: .4rem .6rem;
+    border: 1px solid var(--border-control);
+    border-radius: .45rem;
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.sea-home-readings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+}
+
+.sea-home-readings > div {
+    display: grid;
+    align-content: start;
+    gap: .35rem;
+    padding: .9rem 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: .75rem;
+    background: color-mix(in srgb, var(--surface-elevated) 68%, var(--surface-card));
+    box-shadow: var(--surface-lip);
+}
+
+.sea-home-readings dt {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--text-body-secondary);
+    font-weight: 500;
+}
+
+.sea-home-readings dd {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: clamp(1.3rem, 2.2vw, 2rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.sea-home-forecast__foot p, .sea-home-areas p, .sea-home-empty p {
+    color: var(--text-body-secondary);
+    font-size: .9rem;
+    line-height: 1.55;
+}
+
+.sea-home-area-links, .sea-home-regions ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.sea-home-area-links a, .sea-home-regions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.sea-home-area-links a {
+    min-width: 3.5rem;
+    padding: .35rem .85rem;
+    border: 1px solid var(--border-card);
+    border-radius: .6rem;
+    background: var(--surface-elevated);
+    box-shadow: var(--surface-lip);
+    font-weight: 600;
+    transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
+}
+
+.sea-home-area-links a:hover {
+    border-color: var(--action-primary);
+    background: var(--surface-hover);
+    transform: translateY(-1.5px);
+}
+
+.sea-home-regions {
+    padding-top: .75rem;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.sea-home-regions h3 {
+    margin: 0 0 .15rem;
+    color: var(--text-secondary);
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.sea-home-regions ul {
+    gap: 0 .85rem;
+}
+
+.sea-home-regions a {
+    color: var(--text-body-secondary);
+}
+
+.sea-home-regions a:hover {
+    color: var(--action-hover);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.sea-home-empty {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .65rem 1rem;
+    background: transparent;
+}
+
+.sea-home-empty__icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: .65rem;
+    background: var(--surface-section);
+    color: var(--icon-color-secondary);
+    font-size: var(--icon-heading-size);
+}
+
+.sea-home-empty p {
+    margin-top: .35rem;
+}
+
+.sea-home-empty__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .9rem;
+}
+
+.sea-home-discovery {
+    display: grid;
+    gap: .65rem;
+}
+
+.sea-home-discovery .sea-card img {
+    aspect-ratio: 16 / 9;
+}
+
+@media (max-width: 960px) {
+    .sea-home-overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .sea-home-empty {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+    .sea-home-empty__links {
+        grid-column: 2;
+    }
+}
+
+@media (max-width: 720px) {
+    .page-sea-home .sea-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: .15rem;
+    }
+    .page-sea-home .sea-nav a {
+        justify-content: center;
+        margin-inline-start: 0;
+        padding-inline: .15rem;
+        font-size: clamp(.78rem, 3.55vw, .86rem);
+        line-height: 1.25;
+        text-align: center;
+    }
+    .page-sea-home .sea-nav a:last-child {
+        grid-column: span 2;
+    }
+    .page-sea-home .sea-nav a > i {
+        display: none;
+    }
+    .sea-home-empty__links {
+        grid-column: 1 / -1;
+    }
+}
+

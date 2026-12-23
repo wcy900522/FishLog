@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block body_class %}page-auth page-login{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/pages/auth.css?v={{ theme_v }}-tides">{% endblock %}
+
+{% block title %}登录 - 渔迹录{% endblock %}
+
+{% block content %}
+<div class="auth-layout">
+    {% with dock_art='anglr-q-20261208-dock-refined' %}{% include "_auth_scene.html" %}{% endwith %}
+    <section class="auth-layout__form login-panel" aria-labelledby="loginTitle">
+        <h1 id="loginTitle">登录</h1>
+        <div id="formAlert" class="alert alert-danger d-none mb-4" role="alert"></div>
+        <form id="loginForm" class="stack stack--tight" novalidate>
+            <div>
+                <label for="phone" class="form-label">邮箱或原有手机号</label>
+                <input type="text" class="form-control" id="phone" name="identifier" placeholder="请输入邮箱或原有手机号" autocomplete="username" required>
+            </div>
+            <div>
+                <label for="password" class="form-label">密码</label>
+                <input type="password" class="form-control" id="password" name="password" placeholder="请输入密码" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn btn-primary mt-2">
+                <i class="fas fa-right-to-bracket" aria-hidden="true"></i>登录
+            </button>
+        </form>
+        <p class="fs-sm"><a href="/privacy" target="_blank" rel="noopener">隐私政策</a> · <a href="/terms" target="_blank" rel="noopener">用户协议</a> · <a href="/contact">联系与反馈</a></p>
+        <details class="login-panel__help">
+            <summary>忘记密码</summary>
+            <p>请联系站点管理员核验账号后重置密码。已登录用户可在个人中心修改密码。</p>
+        </details>
+        <div class="soft-divider">或</div>
+        <a href="/api/auth/wechat/login" id="wechatLoginLink" class="btn btn-secondary w-100">
+            <i class="fab fa-weixin" aria-hidden="true"></i>微信授权登录
+        </a>
+        <p class="login-panel__register text-center text-2 fs-sm">
+            还没有账户？<a href="/register" class="text-link">立即注册</a>
+        </p>
+    </section>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async function() {
+        const params = new URLSearchParams(window.location.search);
+        const wechatError = params.get('wechat_error');
+        if (wechatError) {
+            showFormAlert('微信登录没成功：' + wechatError);
+            window.history.replaceState({}, document.title, '/login');
+        }
+
+        const wechatLoginLink = document.getElementById('wechatLoginLink');
+        try {
+            const response = await fetch('/api/auth/wechat/status');
+            const data = await response.json();
+            if (!data.enabled) {
+                wechatLoginLink.classList.add('disabled');
+                wechatLoginLink.setAttribute('aria-disabled', 'true');
+                wechatLoginLink.title = '还没配微信登录';
+                wechatLoginLink.innerHTML = '<i class="fab fa-weixin"></i>微信登录还没开';
+            }
+        } catch (error) {
+            wechatLoginLink.classList.add('disabled');
+            wechatLoginLink.setAttribute('aria-disabled', 'true');
+            wechatLoginLink.title = '没拿到微信登录状态';
+        }
+
+        wechatLoginLink.addEventListener('click', function(event) {
+            if (wechatLoginLink.classList.contains('disabled')) {
+                event.preventDefault();
+                AnglrToast.warning('还没配微信登录');
+            }
+        });
+    });
+
+    function showFormAlert(message) {
+        const box = document.getElementById('formAlert');
+        box.innerHTML = '<i class="fas fa-circle-exclamation"></i><span></span>';
+        box.querySelector('span').textContent = message;
+        box.classList.remove('d-none');
+    }
+
+    function clearFormAlert() {
+        document.getElementById('formAlert').classList.add('d-none');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        clearFormAlert();
+
+        const phone = document.getElementById('phone').value.trim();
+        const password = document.getElementById('password').value;
+        if (!phone || !password) {
+            showFormAlert('请输入邮箱或原有手机号及密码');
+            return;
+        }
+        const btn = this.querySelector('button[type="submit"]');
+        const originalText = btn.innerHTML;
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>登录中...';
+
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ ...(phone.includes('@') ? {email:phone} : {phone}), password })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem('token', data.access_token);
+                window.location.replace(AnglrWorkflow.loginReturn());
+            } else {
+                const message = await parseApiError(response);
+                showFormAlert(message === 'Invalid credentials' ? '手机号或密码错误' : message);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showFormAlert('登录没成功，再试一次');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+.sea-admin {padding-block:var(--space-5,1.5rem)}
+.sea-admin #modules,.sea-admin .catalog-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;margin-block:1rem}
+.sea-admin .sea-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.85rem;margin-block:1rem}
+.sea-admin .sea-fields label,.sea-admin #tools label {display:grid;gap:.3rem;min-width:0}
+.sea-admin details,.sea-admin h3 {margin-block:1rem}
+.sea-admin .sea-row {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.65rem 0;border-bottom:1px solid var(--border-subtle);overflow-wrap:anywhere}
+.sea-admin .sea-row span:first-child {flex:1 1 15rem}
+.sea-admin #editor {scroll-margin-top:5rem}
+.sea-admin [hidden] {display:none!important}
+.sea-admin #notice:focus {outline:2px solid currentColor;outline-offset:3px}

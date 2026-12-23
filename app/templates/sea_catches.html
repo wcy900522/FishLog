@@ -1,0 +1,21 @@
+{% extends "sea_base.html" %}
+{% block title %}海钓鱼获 · 渔迹录{% endblock %}
+{% block sea_content %}
+<header class="sea-heading"><h1>海钓鱼获</h1><a href="/logs/create">记录出钓 →</a></header>
+<div class="sea-layout"><aside><form class="sea-filters" method="get">
+{% if terms.spot_id %}<input type="hidden" name="spot_id" value="{{ terms.spot_id }}">{% endif %}
+<label>地区<select class="form-select" name="region_id"><option value="">全部地区</option>{% for id,name in regions %}<option value="{{ id }}" {% if terms.region_id==id %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label>鱼种<select class="form-select" name="species_id"><option value="">全部鱼种</option>{% for id,name in fishes %}<option value="{{ id }}" {% if terms.species_id==id %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label>作钓开始日期<input type="date" class="form-control" name="date_from" value="{{ terms.date_from or '' }}"></label>
+<label>作钓截止日期<input type="date" class="form-control" name="date_to" value="{{ terms.date_to or '' }}"></label>
+<div class="sea-actions"><button class="btn btn-primary">查询</button><a href="/sea/catches">近 30 天</a></div></form></aside>
+<section><h2>公开记录</h2><p>共 {{ total.trips }} 次出钓{% if total.quantity is not none %} · 已记 {{ total.quantity }} 尾{% endif %}{% if total.weight is not none %} · 已记 {{ total.weight }} kg{% endif %}</p>
+{% for row in items %}<article class="sea-panel"><header class="sea-heading"><h3><a href="/sea/spots/{{ row.spot_id }}">{{ row.spot_name }}</a></h3><time datetime="{{ row.fishing_date }}">{{ row.fishing_date }}</time></header>
+<p>{{ row.species or (row.sea_profile.species|map(attribute='name')|join('、') if row.sea_profile else '') or '鱼种未填' }}{% if row.quantity is not none %} · {{ row.quantity }} 尾{% endif %}{% if row.weight is not none %} · {{ row.weight }} kg{% endif %}</p>
+{% set p=row.sea_profile %}{% if p %}<dl>{% for label,value in [('作钓方式',methods.get(p.method)),('作钓水深',p.depth_m|string ~ ' 米' if p.depth_m is not none else none),('假饵',p.lure),('钓组',p.rig),('潮汐资料',row.tide),('潮汐来源',tides.get(p.tide_source))] %}{% if value %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endif %}{% endfor %}</dl>{% endif %}
+{% if row.photo_urls %}<div class="sea-catch-photos">
+  {% for url in row.photo_urls %}<img loading="lazy" decoding="async" src="{{ url }}" alt="{{ row.spot_name }}的鱼获照片">{% endfor %}
+</div>{% endif %}</article>
+{% else %}<p class="sea-empty">所选时段和地区暂无公开鱼获。</p>{% endfor %}
+<nav class="sea-pagination" aria-label="鱼获分页">{% if offset %}<a href="?{{ request.url.include_query_params(offset=[0,offset-24]|max).query }}">← 上一页</a>{% endif %}{% if more %}<a href="?{{ request.url.include_query_params(offset=offset+24).query }}">下一页 →</a>{% endif %}</nav></section></div>
+{% endblock %}

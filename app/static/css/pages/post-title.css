@@ -1,0 +1,17 @@
+.post-title-field { min-width:0; }
+.post-edit-fields.form-grid { grid-template-columns:minmax(0,1fr); }
+.post-edit-fields.form-grid > .span-2 { grid-column:1; min-width:0; }
+.post-edit-fields :is(.form-control,.form-select) { min-width:0; max-width:100%; }
+.post-title-field .post-title-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+    margin-bottom:8px;
+    float:none;
+}
+.post-title-field .post-title-heading label { margin:0; }
+.post-title-heading output { flex:none; white-space:nowrap; color:var(--text-secondary); font-size:13px; font-weight:400; line-height:1.5; font-variant-numeric:tabular-nums; }
+.post-title-field input.form-control { width:100%; max-width:100%; min-width:0; box-sizing:border-box; height:46px; padding:8px 12px; font-size:16px; }
+.post-title-field input:disabled { opacity:.65; cursor:not-allowed; }
+.post-title-field .invalid-feedback { color:var(--c-danger); }

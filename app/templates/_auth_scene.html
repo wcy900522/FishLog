@@ -1,0 +1,7 @@
+{% set image = dock_art | default('anglr-q-20261208-dock-refined') %}
+<aside class="auth-layout__brand auth-seascape" aria-hidden="true">
+    <picture class="auth-scene">
+        <source media="(max-width: 840px)" srcset="/static/images/brand/{{ image }}-mobile.jpg?v={{ theme_v }}" width="820" height="550">
+        <img src="/static/images/brand/{{ image }}-wide.jpg?v={{ theme_v }}" width="1080" height="1080" alt="" fetchpriority="high" decoding="async">
+    </picture>
+</aside>

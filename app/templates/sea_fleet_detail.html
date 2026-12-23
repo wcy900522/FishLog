@@ -1,0 +1,23 @@
+{% extends 'sea_base.html' %}
+{% block title %}{{ item.name }} · {{ labels[kind] }}{% endblock %}
+{% macro links(title,key,entries) %}<section class="sea-panel"><h2>{{ title }}</h2><ul class="sea-rows">
+{% for entry in entries %}<li><a href="/sea/{{ key }}/{{ entry.id }}">{{ entry.name }}</a>{% if entry.passenger_capacity %} · 核载 {{ entry.passenger_capacity }} 人{% endif %}</li>
+{% else %}<li>暂无公开资料</li>{% endfor %}</ul></section>{% endmacro %}
+{% block sea_content %}
+<a href="/sea/{{ kind }}">← {{ labels[kind] }}目录</a>
+<header class="sea-detail-head">{% if item.image_url %}<img src="{{ item.image_url }}" alt="{{ item.name }}介绍图片">{% endif %}<div>
+<small>{{ labels[kind] }} · 已核验</small><h1>{{ item.name }}</h1>
+<p>{{ item.region_name or '地区待补充' }}{% if item.operator_name %} · <a href="/sea/operators/{{ item.operator_id }}">{{ item.operator_name }}</a>{% endif %}{% if item.boat_name %} · <a href="/sea/boats/{{ item.boat_id }}">{{ item.boat_name }}</a>{% endif %}</p>
+{% if item.introduction %}<p>{{ item.introduction }}</p>{% endif %}</div></header>
+{% if kind != 'operators' %}<section class="sea-panel"><h2>{{ '船舶档案' if kind == 'boats' else '服务内容' }}</h2><dl>
+{% for key,label,unit in [('boat_type','船型',''),('length_m','船长',' 米'),('width_m','船宽',' 米'),('horsepower','主机马力',' 马力'),('passenger_capacity','核定载客',' 人'),('safety_equipment','救生设备',''),('communications','通信设备',''),('fish_finder','鱼探设备',''),('other_equipment','其他设备',''),('duration_minutes','出海时长',' 分钟'),('passengers','出海人数',' 人'),('included','包含项目',''),('excluded','不含项目',''),('booking_notes','预约说明','')] %}
+{% if item.get(key) is not none %}<dt>{{ label }}</dt><dd>{{ item[key] }}{{ unit }}</dd>{% endif %}{% endfor %}</dl></section>{% endif %}
+<div class="sea-columns">{% if kind == 'operators' %}{{ links('船舶','boats',item.boats) }}{% endif %}
+{% if kind != 'services' %}{{ links('船钓服务','services',item.services) }}{% endif %}{{ links('服务钓点','spots',item.spots) }}</div>
+<section class="sea-panel"><h2>当前报价</h2><ul class="sea-rows">{% for r in item.rates %}<li>
+{% if kind != 'services' %}<a href="/sea/services/{{ r.service_id }}">{{ r.service_name }}</a>{% endif %}
+<strong>{{ '拼船' if r.kind == 'shared' else '包船' }} · {{ r.amount }} {{ r.currency }} / {{ {'person':'人','boat':'船','person_day':'人·天','boat_day':'船·天'}[r.unit] }}</strong>
+<span>{{ r.starts_on }} 至 {{ r.ends_on }} · 核实于 {{ r.verified_at.strftime('%Y-%m-%d') }}</span></li>{% else %}<li>暂无有效报价</li>{% endfor %}</ul></section>
+{% if kind in ('operators','services') %}<section class="sea-panel"><h2>业务联系</h2><ul class="sea-rows">{% for c in item.contacts %}<li>{% if c.channel == 'phone' %}电话 <a href="tel:{{ c.value }}">{{ c.value }}</a>{% else %}微信 {{ c.value }}{% endif %}</li>{% else %}<li>暂无公开联系方式</li>{% endfor %}</ul></section>{% endif %}
+{% if kind == 'operators' %}<section class="sea-panel"><h2>钓友反馈</h2><ul class="sea-rows">{% for entry in item.feedback %}<li>{{ entry.content }} <a href="/forum/posts/{{ entry.post_id }}">{{ entry.created_at.strftime('%Y-%m-%d') }} · 查看原讨论</a></li>{% else %}<li>暂无公开反馈</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

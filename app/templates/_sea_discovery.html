@@ -1,0 +1,39 @@
+{% macro add_spot_link(class_name='btn btn-secondary') -%}
+<a class="{{ class_name }}" href="/spots?add=1"><i class="fas fa-plus me-2" aria-hidden="true"></i>新增钓点</a>
+{%- endmacro %}
+{% macro card(spot, origin='list') -%}
+<a class="sea-card" href="{{ f.url('/sea/spots/' ~ spot.id,origin=origin,**state) }}">
+{% if spot.image_url %}<img loading="lazy" decoding="async" src="{{ spot.image_url.split(',')[0] }}" alt="">{% endif %}
+<small>{{ roles.get(spot.role,'地点') }}{% if spot.area_name %} · {{ spot.area_name }}{% endif %}</small>
+<strong>{{ spot.name }}</strong><span>{{ spot.region_name or spot.district or spot.city or '地区待补充' }}</span>
+<footer><span data-status-badge="{{ spot.fishing_status or 'unknown' }}">{{ {'confirmed_fishing':'可垂钓','conditional_fishing':'需许可或购票','prohibited':'禁钓'}.get(spot.fishing_status,'待核实') }}</span>{% if spot.last_verified_at %} · {{ spot.last_verified_at.strftime('%Y-%m-%d') }} 核验{% endif %}
+{% for term in (spot.classification or [])[:2] %} · {{ term.label }}{% endfor %}
+{% if spot.types %} · {{ types.get(spot.types[0]) }}{% endif %}{% if spot.months %} · {{ spot.months|join('、') }} 月{% endif %}</footer></a>
+{%- endmacro %}
+{% macro select_filter(key,label,options) -%}
+<label>{{ label }}<select name="{{ key }}" class="form-select"><option value="">全部</option>
+{% for value,text in options %}<option value="{{ value }}" {% if f[key]|string == value|string %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+{%- endmacro %}
+{% macro filters(action) %}
+<form class="sea-filters" action="{{ action }}" method="get" data-sea-classification-form>
+{% for term in f.term %}<input type="hidden" name="term" value="{{ term }}">{% endfor %}
+<label>地点搜索<input class="form-control" type="search" name="q" maxlength="100" placeholder="名称、地区或鱼种" value="{{ f.q or '' }}"></label>
+<details {% if f.model_dump(exclude_none=true,exclude_defaults=true)|length > (1 if f.q else 0) %}open{% endif %}>
+<summary>筛选条件</summary><div class="sea-filter-fields">
+{{ select_filter('area_id','海域',areas) }}{{ select_filter('region_id','地区',regions) }}{{ select_filter('method','作钓方式',methods.items()) }}
+{{ select_filter('species_id','目标鱼种',fishes) }}{{ select_filter('kind','地点类型',types.items()) }}
+{{ select_filter('status','准入状态',statuses.items()) }}{{ select_filter('month','月份',zip_months) }}
+{{ select_filter('has_service','船钓服务',[('True','有公开服务')]) }}
+<label>最浅水深（米）<input class="form-control" type="number" min="0" step=".01" name="min_depth" value="{{ f.min_depth if f.min_depth is not none else '' }}"></label>
+<label>最深水深（米）<input class="form-control" type="number" min="0" step=".01" name="max_depth" value="{{ f.max_depth if f.max_depth is not none else '' }}"></label>
+</div></details>
+<details class="taxonomy-panel" {% if f.term %}open{% endif %}>
+<summary>垂钓分类</summary><div data-sea-classification-fields></div>
+</details>
+<div class="sea-actions"><button class="btn btn-primary" type="submit">应用筛选</button><a href="{{ action }}">清除条件</a></div></form>
+{% endmacro %}
+{% macro catch_rows(records) %}
+<ul class="sea-rows">{% for rec in records %}<li><time datetime="{{ rec.fishing_at|fishing_date }}">{{ rec.fishing_at|fishing_date }}</time><a href="/sea/spots/{{ rec.spot_id }}">{{ rec.name }}</a>
+<span>{{ rec.species or '鱼种未填' }}{% if rec.quantity is not none %} · {{ rec.quantity }} 尾{% endif %}{% if rec.weight is not none %} · {{ rec.weight }} kg{% endif %}</span></li>
+{% else %}<li>暂无公开鱼获记录</li>{% endfor %}</ul>
+{% endmacro %}

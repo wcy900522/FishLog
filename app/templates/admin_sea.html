@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% block title %}海钓资源管理 · 渔迹录{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/spot-catalog.css?v={{ theme_v }}"><link rel="stylesheet" href="/static/css/pages/sea-admin.css?v={{ theme_v }}">
+<link rel="stylesheet" href="/static/css/pages/module-workspace.css?v=20261214-modules">
+{% endblock %}
+{% block body_class %}module-workspace module-workspace--sea-admin{% endblock %}
+{% block content %}
+<div class="container-app sea-admin">
+  {% call page_head('海钓资源管理', icon='fa-anchor', sub='管理海钓钓点、资源资料与审核。', compact=True) %}
+    <a class="btn btn-secondary" href="/admin/review">内容与地图审核</a>
+    <a class="btn btn-secondary" href="/admin/spot-catalog">地点资料审核</a>
+{% endcall %}
+  <p id="notice" role="status" tabindex="-1">正在核对管理权限…</p>
+  <div id="workspace" hidden>
+    <nav aria-label="海钓管理模块" id="modules"></nav>
+    <details class="card card-body" id="sea-catch-review"><summary>海钓鱼获审核</summary><p role="status"></p><ul></ul><div><button type="button" class="btn btn-secondary" data-prev>上一页</button><button type="button" class="btn btn-secondary" data-next>下一页</button></div><article></article></details>
+    <section id="import-panel" class="card"><div class="card-body">
+      <h2>候选资料导入</h2>
+      <label for="sheet">CSV 或 XLSX 文件</label>
+      <input class="form-control" id="sheet" type="file" accept=".csv,.xlsx" aria-describedby="sheet-help">
+      <small id="sheet-help">每批最多 200 行、2 MiB。XLSX 使用单个工作表。</small>
+      <details id="mapping-box" hidden><summary>字段映射</summary><div id="mapping" class="sea-fields"></div></details>
+      <div class="catalog-actions"><button id="preview" class="btn btn-secondary" disabled>预览校验</button><button id="apply" class="btn btn-primary" disabled>导入待审核</button></div>
+      <div id="result" aria-live="polite"></div>
+      <h3>导入批次</h3><div id="history"></div>
+      <div class="catalog-actions"><button id="history-prev" class="btn btn-secondary">上一页</button><button id="history-next" class="btn btn-secondary">下一页</button></div>
+    </div></section>
+    <section id="resource-panel" class="card" hidden><div class="card-body">
+      <h2 id="resource-title"></h2>
+      <div id="tools" class="catalog-actions"></div>
+      <div id="list"></div><div id="pages" class="catalog-actions"></div>
+      <div id="editor"></div>
+    </div></section>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/sea-admin.js?v=fleet-4"></script><script src="/static/js/sea-catch-review.js?v=5"></script>{% endblock %}

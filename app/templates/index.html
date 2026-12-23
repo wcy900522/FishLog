@@ -1,0 +1,536 @@
+{% extends "base.html" %}
+{% from "_brand_icons.html" import brand_icon %}
+{% set needs_map = true %}
+
+{% block title %}渔迹录 AnglrLog · 钓点、天气与出钓记录{% endblock %}
+
+{% block body_class %}home{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/home.css?v={{ theme_v }}-board-cards">
+<link rel="stylesheet" href="/static/css/pages/post-typography.css?v={{ asset_v }}-post-layout">
+<link rel="stylesheet" href="/static/css/post-images.css?v={{ theme_v }}-post-layout">
+<link rel="stylesheet" href="/static/css/pages/home-hero.css?v=20261221-hero-3d-v1">
+<link rel="stylesheet" href="/static/css/pages/home-environment.css?v={{ theme_v }}">
+<link rel="stylesheet" href="/static/css/pages/home-weather-controls.css?v={{ theme_v }}-landing">
+{% endblock %}
+
+{% block content %}
+<script defer src="/static/js/environment-view.js?v={{ asset_v }}"></script>
+<script defer src="/static/js/home-weather-request.js?v={{ theme_v }}"></script>
+<script defer src="/static/js/home-weather-assistant.js?v={{ theme_v }}"></script>
+<script defer src="/static/js/home-environment.js?v={{ theme_v }}"></script>
+<div class="notice-bar" id="complianceNotice" role="region" aria-label="安全合规提醒">
+    <div class="container-app notice-bar__inner">
+        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+        <span class="notice-bar__text">垂钓区域与当地规定</span>
+        <button class="notice-bar__link" type="button" data-bs-toggle="modal" data-bs-target="#complianceModal">查看说明</button>
+        <button class="notice-bar__close" type="button" id="complianceNoticeClose" aria-label="关闭提示"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </div>
+</div>
+<script>
+    try {
+        if (localStorage.getItem('anglr.notice.compliance') === '1') {
+            document.getElementById('complianceNotice').hidden = true;
+        }
+    } catch (e) { /* ignore */ }
+</script>
+
+{% set hero = {
+    'id': 'heroTitle',
+    'title': '钓点与出钓记录',
+    'lead': '找钓点、查天气，记录每一次出钓的收获。',
+    'image': '/static/images/brand/anglr-v5-20261218-lake-wide.webp?v=hd2k',
+    'image_2x': '/static/images/brand/anglr-v5-20261218-lake-wide-2x.webp?v=hd2k',
+    'mobile_image': '/static/images/brand/anglr-v5-20261218-lake-mobile.webp?v=hd2k',
+    'mobile_height': 720,
+    'primary': {'href': '/spots', 'brand_icon': 'spot-explore', 'title': '探索钓点', 'arrow': true},
+    'secondary': {'href': '#community', 'brand_icon': 'nav-community', 'title': '看钓友分享'},
+    'nav_label': '垂钓功能',
+    'shortcuts': [
+        {'href': '/spots', 'brand_icon': 'spot-explore', 'title': '钓点探索', 'description': '发现钓点'},
+        {'href': '/marine', 'brand_icon': 'hero-marine', 'title': '海钓海况', 'description': '潮汐风浪'},
+        {'href': '/guides', 'brand_icon': 'hero-guides', 'title': '实战攻略', 'description': '技巧装备'},
+        {'href': '/forum', 'brand_icon': 'nav-community', 'title': '钓友交流', 'description': '分享交流'}
+    ],
+    'positioning': '钓鱼爱好者的',
+    'positioning_focus': '探索 · 记录 · 交流平台',
+    'tagline': '从出钓准备到鱼获分享，记录每一次探索。'
+} %}
+<section class="home-hero container-app" aria-labelledby="{{ hero.id }}">
+    {% include '_landing_hero.html' %}
+</section>
+
+<div class="container-app">
+    {% include '_home_environment.html' %}
+
+    <section class="home-personal" id="personal-dashboard" hidden aria-label="我的出钓摘要">
+        <a href="/records" class="home-personal__label">{{ brand_icon('journal','action') }}我的渔迹</a>
+        <div id="personal-dashboard-cards"></div>
+        <a class="btn btn-secondary" href="/logs/create">{{ brand_icon('journal','action') }}记一笔</a>
+    </section>
+
+    <div class="home-board">
+        <section class="home-community" id="community" aria-labelledby="postsTitle">
+            <div class="section-bar"><div><h2 class="section-title" id="postsTitle">{{ brand_icon('community', 'section-mark') }}钓友动态</h2></div><a class="text-link" href="/forum">进入社区 <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+            <div class="home-community__tools"><p class="home-community__intro"><i class="fas fa-comment-dots" aria-hidden="true"></i>分享鱼获、交流钓技、记录垂钓生活</p><a class="btn btn-secondary btn-sm home-community__write" href="/forum/create" data-auth-only hidden><i class="fas fa-pen" aria-hidden="true"></i>发动态</a></div>
+            <div id="latest-posts" class="home-feed" aria-busy="true">
+                {% for _ in range(2) %}<div class="home-post home-post--loading"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span></div>{% endfor %}
+            </div>
+            <div class="home-community__foot">
+                <a class="text-link" href="/forum">浏览全部动态 <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                <a class="text-link" href="/forum/create" data-auth-only hidden>分享实战 <i class="fas fa-pen" aria-hidden="true"></i></a>
+            </div>
+        </section>
+        <section class="home-explore" aria-labelledby="spotsTitle">
+            <div class="section-bar"><div><h2 class="section-title" id="spotsTitle">{{ brand_icon('spot-explore', 'section-mark') }}探索钓点</h2></div><a class="text-link" href="/spots">看地图 <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+            <div class="home-explore__tools"><span><i class="fas fa-map-location-dot" aria-hidden="true"></i>钓友共享钓点</span><button class="btn btn-secondary btn-sm" id="locateBtn" type="button"><i class="fas fa-location-crosshairs" aria-hidden="true"></i>找附近</button></div>
+        <div class="nearby-panel" id="nearbyPanel" hidden>
+            <div class="map-frame">
+                <div id="nearbyMap" class="nearby-map" aria-label="当前位置地图"></div>
+            </div>
+            <div class="card nearby-sidebar">
+                <div>
+                    <p class="section-kicker">当前位置</p>
+                    <h3>附近钓点</h3>
+                    <p class="nearby-status" id="nearbyStatus">正在定位，稍等…</p>
+                </div>
+                <div class="nearby-actions">
+                    <a class="btn btn-sm btn-secondary disabled" id="openMapBtn" href="#" target="_blank" rel="noopener" aria-disabled="true"><i class="fas fa-map-location-dot"></i>天地图</a>
+                    <button class="btn btn-sm btn-secondary" id="relocateBtn" type="button"><i class="fas fa-location-crosshairs"></i>重新定位</button>
+                </div>
+                <div class="nearby-list" id="nearbyList"></div>
+                <details class="manual-location">
+                    <summary class="manual-location__title">手动输入位置</summary>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label for="manualLat" class="form-label">纬度</label>
+                            <input class="form-control form-control-sm" id="manualLat" type="number" step="0.000001" placeholder="30.274100">
+                        </div>
+                        <div class="col-6">
+                            <label for="manualLng" class="form-label">经度</label>
+                            <input class="form-control form-control-sm" id="manualLng" type="number" step="0.000001" placeholder="120.155100">
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-secondary mt-2" id="useManualLocationBtn" type="button"><i class="fas fa-check"></i>使用该位置</button>
+                    <span class="form-hint">浏览器不弹授权时，去天地图复制一下当前位置的经纬度填这里。</span>
+                </details>
+            </div>
+        </div>
+
+
+            <div id="spots-list" class="home-spots" aria-busy="true">{% for _ in range(3) %}<div class="home-spot home-spot--loading"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span></div>{% endfor %}</div>
+            <div class="home-explore__foot"><a class="home-explore__all text-link" href="/spots">查看全部钓点 <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+        </section>
+    </div>
+
+    <section class="home-methods" aria-labelledby="methodsTitle">
+        <div class="section-bar"><div><h2 class="section-title" id="methodsTitle">垂钓频道</h2></div><a class="text-link" href="/guides">全部攻略 <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+        <nav class="home-methods__grid" aria-label="垂钓频道">
+        {% for code, name, icon, detail in fishing_channels %}
+            <a href="/guides?term=channel%3A{{ code }}#guideResults">
+                {{ brand_icon(icon, 'channel') }}
+                <strong>{{ name }}</strong><small>{{ detail }}</small>
+            </a>
+        {% endfor %}
+        </nav>
+    </section>
+    <section class="home-journal" aria-labelledby="journalTitle">
+        {{ brand_icon('journal','hero') }}
+        <div><h2 id="journalTitle">我的出钓手记</h2>
+            <p data-guest-only>记录钓点、天气、装备与鱼获，建立专属的垂钓档案。</p>
+            <p data-auth-only hidden>记录每一次出钓，沉淀属于你的垂钓档案。</p>
+        </div>
+        <nav aria-label="出钓手记">
+            <a class="btn btn-primary" href="/login?next=%2Frecords" data-guest-only>登录 <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="btn btn-secondary" href="/register" data-guest-only>注册账号</a>
+            <a class="btn btn-secondary" href="/records" data-auth-only hidden>我的记录</a>
+            <a class="btn btn-primary" href="/logs/create" data-auth-only hidden><i class="fas fa-plus" aria-hidden="true"></i>记一笔</a>
+        </nav>
+    </section>
+</div>
+
+<div class="modal fade" id="complianceModal" tabindex="-1" aria-labelledby="complianceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="complianceModalLabel"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i>安全合规公告</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <section class="compliance-modal__section"><h3>开放区域与时间</h3><p>地图收录不代表允许垂钓。开放水域、禁渔期、钓具和留鱼限额以当地公告及现场标识为准。</p></section>
+                <section class="compliance-modal__section"><h3>鱼种与钓法</h3><p>保护鱼种按当地规定处理。禁止电鱼、毒鱼和炸鱼。</p></section>
+                <section class="compliance-modal__section"><h3>岸边安全</h3><p>留意雷雨、大风和涨潮，避开陡岸与禁入区域。离开时带走鱼线、鱼钩和包装。</p></section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/spot-catalog.js?v={{ theme_v }}"></script>
+<script src="/static/js/post-images.js?v={{ asset_v }}"></script>
+<script>
+    const waterTypeLabels = {{ spot_water_types | tojson }};
+
+    function getWaterTypeMeta(type) {
+        const key = String(type || '').trim().toLowerCase();
+        return { label: waterTypeLabels[key] || type || waterTypeLabels.other };
+    }
+
+    let allSpots = [];
+    let nearbyMap = null;
+    let userLocationMarker = null;
+    let spotLayerGroup = null;
+    let nearbyMarkers = new Map();
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function(char) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+        });
+    }
+
+    function formatDate(dateString) {
+        if (!dateString) return '未知时间';
+        const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) return '未知时间';
+        return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function truncateContent(content, length = 100) {
+        const text = String(content ?? '').trim();
+        if (text.length > length) return text.substring(0, length) + '...';
+        return text || '还没写内容';
+    }
+
+    function parseImageUrls(value) {
+        return String(value || '').split(',').map(url => url.trim()).filter(Boolean).slice(0, 3);
+    }
+
+    function renderState(containerId, options) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = AnglrState(options);
+        if (options.type === 'error') {
+            const retry = document.createElement('button');
+            retry.type = 'button'; retry.className = 'btn btn-secondary'; retry.textContent = '重新加载';
+            retry.addEventListener('click', () => {
+                retry.disabled = true; retry.textContent = '加载中…';
+                container.setAttribute('aria-busy', 'true');
+                if (containerId === 'latest-posts') loadLatestPosts(); else loadSpots();
+            });
+            container.querySelector('.state').appendChild(retry);
+        }
+    }
+
+    function setNearbyStatus(message) {
+        const status = document.getElementById('nearbyStatus');
+        if (status) status.textContent = message;
+    }
+
+    function setOpenMapLink(lat, lng) {
+        const link = document.getElementById('openMapBtn');
+        if (!link) return;
+        link.href = AnglrMap.mapMarkerUrl(lat, lng, '我的位置');
+        link.classList.remove('disabled');
+        link.setAttribute('aria-disabled', 'false');
+    }
+
+    function ensureNearbyMap(center) {
+        if (!nearbyMap) {
+            nearbyMap = AnglrMap.createMap('nearbyMap', { center, zoom: 13 });
+            spotLayerGroup = L.layerGroup().addTo(nearbyMap);
+            return nearbyMap;
+        }
+        nearbyMap.setView(center, 13);
+        setTimeout(() => nearbyMap.invalidateSize(), 60);
+        return nearbyMap;
+    }
+
+    function renderNearbySpots(rawLocation, mapLocation) {
+        const list = document.getElementById('nearbyList');
+        if (!list) return;
+
+        if (!Array.isArray(allSpots) || allSpots.length === 0) {
+            list.innerHTML = AnglrState({ title: '钓点核实中', text: '附近暂无已核实的可垂钓钓点。', icon: 'fa-map-location-dot' });
+            return;
+        }
+
+        const nearest = allSpots
+            .filter(spot => ['confirmed_fishing','conditional_fishing'].includes(spot.fishing_status) && spot.catalog_data?.coordinate_accuracy!=='area_reference' && AnglrMap.coordinatesVerified(spot) && spot.latitude != null && spot.longitude != null && Number.isFinite(Number(spot.latitude)) && Number.isFinite(Number(spot.longitude)))
+            .map(spot => ({
+                ...spot,
+                distance: AnglrMap.distanceMeters(rawLocation.lat, rawLocation.lng, Number(spot.latitude), Number(spot.longitude))
+            }))
+            .sort((a, b) => a.distance - b.distance)
+            .slice(0, 5);
+
+        nearbyMarkers.clear();
+        if (spotLayerGroup) {
+            spotLayerGroup.clearLayers();
+            nearest.forEach((spot, index) => {
+                const marker = L.marker([Number(spot.latitude), Number(spot.longitude)], {
+                    title: spot.name || '钓点', alt: `选择${spot.name || '钓点'}`,
+                    icon: L.divIcon({className:'spot-pin', html:`<span class="spot-pin__dot">${index + 1}</span>`, iconSize:[30,30], iconAnchor:[15,15]})
+                }).addTo(spotLayerGroup)
+                  .bindPopup(`<b>${escapeHTML(spot.name || '钓点')}</b><br>${AnglrMap.formatDistance(spot.distance)}`, {autoPan:false});
+                marker.on('click', () => selectNearbySpot(String(spot.id)));
+                marker.on('keydown', event => {
+                    if (event.originalEvent.key === 'Enter' || event.originalEvent.key === ' ') {
+                        L.DomEvent.stop(event.originalEvent);
+                        selectNearbySpot(String(spot.id));
+                    }
+                });
+                marker.getElement()?.setAttribute('aria-label', `选择${spot.name || '钓点'}`);
+                marker.getElement()?.setAttribute('aria-pressed', 'false');
+                nearbyMarkers.set(String(spot.id), marker);
+            });
+        }
+
+        list.innerHTML = nearest.map(spot => {
+            const waterType = getWaterTypeMeta(spot.water_type);
+            const place = [spot.province, spot.city].filter(Boolean).map(escapeHTML).join(' ');
+            return `
+                <article class="nearby-item" data-spot-id="${spot.id}">
+                    <button class="nearby-item__select" type="button" data-select-spot="${spot.id}" aria-pressed="false">${escapeHTML(spot.name || '未命名钓点')}</button>
+                    <span>${SpotCatalog.visual(spot)} ${escapeHTML(waterType.label)}${place ? ` · ${place}` : ''} · ${AnglrMap.formatDistance(spot.distance)}</span>
+                    <div class="nearby-item__links">
+                        <a class="text-link" href="/spots/${spot.id}">详情<i class="fas fa-arrow-right"></i></a>
+                        <a class="text-link" href="${AnglrMap.mapMarkerUrl(spot.latitude, spot.longitude, spot.name || '钓点')}" target="_blank" rel="noopener">导航<i class="fas fa-location-arrow"></i></a>
+                    </div>
+                </article>
+            `;
+        }).join('');
+        list.querySelectorAll('[data-select-spot]').forEach(button => button.addEventListener('click', () => selectNearbySpot(button.dataset.selectSpot)));
+
+        if (nearest.length > 0) {
+            const bounds = L.latLngBounds([
+                [mapLocation.lat, mapLocation.lng],
+                ...nearest.map(spot => [Number(spot.latitude), Number(spot.longitude)])
+            ]);
+            nearbyMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 13, animate:false });
+        }
+    }
+
+    function selectNearbySpot(id) {
+        document.querySelectorAll('.nearby-item').forEach(item => {
+            const selected = item.dataset.spotId === id;
+            item.classList.toggle('is-selected', selected);
+            item.querySelector('button').setAttribute('aria-pressed', String(selected));
+        });
+        nearbyMarkers.forEach((marker, key) => {
+            marker.getElement()?.classList.toggle('is-selected', key === id);
+            marker.getElement()?.setAttribute('aria-pressed', String(key === id));
+            if (key === id) marker.openPopup();
+        });
+    }
+
+    function ensureAllSpotsLoaded() {
+        if (allSpots.length > 0) return Promise.resolve(allSpots);
+        return fetch('/api/spots?confirmed_only=true')
+            .then(response => { if (!response.ok) throw new Error('spots unavailable'); return response.json(); })
+            .then(spots => {
+                allSpots = Array.isArray(spots) ? spots.filter(spot => ['confirmed_fishing','conditional_fishing'].includes(spot.fishing_status) && spot.fishing_status_source && spot.last_verified_at) : [];
+                return allSpots;
+            });
+    }
+
+    function applyResolvedLocation(rawLocation, mapLocation, accuracyText) {
+        const map = ensureNearbyMap([mapLocation.lat, mapLocation.lng]);
+        setOpenMapLink(mapLocation.lat, mapLocation.lng);
+        window.AnglrEnvironment?.setLocation(rawLocation);
+
+        if (userLocationMarker) {
+            userLocationMarker.setLatLng([mapLocation.lat, mapLocation.lng]);
+        } else {
+            userLocationMarker = L.marker([mapLocation.lat, mapLocation.lng]).addTo(map);
+        }
+        userLocationMarker.bindPopup('<b>你的位置</b><br>已校正到国内地图坐标').openPopup();
+
+        setNearbyStatus(`${accuracyText} 正在找附近的钓点…`);
+        ensureAllSpotsLoaded()
+            .then(() => {
+                setNearbyStatus(`${accuracyText} 附近的钓点按远近排好了。`);
+                renderNearbySpots(rawLocation, mapLocation);
+            })
+            .catch(() => {
+                setNearbyStatus('位置是定到了，但钓点没加载出来，待会儿再试。');
+            });
+    }
+
+    function useManualLocation() {
+        const rawLat = document.getElementById('manualLat').value;
+        const rawLng = document.getElementById('manualLng').value;
+        if (!rawLat.trim() || !rawLng.trim()) { AnglrToast.warning('请填写纬度和经度。'); return; }
+        const lat = Number(rawLat);
+        const lng = Number(document.getElementById('manualLng').value);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+            AnglrToast.warning('经纬度填得不对，检查一下。');
+            return;
+        }
+        const manualLocation = { lat, lng };
+        applyResolvedLocation(manualLocation, manualLocation, '用的是你手填的位置。');
+    }
+
+    async function locateUser() {
+        const panel = document.getElementById('nearbyPanel');
+        if (panel) {
+            panel.hidden = false;
+            panel.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+        }
+        setNearbyStatus('正在定位，稍等…');
+
+        if (!navigator.geolocation) {
+            setNearbyStatus('这个浏览器不支持定位，换手机浏览器，或在下面手动填经纬度。');
+            return;
+        }
+        if (!AnglrMap.canPromptForLocation()) {
+            setNearbyStatus('只有 HTTPS 或 localhost 页面才能拉起定位。当前页面不是，改用 HTTPS，或在下面手动填WGS84 经纬度。');
+            return;
+        }
+        const permissionState = await AnglrMap.getLocationPermissionState();
+        if (permissionState === 'denied') {
+            setNearbyStatus('定位被浏览器拒绝了，不会再弹窗。点地址栏左边的站点设置，把“位置”改成允许，或在下面手动定位。');
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const rawLocation = { lat: position.coords.latitude, lng: position.coords.longitude };
+                const mapLocation = ({lat:rawLocation.lat,lng:rawLocation.lng});
+                const accuracy = Number(position.coords.accuracy || 0);
+                applyResolvedLocation(rawLocation, mapLocation, `定到了，误差大概 ${Math.round(accuracy)} 米。`);
+            },
+            function(error) {
+                const message = {
+                    1: '定位被拒绝了，浏览器不会继续弹窗。在地址栏左边的站点设置里允许“位置”，或在下面手动定位。',
+                    2: '暂时定不到位，看看网络或定位服务开没开。',
+                    3: '定位超时了，换个信号好点的地方再试。'
+                }[error.code] || '定位没成功，待会儿再试。';
+                setNearbyStatus(message);
+            },
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+        );
+    }
+
+    function safeImage(value) {
+        const url = String(value || '').trim();
+        return /^(https?:\/\/|\/(?!\/))/i.test(url) ? url : '';
+    }
+
+    function renderSpotCard(spot) {
+        const type = getWaterTypeMeta(spot.water_type);
+        const image = safeImage(parseImageUrls(spot.image_url)[0]);
+        const place = [...new Set([spot.province, spot.city].filter(Boolean))].join(' · ') || '位置待补充';
+        const el = document.createElement('article');
+        el.className = 'home-spot position-relative';
+        el.innerHTML = `
+            <div class="home-spot__visual">${SpotCatalog.visual(spot, image)}</div>
+            <div class="home-spot__body"><h3><a class="home-spot__link stretched-link" href="/spots/${spot.id}">${escapeHTML(spot.name || '未命名钓点')}</a></h3><p class="home-spot__meta">${escapeHTML(place)} · ${escapeHTML(type.label)}</p>${SpotCatalog.summary(spot)}
+            ${spot.target_species ? `<p class="home-spot__fish clamp-1">${escapeHTML(spot.target_species)}</p>` : ''}</div>`;
+        return el;
+    }
+
+    function renderPostCard(post) {
+        const images = (Array.isArray(post.image_urls) ? post.image_urls : [])
+            .filter(url => typeof url === 'string' && url.trim()).map(AnglrPostImages.safe).filter(Boolean);
+        const avatar = safeImage(post.user_avatar);
+        const author = post.user_nickname || '匿名钓友';
+        const el = document.createElement('article');
+        el.className = 'home-post position-relative';
+        el.innerHTML = `
+            <div class="home-post__meta"><span class="home-post__avatar" aria-hidden="true">${escapeHTML(Array.from(author)[0])}${avatar ? `<img src="${escapeHTML(avatar)}" alt="" loading="lazy">` : ''}</span><span class="home-post__author">${escapeHTML(author)}</span><span>·</span><time datetime="${escapeHTML(post.created_at || '')}">${formatDate(post.created_at)}</time></div>
+            <a class="home-post__link stretched-link" href="/forum/posts/${post.id}" aria-labelledby="home-post-title-${post.id}">
+                <div><h3 class="post-preview-title clamp-2" id="home-post-title-${post.id}">${escapeHTML(post.title || '未命名帖子')}</h3>
+                <p class="home-post__excerpt clamp-3">${escapeHTML(truncateContent(post.content, 120))}</p></div>
+            </a>
+            <div class="home-post__foot"><span class="home-post__tag">${escapeHTML(post.tag || '钓友交流')}</span>${post.view_count == null ? '' : `<span>${Number(post.view_count)} 次浏览</span>`}<span><i class="far fa-comment" aria-hidden="true"></i> ${Number(post.comment_count || 0)} 条讨论</span></div>`;
+        el.querySelector('.home-post__avatar img')?.addEventListener('error', event => event.target.remove());
+        if (images.length) {
+            const preview = document.createElement('button');
+            preview.className = 'home-post__preview z-2';
+            preview.type = 'button';
+            preview.setAttribute('aria-label', `查看帖子图片，共${images.length}张`);
+            preview.innerHTML = `<img src="${escapeHTML(images[0])}" alt="" width="128" height="96" loading="lazy" decoding="async">${images.length > 1 ? `<span>共${images.length}张</span>` : ''}`;
+            preview.onclick = () => AnglrPostImages.view(images, 0);
+            preview.querySelector('img').onerror = () => preview.remove();
+            el.querySelector('.home-post__link').after(preview);
+        }
+        return el;
+    }
+
+    function loadSpots() {
+        fetch('/api/spots?confirmed_only=true')
+            .then(response => { if (!response.ok) throw new Error('spots unavailable'); return response.json(); })
+            .then(spots => {
+                const spotsList = document.getElementById('spots-list');
+                allSpots = Array.isArray(spots) ? spots.filter(spot => ['confirmed_fishing','conditional_fishing'].includes(spot.fishing_status) && spot.fishing_status_source && spot.last_verified_at) : [];
+                if (allSpots.length === 0) {
+                    renderState('spots-list', { title: '钓点核实中', text: '目前暂无已核实可垂钓的推荐钓点，请查看钓点目录并在出发前确认当地规定。', actionHref: '/spots', actionText: '查看钓点目录', icon: 'fa-map-location-dot' });
+                    return;
+                }
+                spotsList.innerHTML = '';
+                allSpots.slice(0, 4).forEach((spot, index) => spotsList.appendChild(renderSpotCard(spot, index)));
+                spotsList.classList.add('is-updated');
+            })
+            .catch(error => {
+
+                renderState('spots-list', { type: 'error', title: '钓点没加载出来', text: '连接暂时不可用，可以重新加载。' });
+            }).finally(() => document.getElementById('spots-list').setAttribute('aria-busy', 'false'));
+    }
+
+    function loadLatestPosts() {
+        fetch('/api/forum/posts?skip=0&limit=6&sort=hot')
+            .then(response => { if (!response.ok) throw new Error('posts unavailable'); return response.json(); })
+            .then(posts => {
+                const postsList = document.getElementById('latest-posts');
+                if (!Array.isArray(posts) || posts.length === 0) {
+                    renderState('latest-posts', { title: '还没有讨论', text: '可在社区发布动态。', icon: 'fa-comments', actionHref: '/forum', actionText: '去社区' });
+                    return;
+                }
+                postsList.innerHTML = '';
+                posts.slice(0, 3).forEach((post, index) => postsList.appendChild(renderPostCard(post, index)));
+                postsList.classList.add('is-updated');
+            })
+            .catch(error => {
+
+                renderState('latest-posts', { type: 'error', title: '讨论没加载出来', text: '连接暂时不可用，可以重新加载。' });
+            }).finally(() => document.getElementById('latest-posts').setAttribute('aria-busy', 'false'));
+    }
+
+    window.addEventListener('pageshow', event => { if (event.persisted) refreshAuth(); });
+    window.addEventListener('storage', event => { if (!event.key || event.key === 'token') refreshAuth(); });
+    document.addEventListener('anglr:auth', event => {
+        const section = document.getElementById('personal-dashboard');
+        section.hidden = true;
+        if (!event.detail) return;
+        const revision = authRevision;
+        apiFetch('/api/dashboard/me')
+            .then(data => {
+                if (revision !== authRevision) return;
+                const cards = document.getElementById('personal-dashboard-cards');
+                const latest = data.latest_log
+                    ? new Date(data.latest_log.fishing_at).toLocaleDateString('zh-CN', { month:'numeric', day:'numeric' })
+                    : '还没有记录';
+                cards.innerHTML = `<span><strong>${Number(data.trip_count || 0)}</strong>次出钓</span><span><strong>${Number(data.total_quantity || 0)}</strong>条鱼获</span><span class="home-personal__latest">最近：${escapeHTML(latest)}</span>`;
+                section.hidden = false;
+
+            })
+            .catch(error => {
+                section.hidden = true;
+            });
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadSpots();
+        loadLatestPosts();
+
+        document.getElementById('locateBtn').addEventListener('click', locateUser);
+        document.getElementById('relocateBtn').addEventListener('click', locateUser);
+        document.getElementById('useManualLocationBtn').addEventListener('click', useManualLocation);
+        document.getElementById('complianceNoticeClose').addEventListener('click', function() {
+            document.getElementById('complianceNotice').hidden = true;
+            try { localStorage.setItem('anglr.notice.compliance', '1'); } catch (e) { /* ignore */ }
+        });
+
+    });
+</script>
+{% endblock %}

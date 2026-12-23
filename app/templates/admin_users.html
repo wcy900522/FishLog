@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% block body_class %}page-data page-admin module-workspace module-workspace--users{% endblock %}
+{% from "_macros.html" import page_head %}
+
+{% block title %}用户管理 - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/admin.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/pages/module-workspace.css?v=20261214-modules">
+{% endblock %}
+
+{% block content %}
+<div class="container-app container-app--wide">
+    <div id="adminGate" class="state">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p class="state__title">正在验证管理员权限…</p>
+    </div>
+
+    <div id="adminContent" hidden>
+        {% call page_head('用户管理', icon='fa-user-shield', sub='管理账号状态和发言权限。', compact=True) %}
+            <a class="btn btn-secondary" href="/admin/spot-catalog">地点资料审核与导入</a>
+            <a class="btn btn-secondary" href="/admin/classifications">垂钓分类</a>
+            <button class="btn btn-secondary" type="button" onclick="loadUsers()">
+                <i class="fas fa-rotate"></i>刷新
+            </button>
+        {% endcall %}
+
+        <div class="stat-grid mb-4">
+            <div class="stat-tile"><span class="stat-tile__label">注册用户</span><span class="stat-tile__value" id="totalUsers">-</span></div>
+            <div class="stat-tile"><span class="stat-tile__label">本页管理员</span><span class="stat-tile__value" id="adminUsers">-</span></div>
+            <div class="stat-tile"><span class="stat-tile__label">本页已禁用</span><span class="stat-tile__value" id="disabledUsers">-</span></div>
+            <div class="stat-tile"><span class="stat-tile__label">本页已禁言</span><span class="stat-tile__value" id="mutedUsers">-</span></div>
+        </div>
+
+        <div class="toolbar">
+            <div class="toolbar__search">
+                <i class="fas fa-magnifying-glass"></i>
+                <input class="form-control" id="userSearch" placeholder="按昵称、邮箱或手机号筛选" aria-label="筛选用户" oninput="searchUsers()">
+            </div>
+            <div class="toolbar__chips" id="userStatusFilter">
+                <button type="button" class="chip chip--active" data-filter="" onclick="setUserFilter('')">全部</button>
+                <button type="button" class="chip" data-filter="admin" onclick="setUserFilter('admin')">管理员</button>
+                <button type="button" class="chip" data-filter="disabled" onclick="setUserFilter('disabled')">已禁用</button>
+                <button type="button" class="chip" data-filter="muted" onclick="setUserFilter('muted')">已禁言</button>
+            </div>
+        </div>
+
+        <div id="usersState"></div>
+        <div class="table-responsive table-cards" id="usersTableWrap" hidden>
+            <table class="table user-table">
+                <thead>
+                    <tr>
+                        <th>用户</th>
+                        <th>状态</th>
+                        <th>内容</th>
+                        <th>注册时间</th>
+                        <th class="text-end">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+            </table>
+        </div>
+        <div class="catalog-actions module-pagination"><button class="btn btn-secondary" id="userPrev" onclick="userOffset=Math.max(0,userOffset-50);loadUsers()">上一页</button><span id="userPage" role="status"></span><button class="btn btn-secondary" id="userNext" onclick="userOffset+=50;loadUsers()">下一页</button></div>
+    </div>
+</div>
+
+<div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="resetPasswordModalLabel"><i class="fas fa-key"></i>重置密码</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <form id="resetPasswordForm">
+                <div class="modal-body">
+                    <label for="resetPasswordInput" class="form-label">新密码</label>
+                    <input type="password" class="form-control" id="resetPasswordInput" autocomplete="new-password" placeholder="至少 8 位，必须同时包含字母和数字" required>
+                    <div class="form-hint">至少 8 位，必须同时包含字母和数字。</div>
+                    <div class="form-msg" id="resetPasswordError" hidden></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">确认重置</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentUser = null;
+let allUsers = [];
+let userFilter = '';let userOffset=0,userQueryTimer,userRevision=0;
+function isRootAdminUser(user) {return user?.privilege === 'root';}
+function isSuperAdminUser(user) {return ['root','super'].includes(user?.privilege);}
+
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[char]));
+}
+
+document.addEventListener('DOMContentLoaded', async function() {
+    const gate = document.getElementById('adminGate');
+    const content = document.getElementById('adminContent');
+    try {
+        currentUser = await apiFetch('/api/auth/me');
+        if (!currentUser.is_admin) {
+            gate.outerHTML = AnglrState({ type: 'error', icon: 'fa-lock', title: '需要管理员权限', text: '当前账号不能查看用户管理页面。', actionHref: '/', actionText: '返回首页' });
+            return;
+        }
+        gate.hidden = true;
+        content.hidden = false;
+        await loadUsers();
+    } catch (error) {
+        if (error.message.includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        gate.outerHTML = AnglrState({ type: 'error', title: '进不去用户管理', text: error.message });
+    }
+});
+
+function searchUsers(){clearTimeout(userQueryTimer);userQueryTimer=setTimeout(()=>{userOffset=0;loadUsers();},250);}
+async function loadUsers() {
+    const own=++userRevision;
+    const state = document.getElementById('usersState');
+    const wrap = document.getElementById('usersTableWrap');
+    state.hidden = false;
+    state.innerHTML = AnglrSkeleton('row', 3);
+    wrap.hidden = true;
+
+    try {
+        const data = await apiFetch('/api/admin/users?'+new URLSearchParams({q:document.getElementById('userSearch').value.trim(),filter:userFilter,offset:userOffset,limit:50}));
+        if(own!==userRevision)return;
+        document.getElementById('userPrev').disabled=!userOffset;document.getElementById('userNext').disabled=userOffset+data.users.length>=data.total;document.getElementById('userPage').textContent='第 '+(1+userOffset/50)+' 页，共 '+data.total+' 位匹配用户';
+        allUsers = data.users || [];
+        document.getElementById('totalUsers').textContent = data.total ?? allUsers.length;
+        document.getElementById('adminUsers').textContent = allUsers.filter(user => user.is_admin).length;
+        document.getElementById('disabledUsers').textContent = allUsers.filter(user => user.is_disabled).length;
+        document.getElementById('mutedUsers').textContent = allUsers.filter(user => !user.can_post).length;
+        filterUsers();
+        state.hidden = true;
+        wrap.hidden = false;
+    } catch (error) {
+        if (error.message.includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        state.innerHTML = AnglrState({ type: 'error', title: '用户没加载出来', text: error.message });
+    }
+}
+
+function setUserFilter(value) {
+    userFilter = value;
+    document.querySelectorAll('#userStatusFilter .chip').forEach(chip => {
+        chip.classList.toggle('chip--active', chip.dataset.filter === value);
+    });
+    userOffset=0;loadUsers();
+}
+
+function filterUsers() {
+    const keyword = document.getElementById('userSearch').value.trim().toLowerCase();
+    const rows = allUsers.filter(user => {
+        if (userFilter === 'admin' && !user.is_admin) return false;
+        if (userFilter === 'disabled' && !user.is_disabled) return false;
+        if (userFilter === 'muted' && user.can_post) return false;
+        if (!keyword) return true;
+        return String(user.nickname || '').toLowerCase().includes(keyword)
+            || String(user.phone || '').includes(keyword)
+            || String(user.email || '').toLowerCase().includes(keyword)
+            || String(user.id) === keyword;
+    });
+    renderUsers(rows);
+}
+
+function renderUsers(users) {
+    const tbody = document.getElementById('usersTable');
+    if (!users.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-0">${AnglrState({ title: '没有匹配的用户', icon: 'fa-users' })}</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = users.map(user => {
+        const isSelf = currentUser && currentUser.id === user.id;
+        const isRootAdmin = isRootAdminUser(user);
+        const isSuperAdmin = isSuperAdminUser(user);
+        const currentUserIsRootAdmin = isRootAdminUser(currentUser);
+        const currentUserIsSuperAdmin = isSuperAdminUser(currentUser);
+        const protectedFromCurrentAdmin = (isRootAdmin && !currentUserIsRootAdmin) || (isSuperAdmin && !isSelf && !currentUserIsRootAdmin);
+        const canManageAdminRole = currentUserIsSuperAdmin && !isSelf;
+        const canOperate = !protectedFromCurrentAdmin;
+        const identity = user.email || user.phone || user.wechat_openid || '未绑定登录信息';
+        const statuses = [
+            isRootAdmin ? '<span class="badge badge-amber"><i class="fas fa-crown"></i>最大管理账号</span>' : '',
+            isSuperAdmin && !isRootAdmin ? '<span class="badge badge-amber"><i class="fas fa-crown"></i>超级管理员</span>' : '',
+            user.is_admin ? '<span class="badge badge-amber"><i class="fas fa-user-shield"></i>本页管理员</span>' : '',
+            user.is_disabled ? '<span class="badge badge-danger"><i class="fas fa-ban"></i>本页已禁用</span>' : '<span class="badge badge-success"><i class="fas fa-circle-check"></i>正常</span>',
+            user.can_post ? '<span class="badge badge-muted"><i class="fas fa-comment"></i>可发言</span>' : '<span class="badge badge-danger"><i class="fas fa-comment-slash"></i>本页已禁言</span>'
+        ].filter(Boolean).join(' ');
+
+        return `
+            <tr>
+                <td data-label="用户">
+                    <div class="user-cell">
+                        <span class="avatar avatar--sm">${escapeHTML(String(user.nickname || '?').charAt(0).toUpperCase())}</span>
+                        <div>
+                            <strong>${escapeHTML(user.nickname)}</strong>
+                            ${isSelf ? '<span class="badge badge-primary ms-1">当前账号</span>' : ''}
+                            ${protectedFromCurrentAdmin ? '<span class="badge badge-info ms-1">受保护</span>' : ''}
+                            <div class="text-3 fs-xs">#${user.id} · ${escapeHTML(identity)}</div>
+                        </div>
+                    </div>
+                </td>
+                <td data-label="状态"><div class="user-status">${statuses}</div></td>
+                <td data-label="内容" class="fs-xs text-2">
+                    帖子 ${user.post_count || 0} · 评论 ${user.comment_count || 0}<br>
+                    钓点 ${user.spot_count || 0} · 记录 ${user.log_count || 0}
+                </td>
+                <td data-label="注册时间" class="fs-xs text-2 text-nowrap">${new Date(user.created_at).toLocaleDateString('zh-CN')}</td>
+                <td class="is-actions">
+                    <div class="user-actions">
+                        <button class="btn btn-sm btn-secondary" onclick="toggleUser(${user.id}, 'can_post', ${!user.can_post})" ${!canOperate ? 'disabled title="超级管理员账号不允许被其他管理员管理"' : ''}>
+                            ${user.can_post ? '禁言' : '解禁发言'}
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="toggleUser(${user.id}, 'is_disabled', ${!user.is_disabled})" ${isSelf || !canOperate ? 'disabled' : ''}>
+                            ${user.is_disabled ? '启用' : '禁用'}
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="toggleUser(${user.id}, 'is_admin', ${!user.is_admin})" ${!canManageAdminRole ? 'disabled title="只有超级管理员可以授权或取消管理员权限"' : ''}>
+                            ${user.is_admin ? '取消管理员' : '设为管理员'}
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="resetPassword(${user.id})" ${!canOperate ? 'disabled' : ''}>
+                            重置密码
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteUser(${user.id}, this.dataset.nickname)" data-nickname="${escapeHTML(user.nickname)}" ${isSelf || !canOperate ? 'disabled' : ''}>
+                            删除
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function toggleUser(userId, field, value) {
+    try {
+        await apiFetch(`/api/admin/users/${userId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [field]: value })
+        });
+        AnglrToast.success('已更新');
+        await loadUsers();
+    } catch (error) {
+        AnglrToast.error(`没操作成功：${error.message}`);
+    }
+}
+
+async function resetPassword(userId) {
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('resetPasswordModal'));
+    const form = document.getElementById('resetPasswordForm');
+    const input = document.getElementById('resetPasswordInput');
+    const error = document.getElementById('resetPasswordError');
+
+    input.value = '';
+    input.classList.remove('is-invalid');
+    error.hidden = true;
+    modal.show();
+
+    form.onsubmit = async function(e) {
+        e.preventDefault();
+        const password = input.value;
+
+        try {
+            await apiFetch(`/api/admin/users/${userId}/reset-password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password })
+            });
+            modal.hide();
+            AnglrToast.success('密码已重置');
+        } catch (err) {
+            error.textContent = `没重置上：${err.message}`;
+            error.hidden = false;
+            input.classList.add('is-invalid');
+        }
+    };
+}
+
+async function deleteUser(userId, nickname) {
+    const ok = await AnglrConfirm({
+        title: '删除用户',
+        body: `确定删除用户「${nickname}」吗？该用户的帖子、评论、钓点和记录会一并删除。`,
+        okText: '删除',
+        danger: true
+    });
+    if (!ok) return;
+
+    try {
+        await apiFetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
+        AnglrToast.success('用户已删除');
+        await loadUsers();
+    } catch (error) {
+        AnglrToast.error(`没删掉：${error.message}`);
+    }
+}
+</script>
+{% endblock %}

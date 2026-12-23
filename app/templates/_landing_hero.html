@@ -1,0 +1,52 @@
+{% from '_brand_icons.html' import brand_icon %}
+{% from '_home_landmark.html' import hero_laurels, hero_beacon %}
+{% set hero_icons = '/static/svg/home-hero/marks.svg?v=' ~ theme_v ~ '-landing' %}
+{% macro hero_icon(name, class_name='') -%}
+<svg class="hero-icon {{ class_name }}" aria-hidden="true" focusable="false"><use href="{{ hero_icons }}#{{ name }}"></use></svg>
+{%- endmacro %}
+{% macro hero_link(link, button_class='') -%}
+<a href="{{ link.href }}"{% if button_class %} class="btn {{ button_class }}"{% endif %}{% if link.marine %} data-sea-marine-link{% endif %}>
+    {{ brand_icon(link.brand_icon, 'hero-link', 'hero-icon') if link.brand_icon else hero_icon(link.icon) }}
+    {% if button_class %}
+        <span>{{ link.title }}</span>
+        {% if link.arrow %}{{ hero_icon('arrow', 'hero-action-arrow') }}{% endif %}
+    {% else %}
+        <strong>{{ link.title }}</strong>
+        <span>{{ link.description }}</span>
+    {% endif %}
+</a>
+{%- endmacro %}
+<div class="home-hero__stage scene-hero{% if hero.coast %} scene-hero--coast{% endif %}">
+    <picture class="home-hero__art scene-hero__art" aria-hidden="true">
+        <source media="(max-width: 767.98px)" srcset="{{ hero.mobile_image }}" width="1230" height="{{ hero.mobile_height }}">
+        <img src="{{ hero.image }}"{% if hero.image_2x %} srcset="{{ hero.image }} 1440w, {{ hero.image_2x }} 2400w" sizes="(min-width: 1920px) 1188px, (min-width: 768px) 66vw, 100vw"{% endif %} width="1440" height="810" alt="" fetchpriority="high" decoding="async">
+    </picture>
+    {{ hero_beacon() }}
+    <div class="home-hero__content">
+        <div class="home-hero__intro">
+            <div class="home-hero__brand-row">
+                <div class="home-hero__brand scene-hero__brand">{{ hero_icon('fish') }}<span><b>AnglrLog</b> 渔迹录</span></div>
+                <span class="home-hero__brand-divider" aria-hidden="true"></span>
+                {{ hero_laurels(hero) }}
+            </div>
+            <h1 class="home-hero__title" id="{{ hero.id }}"><span>{{ hero.title }}</span>{{ hero_icon('brush', 'home-hero__title-flourish') }}</h1>
+            <p class="home-hero__lead">{{ hero.lead }}</p>
+        </div>
+        <div class="home-hero__actions">
+            {{ hero_link(hero.primary, 'btn-primary') }}
+            {{ hero_link(hero.secondary, 'btn-secondary') }}
+        </div>
+        <div class="home-hero__dock">
+            <nav class="home-hero__features scene-hero__features" aria-label="{{ hero.nav_label }}">
+                {% for link in hero.shortcuts %}
+                {{ hero_link(link) }}
+                {% endfor %}
+            </nav>
+            <p class="home-hero__tagline">
+                <span class="home-hero__tagline-dot" aria-hidden="true"></span>
+                <span>{{ hero.tagline }}</span>
+                {{ hero_icon('chevrons', 'home-hero__tagline-chevrons') }}
+            </p>
+        </div>
+    </div>
+</div>

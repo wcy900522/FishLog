@@ -1,0 +1,538 @@
+/* Weather and marine share a visual instrument vocabulary, not a data pipeline. */
+.home-environment { margin-top:0; }
+#fishingEnvironment [hidden] { display:none !important; }
+
+.environment-heading {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px 20px;
+ margin-bottom:16px;
+}
+.environment-heading__title-group {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:10px 12px;
+}
+.environment-heading h2 {
+ margin:0;
+ font-size:26px;
+ line-height:1.3;
+ color:var(--text-heading);
+}
+.environment-heading__tag {
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:3px 10px;
+ border-radius:var(--r-pill);
+ border:1px solid color-mix(in srgb, var(--action-primary) 30%, var(--border-subtle));
+ background:color-mix(in srgb, var(--action-primary) 10%, var(--surface-section));
+ color:var(--action-primary);
+ font-size:12px;
+ font-weight:600;
+ line-height:1.4;
+}
+.environment-heading p {
+ margin:0;
+ color:var(--text-body-secondary);
+ font-size:14px;
+ line-height:1.6;
+}
+
+.environment-grid {
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:18px;
+ align-items:stretch;
+}
+
+.environment-card {
+ min-width:0;
+ display:flex;
+ flex-direction:column;
+ gap:14px;
+ padding:22px 24px;
+ border:1px solid var(--border-card);
+ border-radius:var(--radius-panel);
+ background:var(--surface-card) var(--surface-sheen);
+ box-shadow:var(--surface-lip),var(--sh-2);
+ transition:border-color var(--motion-state) var(--ease-out),box-shadow var(--motion-state) var(--ease-out);
+}
+.environment-weather.environment-card {
+ background:
+  radial-gradient(64% 50% at 0% 0%, rgba(var(--c-accent-rgb), .085), transparent 72%),
+  radial-gradient(48% 44% at 100% 0%, rgba(var(--amber-glow-rgb), .055), transparent 74%),
+  var(--surface-card);
+}
+.environment-marine.environment-card {
+ background:
+  radial-gradient(64% 50% at 100% 0%, rgba(var(--bs-info-rgb), .095), transparent 72%),
+  radial-gradient(52% 48% at 0% 100%, rgba(var(--bs-success-rgb), .06), transparent 74%),
+  var(--surface-card);
+}
+@media (hover:hover) and (pointer:fine) {
+ .environment-card:hover {
+  border-color:color-mix(in srgb, var(--border-hover) 62%, var(--border-card));
+ }
+}
+
+.environment-card__head {
+ display:flex;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:12px;
+ margin:0;
+}
+.environment-card__head > div { min-width:0; }
+.environment-place { display:block; min-width:0; }
+.environment-eyebrow-row {
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:6px 8px;
+ margin-bottom:4px;
+}
+.environment-eyebrow {
+ margin:0;
+ color:var(--action-primary);
+ font-size:12px;
+ font-weight:600;
+ letter-spacing:.03em;
+ line-height:1.4;
+}
+.environment-origin-pill {
+ display:inline-flex;
+ align-items:center;
+ padding:1px 8px;
+ border-radius:var(--r-pill);
+ border:1px solid var(--border-subtle);
+ background:color-mix(in srgb, var(--surface-elevated) 80%, var(--surface-card));
+ color:var(--text-secondary);
+ font-size:11.5px;
+ font-weight:500;
+ line-height:1.45;
+ max-width:100%;
+ overflow-wrap:anywhere;
+}
+.environment-card h3 {
+ font-size:22px;
+ font-weight:700;
+ line-height:1.25;
+ margin:0;
+ color:var(--text-heading);
+ overflow-wrap:anywhere;
+}
+.environment-place__actions {
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ justify-content:flex-end;
+ gap:6px;
+ flex-shrink:0;
+}
+.environment-place__actions > .btn,
+.environment-location > .btn {
+ min-height:40px;
+ padding:6px 11px;
+ font-size:13px;
+ gap:6px;
+ border-radius:10px;
+ white-space:nowrap;
+}
+.environment-place__actions .btn i { font-size:14px; }
+
+.environment-city { display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; }
+.environment-city .btn { min-height:40px; padding:6px 12px; font-size:13px; }
+.environment-badge {
+ flex-shrink:0;
+ max-width:42%;
+ border:1px solid var(--border-subtle);
+ border-radius:var(--r-pill);
+ padding:4px 10px;
+ background:var(--surface-section);
+ color:var(--text-body-secondary);
+ font-size:12px;
+ line-height:1.45;
+ overflow-wrap:anywhere;
+}
+
+/* Shared 6-tile instrument grid for Weather & Marine */
+.environment-instrument-grid {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px;
+ margin:0;
+ padding:0;
+ border:0;
+}
+.environment-instrument-tile {
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+ gap:3px;
+ min-width:0;
+ padding:11px 12px;
+ border-radius:12px;
+ border:1px solid color-mix(in srgb, var(--border-subtle) 88%, transparent);
+ background:color-mix(in srgb, var(--surface-elevated) 58%, var(--surface-card));
+ transition:border-color var(--motion-fast) var(--ease-out),background-color var(--motion-fast) var(--ease-out);
+}
+.environment-instrument-tile--key {
+ border-color:color-mix(in srgb, var(--action-primary) 28%, var(--border-subtle));
+ background:
+  linear-gradient(180deg, rgba(var(--c-accent-rgb), .055) 0%, transparent 68%),
+  color-mix(in srgb, var(--surface-elevated) 72%, var(--surface-card));
+}
+@media (hover:hover) and (pointer:fine) {
+ .environment-instrument-tile:hover {
+  border-color:color-mix(in srgb, var(--border-hover) 55%, var(--border-subtle));
+ }
+}
+.environment-instrument-grid .environment-instrument-tile dt {
+ display:flex;
+ align-items:center;
+ gap:6px;
+ margin:0;
+ font-size:12px;
+ font-weight:500;
+ line-height:1.35;
+ color:var(--text-body-secondary);
+}
+.environment-instrument-grid .environment-instrument-tile dt i {
+ width:auto;
+ font-size:13.5px;
+ line-height:1;
+ color:var(--icon-color-primary);
+ flex:none;
+}
+.environment-instrument-grid .environment-instrument-tile dd:first-of-type {
+ margin:2px 0 0;
+ font-size:20px;
+ font-weight:700;
+ line-height:1.15;
+ letter-spacing:-.02em;
+ font-variant-numeric:tabular-nums;
+ color:var(--text-heading);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.environment-instrument-grid .environment-instrument-tile dd.is-missing {
+ font-size:15px;
+ font-weight:500;
+ letter-spacing:0;
+ color:var(--text-muted);
+}
+.environment-marine__note {
+ margin:0;
+ font-size:11.5px;
+ font-weight:400;
+ line-height:1.35;
+ color:var(--text-secondary);
+ overflow-wrap:anywhere;
+}
+.environment-marine__note:empty { display:none; }
+
+/* Quick coastal region switcher */
+.environment-marine__quick {
+ display:flex;
+ align-items:center;
+ gap:6px;
+ overflow-x:auto;
+ overscroll-behavior-x:contain;
+ scrollbar-width:none;
+ margin:-2px 0;
+ padding:2px 1px;
+}
+.environment-marine__quick::-webkit-scrollbar { display:none; }
+.environment-marine__quick:empty { display:none; }
+.environment-region-chip {
+ flex:none;
+ min-height:30px;
+ padding:4px 11px;
+ border-radius:var(--r-pill);
+ border:1px solid var(--border-subtle);
+ background:color-mix(in srgb, var(--surface-elevated) 65%, var(--surface-card));
+ color:var(--text-secondary);
+ font:500 12.5px/1.3 var(--ff-sans);
+ white-space:nowrap;
+ cursor:pointer;
+ transition:border-color var(--motion-fast) var(--ease-out),background-color var(--motion-fast) var(--ease-out),color var(--motion-fast) var(--ease-out);
+}
+.environment-region-chip:hover {
+ border-color:var(--border-hover);
+ background:var(--surface-hover);
+ color:var(--text-primary);
+}
+.environment-region-chip:focus-visible {
+ outline:2px solid var(--action-primary);
+ outline-offset:2px;
+}
+.environment-region-chip.is-active,
+.environment-region-chip[aria-pressed="true"] {
+ border-color:var(--action-primary);
+ background:color-mix(in srgb, var(--action-primary) 16%, var(--surface-selected));
+ color:var(--text-heading);
+ font-weight:600;
+ box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--action-primary) 28%, transparent);
+}
+
+/* Marine hero status deck */
+.environment-marine__hero {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,auto);
+ align-items:center;
+ gap:12px 14px;
+ padding:12px 14px;
+ border-radius:14px;
+ border:1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+ background:color-mix(in srgb, var(--surface-elevated) 62%, var(--surface-card));
+}
+.environment-marine__body {
+ display:flex;
+ align-items:center;
+ gap:12px;
+ min-width:0;
+}
+.environment-marine__copy { min-width:0; }
+.environment-wave {
+ display:grid;
+ place-items:center;
+ flex:none;
+ width:50px;
+ height:50px;
+ border-radius:12px;
+ background:radial-gradient(circle, rgba(var(--bs-info-rgb), .16), transparent 72%);
+}
+.environment-wave .brand-icon { width:44px; height:44px; }
+.environment-marine__lead {
+ margin:0 0 3px;
+ font-size:14.5px;
+ font-weight:600;
+ line-height:1.4;
+ color:var(--text-heading);
+ font-variant-numeric:tabular-nums;
+ overflow-wrap:anywhere;
+}
+#environmentMarineStatus {
+ margin:0;
+ font-size:12.5px;
+ line-height:1.45;
+ color:var(--text-body-secondary);
+}
+
+.environment-marine__assessment {
+ --assess-tone:var(--status-unknown);
+ display:grid;
+ gap:3px;
+ min-width:0;
+ max-width:225px;
+ padding:8px 11px;
+ border-radius:11px;
+ border:1px solid color-mix(in srgb, var(--assess-tone) 38%, var(--border-subtle));
+ background:color-mix(in srgb, var(--assess-tone) 10%, var(--surface-card));
+}
+.environment-marine__assessment[data-assessment="good"] { --assess-tone:var(--status-ok); }
+.environment-marine__assessment[data-assessment="caution"] { --assess-tone:var(--status-caution); }
+.environment-marine__assessment[data-assessment="avoid"] { --assess-tone:var(--status-forbidden); }
+.environment-marine__assessment p {
+ margin:0;
+ font-size:11.5px;
+ line-height:1.4;
+ color:var(--text-secondary);
+ overflow-wrap:anywhere;
+}
+
+.environment-marine__guidance {
+ display:grid;
+ gap:7px;
+}
+.environment-marine__tide-strip > i { color:var(--chart-tide); }
+.environment-marine__tip-strip > i { color:var(--action-support); }
+
+.environment-marine__foot {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px 12px;
+ margin-top:auto;
+ padding-top:10px;
+ border-top:1px solid var(--border-subtle);
+}
+.environment-marine__stamp {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:4px 8px;
+ font-size:12px;
+ color:var(--text-secondary);
+ font-variant-numeric:tabular-nums;
+}
+.environment-marine__stamp time:empty { display:none; }
+.environment-marine__stamp time:not(:empty) + .environment-marine__disclaimer::before {
+ content:"· ";
+}
+.environment-marine__foot .environment-actions {
+ margin:0;
+ gap:8px;
+ margin-inline-start:auto;
+}
+.environment-marine__foot .btn {
+ min-height:38px;
+ padding:6px 12px;
+ font-size:13px;
+ gap:6px;
+ border-radius:10px;
+}
+
+/* Spot-detail weather card compatibility (when spot_id is defined) */
+.environment-weather__body { display:flex; flex-wrap:wrap; align-items:center; gap:20px; }
+.environment-temperature { display:flex; align-items:center; gap:14px; min-width:0; }
+.environment-temperature > div { min-width:0; }
+.environment-temperature strong { font-size:42px; font-weight:700; line-height:1.08; font-variant-numeric:tabular-nums; letter-spacing:-.04em; color:var(--text-heading); }
+.environment-temperature strong small { font-size:20px; margin-left:3px; letter-spacing:0; font-weight:600; color:var(--text-secondary); }
+.environment-temperature p { margin:4px 0 2px; color:var(--text-primary); font-size:15px; line-height:1.45; overflow-wrap:anywhere; }
+.environment-temperature > div > small { color:var(--text-secondary); font-size:12.5px; }
+.environment-weather__icon { flex:none; display:grid; place-items:center; width:64px; height:64px; }
+.environment-weather__icon .brand-icon { width:60px; height:60px; }
+
+.environment-metrics:not(.environment-instrument-grid) {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:16px;
+ margin:0;
+}
+.environment-metrics:not(.environment-instrument-grid) > div { min-width:0; }
+.environment-metrics:not(.environment-instrument-grid) dt { display:flex; align-items:center; gap:8px; font-size:13px; line-height:1.5; color:var(--text-body-secondary); font-weight:400; margin-bottom:6px; }
+.environment-metrics:not(.environment-instrument-grid) dt i { font-size:20px; width:24px; text-align:center; color:var(--icon-color-primary); flex:none; }
+.environment-metrics:not(.environment-instrument-grid) dd { font-size:20px; font-weight:600; margin:0; color:var(--text-primary); line-height:1.35; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.environment-metrics:not(.environment-instrument-grid) small { display:block; font-size:12px; font-weight:400; color:var(--text-secondary); margin-top:4px; }
+.environment-summary { flex-basis:100%; padding-top:16px; border-top:1px solid var(--border-subtle); }
+.environment-summary > div + div { border-left:1px solid var(--border-subtle); padding-left:18px; }
+.environment-meta { margin:6px 0 4px; font-size:13px; line-height:1.6; color:var(--text-secondary); }
+.environment-meta p { margin:0; }
+.environment-meta time { display:block; margin-top:3px; }
+.environment-meta time:empty { display:none; }
+.environment-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.environment-actions .btn { min-height:40px; font-size:13.5px; padding:7px 12px; }
+.environment-retry { border:0; background:transparent; color:var(--action-primary); min-height:40px; padding:6px 10px; font:inherit; font-size:13px; text-decoration:underline; text-underline-offset:4px; }
+.environment-retry:focus-visible { outline:2px solid var(--action-primary); outline-offset:2px; }
+
+.environment-card:is([data-state="stale"],[data-state="error"]) .environment-meta p,
+.environment-marine:is([data-state="stale"],[data-state="error"]) #environmentMarineStatus { color:var(--status-warning); }
+.environment-card[data-state="loading"] .environment-temperature strong { color:var(--text-secondary); }
+.environment-time-note { font-size:12px; line-height:1.6; color:var(--text-secondary); margin:10px 0 0; overflow-wrap:anywhere; }
+.environment-weather__foot { min-width:0; margin-top:auto; }
+.weather-details { margin-top:8px; border-top:1px solid var(--border-subtle); }
+.weather-details summary { padding:10px 0; min-height:40px; cursor:pointer; font-size:13px; font-weight:500; color:var(--text-body-secondary); }
+.weather-details[open] { padding-bottom:10px; }
+.weather-details .environment-metrics:not(.environment-instrument-grid) { padding-top:8px; }
+.environment-hourly-title { font-size:14px; margin:16px 0 10px; }
+.environment-hourly { display:flex; gap:8px; overflow-x:auto; overscroll-behavior-x:contain; touch-action:pan-x pan-y; max-width:100%; margin:0; padding:0 0 8px; list-style:none; }
+.environment-hourly:focus-visible { outline:2px solid var(--action-primary); outline-offset:3px; }
+.environment-hourly li { flex:0 0 88px; padding:10px; border:1px solid var(--border-subtle); border-radius:var(--r-sm); background:var(--surface-card); }
+.environment-hourly span { display:block; font-size:12px; line-height:1.8; white-space:nowrap; }
+.environment-hourly .brand-icon { width:32px; height:32px; margin-block:4px; }
+.environment-advice { grid-column:1/-1; padding:14px 18px; border:1px solid var(--border-subtle); border-radius:var(--r-md); background:var(--surface-section); }
+.environment-advice > summary { min-height:36px; display:list-item; padding:4px 0; cursor:pointer; font-size:13px; font-weight:500; color:var(--text-body-secondary); }
+.environment-advice p { font-size:13.5px; margin:6px 0; line-height:1.65; }
+.environment-advice small { display:block; color:var(--text-secondary); font-size:12px; line-height:1.7; }
+.environment-weather .is-missing { color:var(--text-muted); font-weight:500; font-size:15px; letter-spacing:normal; }
+.environment-weather :is(#environmentSun,#environmentMissing):empty { display:none; }
+.environment-weather:is([data-state="error"],[data-state="empty"]) :is(#weatherReadings,.weather-details,.environment-time-note) { display:none; }
+
+/* Dialogs */
+.environment-dialog { width:min(480px,calc(100% - 32px)); max-height:calc(100dvh - 48px); margin:auto; padding:24px; overflow:auto; background:var(--surface-card); color:var(--text-primary); border:1px solid var(--border-control); border-radius:var(--radius-panel); box-shadow:var(--sh-3); }
+.environment-dialog::backdrop { background:var(--surface-scrim); }
+.environment-dialog header { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:20px; }
+.environment-dialog h2 { font-size:22px; margin:0; }
+.environment-dialog label { display:block; margin-bottom:8px; font-size:15px; }
+.environment-dialog .btn-icon { width:44px; height:44px; flex:none; }
+.environment-search { display:flex; gap:8px; }
+.environment-search input { min-width:0; flex:1; font-size:16px; }
+.environment-dialog .form-select { width:100%; font-size:16px; min-height:44px; }
+.environment-dialog__hint,.environment-dialog [role="status"] { font-size:14px; line-height:1.65; color:var(--text-body-secondary); margin:14px 0; }
+.environment-city-presets { display:flex; flex-wrap:wrap; gap:8px; }
+.environment-city-presets button { min-height:44px; }
+.environment-search-results { list-style:none; margin:0; padding:0; }
+.environment-search-results button { display:block; width:100%; padding:12px; min-height:48px; background:transparent; border:0; border-bottom:1px solid var(--border-subtle); color:var(--text-primary); font:inherit; font-size:15px; text-align:left; overflow-wrap:anywhere; }
+.environment-search-results button:hover { background:var(--surface-hover); }
+.environment-search-results button:focus-visible { outline:2px solid var(--action-primary); outline-offset:-2px; }
+
+/* Shared strip item structure (used in both Weather and Marine guidance) */
+.weather-assistant__strip-item {
+ display:grid;
+ grid-template-columns:18px minmax(0,1fr);
+ align-items:baseline;
+ gap:8px;
+ min-width:0;
+ padding:8px 11px;
+ border-radius:11px;
+ border:1px solid color-mix(in srgb, var(--border-subtle) 64%, transparent);
+ background:color-mix(in srgb, var(--surface-elevated) 42%, transparent);
+ font-size:12.5px;
+ line-height:1.5;
+}
+.weather-assistant__strip-item > i {
+ font-size:14px;
+ line-height:1;
+ text-align:center;
+ color:var(--icon-color-primary);
+}
+.weather-assistant__strip-body {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:baseline;
+ gap:2px 8px;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.weather-assistant__strip-body > strong {
+ color:var(--text-heading);
+ font-weight:600;
+ white-space:nowrap;
+}
+
+@media (min-width:1024px) {
+ .environment-grid {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:20px;
+ }
+}
+@media (min-width:1024px) and (max-width:1219.98px) {
+ .environment-card { padding:18px 18px; gap:12px; }
+ .environment-instrument-grid { gap:8px; }
+ .environment-instrument-tile { padding:9px 10px; }
+ .environment-instrument-grid .environment-instrument-tile dd:first-of-type { font-size:18px; }
+}
+@media (max-width:639.98px) {
+ .environment-heading { margin-bottom:12px; gap:6px; }
+ .environment-heading h2 { font-size:23px; }
+ .environment-heading p { font-size:13px; }
+ .environment-card { padding:16px 15px; gap:12px; }
+ .environment-card h3 { font-size:20px; }
+ .environment-marine__hero { grid-template-columns:minmax(0,1fr); gap:10px; padding:11px 12px; }
+ .environment-marine__assessment { max-width:none; }
+ .environment-instrument-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+ .environment-instrument-tile { padding:10px 11px; }
+ .environment-instrument-grid .environment-instrument-tile dd:first-of-type { font-size:18.5px; }
+ .environment-dialog { padding:20px 18px; }
+}
+@media (max-width:374.98px) {
+ .environment-card { padding:14px 12px; }
+ .environment-card__head { flex-wrap:wrap; gap:8px; }
+ .environment-place__actions { width:100%; justify-content:flex-start; }
+ .environment-place__actions > .btn,
+ .environment-location > .btn { flex:1 1 auto; justify-content:center; padding-inline:8px; }
+ .environment-instrument-grid { gap:7px; }
+ .environment-instrument-tile { padding:9px; }
+ .environment-instrument-grid .environment-instrument-tile dd:first-of-type { font-size:17.5px; }
+}
+@media (hover:hover) and (pointer:fine) {
+ .environment-hourly { cursor:grab; }
+ .environment-hourly.is-dragging { cursor:grabbing; user-select:none; }
+}

@@ -1,0 +1,22 @@
+.post-thumbnails { display:flex; gap:8px; margin:10px 0; max-width:100%; }
+.post-thumbnails>span { position:relative; flex:0 1 132px; min-width:0; }
+.post-thumbnails img { display:block; width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:8px; }
+.post-thumbnails b { position:absolute; inset:0; display:grid; place-items:center; color:var(--on-photo); background:var(--photo-scrim); border-radius:8px; font-size:24px; }
+.image-manager { display:grid; grid-template-columns:repeat(auto-fill,minmax(124px,1fr)); gap:12px; margin-top:12px; }
+.image-item { position:relative; min-width:0; border:1px solid var(--border-control); border-radius:8px; overflow:hidden; background:var(--surface-section); }
+.image-item img { display:block; width:100%; height:110px; object-fit:cover; }
+.image-item button,.image-notice button { min-width:44px; min-height:44px; color:var(--text-primary); background:var(--surface-card); border:1px solid var(--border-control); border-radius:6px; }
+.image-item .image-remove { position:absolute; top:0; right:0; font-size:24px; }
+.image-sort { display:flex; justify-content:space-between; }
+.image-state,.image-item small { display:block; padding:6px; font-size:13px; overflow-wrap:anywhere; }
+.image-notice { grid-column:1/-1; margin:0; font-size:14px; color:var(--text-secondary); }
+.post-image-viewer { width:min(1100px,100vw); height:100dvh; max-width:100vw; max-height:100dvh; margin:auto; padding:16px; border:0; background:var(--surface-overlay); color:var(--text-primary); }
+.post-image-viewer::backdrop { background:var(--surface-scrim); }
+.post-image-viewer img { display:block; width:100%; height:calc(100% - 100px); object-fit:contain; touch-action:pan-y pinch-zoom; }
+.post-image-viewer button { min-width:44px; min-height:44px; background:var(--surface-card); color:var(--text-primary); border:1px solid var(--border-control); border-radius:8px; font-size:22px; }
+.post-image-viewer [data-close] { display:block; margin-left:auto; }
+.post-image-viewer footer { display:flex; gap:24px; align-items:center; justify-content:center; margin-top:6px; }
+@media(max-width:575.98px){.post-thumbnails{gap:6px}.image-manager{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.post-thumbnails > span:only-child { flex:0 1 360px; }
+.post-thumbnails > span:only-child img { width:100%; height:auto; max-height:240px; aspect-ratio:auto; object-fit:contain; object-position:left center; }

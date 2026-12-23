@@ -1,0 +1,52 @@
+{% from '_brand_icons.html' import brand_icon %}
+{# Content headers share artwork with crops for discovery, resources, and records. #}
+{% macro scene_art(name) -%}
+{% set art = {
+    'logs': 'journal',
+    'equipment': 'journal',
+    'species': 'journal',
+    'baits': 'journal'
+}.get(name, 'field') %}
+<picture class="scene-art scene-art--{{ name }}" aria-hidden="true">
+    <img class="scene-blend" src="/static/images/brand/anglr-q-20261208-{{ art }}.jpg" width="{{ 760 if art == 'field' else 650 }}" height="{{ 428 if art == 'field' else 366 }}" alt="" decoding="async">
+</picture>
+{%- endmacro %}
+
+{# Empty states share the same original float symbol as AnglrState. #}
+{% macro state_art() -%}{{ brand_icon('float','hero') }}{%- endmacro %}
+
+{# ---- 页头：所有内页统一使用 ----
+   用法：
+   {% call page_head('出钓记录', icon='fa-list', sub='共 128 条', eyebrow='我的数据', scene='logs') %}
+       <a class="btn btn-primary" href="/logs/create">记一笔</a>
+   {% endcall %}
+   scene 选择页头插画的主题，compact 用于只展示标题与操作的页头。 #}
+{% macro page_head(title, icon=None, sub=None, eyebrow=None, sub_id=None, id=None, scene=None, compact=False) -%}
+<header class="page-head reveal{% if scene %} page-head--scene{% elif compact %} page-head--compact{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
+    {% if not scene and not compact %}{% include '_water_scene.html' %}{% endif %}
+    <div class="page-head__text">
+        {% if eyebrow %}<p class="page-head__eyebrow">{{ eyebrow }}</p>{% endif %}
+        {%- set symbol = {
+            'fa-map-location-dot': 'spot-explore', 'fa-compass': 'compass', 'fa-comments': 'community',
+            'fa-pen': 'journal', 'fa-list': 'journal', 'fa-clipboard-list': 'journal',
+            'fa-fish': 'fish', 'fa-worm': 'lure', 'fa-toolbox': 'tools', 'fa-trophy': 'trophy',
+            'fa-ranking-star': 'trophy', 'fa-user-circle': 'profile', 'fa-anchor': 'sea-fishing',
+            'fa-water': 'waves'
+        }.get(icon) %}
+        <h1 class="page-head__title">{% if symbol %}{{ brand_icon(symbol, 'spot-heading' if symbol == 'spot-explore' else 'feature') }}{% elif icon %}<i class="fas {{ icon }}" aria-hidden="true"></i>{% endif %}{{ title }}</h1>
+        {% if sub or sub_id %}<p class="page-head__sub"{% if sub_id %} id="{{ sub_id }}"{% endif %}>{{ sub or '' }}</p>{% endif %}
+    </div>
+    {% if caller %}<div class="page-head__actions">{{ caller() }}</div>{% endif %}
+    {% if scene %}{{ scene_art(scene) }}{% endif %}
+</header>
+{%- endmacro %}
+
+{# ---- 状态区块（空 / 错误）：空状态用线描场景，错误保留图标 ---- #}
+{% macro state(title, text=None, icon='fa-inbox', type='empty', action_href=None, action_text=None) -%}
+<div class="state{% if type == 'error' %} state--error{% endif %}">
+    {% if type == 'error' %}<i class="fas {{ icon }}" aria-hidden="true"></i>{% else %}{{ state_art() }}{% endif %}
+    <p class="state__title">{{ title }}</p>
+    {% if text %}<p>{{ text }}</p>{% endif %}
+    {% if action_href %}<a class="btn btn-secondary btn-sm" href="{{ action_href }}">{{ action_text or '去看看' }}</a>{% endif %}
+</div>
+{%- endmacro %}

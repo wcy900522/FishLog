@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import page_head %}
+{% block title %}帖子举报审核 · 渔迹录{% endblock %}
+{% block content %}
+<div class="container-app">
+    {% call page_head('帖子举报审核', icon='fa-flag', sub='检查举报内容并记录处理依据', compact=True) %}
+        <a class="btn btn-secondary" href="/admin/review">内容与地图审核</a>
+    {% endcall %}
+    <div class="card card-body stack">
+        <label for="reportFilter">处理状态</label>
+        <select id="reportFilter" class="form-select"><option value="pending">待处理</option><option value="hidden">已下架</option><option value="dismissed">已驳回</option><option value="all">全部</option></select>
+        <p id="reportStatus" role="status">正在核对权限…</p>
+        <div id="reportList" class="stack"></div>
+        <div class="catalog-actions"><button id="reportPrev" class="btn btn-secondary" disabled>上一页</button><button id="reportNext" class="btn btn-secondary" disabled>下一页</button></div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const reportLabels={illegal:'违法违规',spam:'垃圾广告',harassment:'辱骂骚扰',privacy:'侵犯隐私',misinformation:'虚假或误导信息',other:'其他'};
+const reportStates={pending:'待处理',hidden:'已下架',dismissed:'已驳回'};
+let reportOffset=0;
+const reportList=document.getElementById('reportList'),reportStatus=document.getElementById('reportStatus');
+function node(tag,text,cls){const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el;}
+async function loadReports(){
+ reportStatus.textContent='正在加载…';reportList.replaceChildren();
+ try{
+  const data=await apiFetch('/api/admin/post-reports?'+new URLSearchParams({status:document.getElementById('reportFilter').value,offset:reportOffset}));
+  for(const item of data.items){
+   const card=node('article','','card card-body stack stack--tight');
+   card.append(node('h2',item.title),node('span',reportStates[item.status]||item.status,'chip chip--static'),node('p',`举报 #${item.id} · 帖子 #${item.post_id} · 举报人 #${item.reporter_id} · ${reportLabels[item.reason]||item.reason} · ${item.created_at||''}`),node('p','举报说明：'+(item.detail||'无补充说明')),node('p','帖子正文：'+item.content));
+   if(!item.post_hidden){for(const url of item.image_urls||[]){if(typeof url==='string'&&/^\/static\/uploads\/forum\/[A-Za-z0-9._-]+$/.test(url)){const img=document.createElement('img');img.src=url;img.alt='被举报帖子图片';img.loading='lazy';img.style.cssText='max-width:100%;max-height:220px;object-fit:contain';card.append(img);}}const link=node('a','查看原帖','text-link');link.href='/forum/posts/'+item.post_id;link.target='_blank';link.rel='noopener';card.append(link);}
+   if(item.status==='pending'){
+    const label=node('label','处理依据');const input=document.createElement('textarea');input.className='form-control';input.maxLength=1000;input.required=true;input.rows=3;label.append(input);card.append(label);
+    const actions=node('div','','catalog-actions');
+    for(const [action,title,cls] of [['dismiss','驳回举报','btn btn-secondary'],['hide','下架帖子','btn btn-danger']]){
+     const button=node('button',title,cls);button.type='button';button.onclick=async()=>{
+      if(!input.value.trim()){input.focus();reportStatus.textContent='请填写处理依据。';return;}
+      if(action==='hide'&&!confirm('确认下架该帖子？'))return;
+      button.disabled=true;
+      try{await apiFetch('/api/admin/post-reports/'+item.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,resolution:input.value.trim()})});await loadReports();}
+      catch(error){reportStatus.textContent=error.message;button.disabled=false;}
+     };actions.append(button);
+    }card.append(actions);
+   }else{card.append(node('p',`处理依据：${item.resolution||''} · 审核人 #${item.reviewer_id||''} · ${item.reviewed_at||''}`));}
+   reportList.append(card);
+  }
+  reportStatus.textContent=data.items.length?'本页 '+data.items.length+' 条举报':'暂无举报';
+  document.getElementById('reportPrev').disabled=!reportOffset;document.getElementById('reportNext').disabled=!data.has_more;
+ }catch(error){reportStatus.textContent=error.message;}
+}
+document.getElementById('reportFilter').onchange=()=>{reportOffset=0;loadReports();};
+document.getElementById('reportPrev').onclick=()=>{reportOffset=Math.max(0,reportOffset-30);loadReports();};
+document.getElementById('reportNext').onclick=()=>{reportOffset+=30;loadReports();};
+loadReports();
+</script>
+{% endblock %}

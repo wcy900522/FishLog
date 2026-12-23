@@ -1,0 +1,10 @@
+{% from '_brand_icons.html' import brand_icon %}
+<nav class="technique-grid" aria-label="攻略频道">
+    {% for code, name, icon, description in fishing_channels %}
+    <a class="technique-card" href="/guides?term=channel%3A{{ code }}#guideResults" data-guide-tag="{{ name }}">
+        {{ brand_icon(icon, 'channel') }}
+        <h2>{{ name }}</h2>
+        <p>{{ description }}</p>
+    </a>
+    {% endfor %}
+</nav>

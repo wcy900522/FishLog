@@ -1,0 +1,263 @@
+/* Dusk by the bank: warm paper, forest shadows and copper light. */
+body::before {
+    background: radial-gradient(ellipse at 100% 0, rgba(var(--c-accent-rgb), .07), transparent 50%),
+                radial-gradient(ellipse at 0 80%, rgba(var(--c-primary-rgb), .04), transparent 55%);
+}
+body::after { opacity: .035; }
+::selection { color: var(--water-deep); background: var(--water-glint); }
+
+/* Canvas and paper surfaces carry the warmth beyond the landing page. */
+body { background-color: var(--s-page); }
+.card, .row-list, .toolbar, .modal-content, .dropdown-menu {
+    border-color: var(--b-1);
+    box-shadow: var(--sh-1);
+}
+.card { border-radius: 10px 10px 24px 10px; }
+.row-list { border-radius: 10px 10px 24px 10px; overflow: hidden; }
+.toolbar { border-top: 2px solid var(--b-2); }
+.card__media { border-bottom: 1px solid var(--b-1); }
+.stat-tile { border-radius: 8px; background: var(--s-muted); }
+.card:not(.card--inverse), .row-list, .modal-content, .dropdown-menu,
+.marine-metric, .marine-details > div, .marine-toolbar select {
+    background-color: var(--s-card);
+}
+.form-control, .form-select { border-color: var(--b-2); }
+.btn-primary { background: var(--c-accent); border-color: var(--c-accent); color: var(--t-inverse); }
+.btn-primary:hover, .btn-primary:focus-visible { background: var(--c-accent-hover); border-color: var(--c-accent-hover); color: var(--t-inverse); }
+.btn-secondary { background: var(--s-card); border-color: var(--b-2); }
+.chip { background: var(--s-card); border-color: var(--b-2); }
+.chip--active { background: var(--c-primary); border-color: var(--c-primary); color: var(--t-inverse); }
+.row-item + .row-item { border-top-color: var(--b-1); }
+.row-item:hover { background-color: var(--c-amber-soft); }
+.section-kicker { color: var(--c-accent); letter-spacing: .16em; }
+.home-section--card { background: #E7DDC8; }
+.home-hero__title { text-shadow: 0 3px 28px rgba(0, 0, 0, .16); }
+.home-hero__title small { color: var(--water-glint); }
+.hero-weather .stat-tile { background: rgba(255, 241, 215, .09); border-color: rgba(233, 199, 139, .2); }
+
+/* Deep water frames the site; reading surfaces stay light. */
+.topnav {
+    background: rgba(var(--s-inverse-rgb), .96);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 4px 24px rgba(var(--s-inverse-rgb), .08);
+}
+.topnav__brand i { color: var(--water-glint); }
+.topnav__link[aria-current="page"] { background: rgba(var(--water-glint-rgb), .1); }
+.topnav__link[aria-current="page"]::after { background: var(--water-glint); left: 30%; right: 30%; }
+.topnav::after { background: linear-gradient(90deg, transparent, var(--water-glint), transparent); }
+.site-footer {
+    background: linear-gradient(rgba(var(--s-inverse-rgb), .8), rgba(var(--s-inverse-rgb), .8)),
+                var(--water-contours) right center / 520px auto no-repeat, var(--water-deep);
+}
+.site-footer__brand i { color: var(--water-glint); }
+.site-footer__legal { color: var(--t-inverse-2); }
+.tabbar { background: rgba(242, 233, 215, .97); backdrop-filter: blur(16px); }
+.tabbar__item--cta i { background: var(--water-gradient); border: 3px solid var(--s-card); box-shadow: 0 4px 18px rgba(var(--c-primary-rgb), .25); }
+.topnav .btn-on-dark, .home-hero .btn-on-dark, .page-head .btn-primary {
+    color: var(--water-deep);
+    background: var(--c-amber);
+    border-color: var(--c-amber);
+}
+.topnav .btn-on-dark:hover, .home-hero .btn-on-dark:hover, .page-head .btn-primary:hover {
+    color: var(--water-deep);
+    background: var(--c-amber-soft);
+    border-color: var(--c-amber-soft);
+}
+.btn-primary, .btn-success { box-shadow: 0 4px 12px rgba(var(--c-primary-rgb), .12); }
+.btn-warning:hover { color: var(--water-deep); }
+
+.page-head {
+    position: relative;
+    isolation: isolate;
+    padding: 30px 32px;
+    min-height: 176px;
+    align-items: center;
+    border: 1px solid rgba(var(--water-glint-rgb), .15);
+    border-radius: 8px 8px 36px 8px;
+    background: var(--water-gradient);
+    color: var(--t-inverse);
+    box-shadow: var(--sh-2);
+    overflow: hidden;
+}
+.page-head > :not(.water-surface) { position: relative; z-index: 1; }
+.page-head__title { color: var(--t-inverse); font-size: clamp(1.6rem, 2.7vw, 2rem); }
+.page-head__title i, .page-head__eyebrow { color: var(--water-glint); }
+.page-head__eyebrow { letter-spacing: .16em; margin-bottom: 10px; }
+.page-head__sub { color: var(--t-inverse-2); max-width: 64ch; }
+.page-head .scene-art { color: var(--water-glint); opacity: .45; }
+.page-head .btn-secondary { color: var(--t-inverse); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.3); }
+.page-head .btn-secondary:hover { background: rgba(255,255,255,.16); }
+.page-head :focus-visible, .topnav :focus-visible, .home-hero :focus-visible {
+    outline: 2px solid var(--water-glint);
+    outline-offset: 4px;
+}
+
+/* The same slow currents travel through every page header. */
+.water-surface {
+    position: absolute;
+    inset: auto -10% 0;
+    width: 120%;
+    height: 100%;
+    max-height: 360px;
+    fill: none;
+    stroke: var(--water-glint);
+    stroke-width: 1;
+    opacity: .17;
+    pointer-events: none;
+    z-index: 0;
+}
+.water-surface__far { animation: current-far 18s ease-in-out infinite alternate; }
+.water-surface__near { animation: current-near 13s ease-in-out infinite alternate; opacity: .7; }
+.water-surface__light { animation: current-far 22s ease-in-out -7s infinite alternate; opacity: .5; }
+@keyframes current-far { from { transform: translateX(-50px); } to { transform: translateX(70px); } }
+@keyframes current-near { from { transform: translateX(65px); } to { transform: translateX(-55px); } }
+.is-ambient-idle, .is-ambient-idle *, .is-ambient-idle::before, .is-ambient-idle::after {
+    animation-play-state: paused !important;
+}
+
+/* Home: dusk on the water, with a small warm float-coloured accent. */
+.home-hero {
+    background: linear-gradient(105deg, rgba(var(--s-inverse-rgb), .96) 5%, rgba(var(--s-inverse-rgb), .79) 52%, rgba(87, 66, 36, .42)),
+                url('/static/fishing-lake-hero.svg') center 44% / cover no-repeat;
+}
+.home-hero::before { background: radial-gradient(ellipse at 80% 10%, rgba(var(--water-glint-rgb), .28), transparent 60%); }
+.home .home-hero__inner { min-height: 470px; padding-block: 64px; }
+.home .home-hero__title { font-size: clamp(3.3rem, 5.7vw, 4.6rem); letter-spacing: .08em; }
+.home-hero__eyebrow { color: var(--water-glint); }
+.home-hero__title small { letter-spacing: .02em; }
+.home-hero .water-surface { opacity: .28; }
+.hero-weather {
+    background: rgba(var(--s-inverse-rgb), .64);
+    backdrop-filter: blur(12px);
+    border-color: rgba(var(--water-glint-rgb), .22);
+    box-shadow: 0 16px 48px rgba(var(--s-inverse-rgb), .2);
+}
+.hero-weather::before { background: linear-gradient(90deg, transparent, var(--water-glint), transparent); }
+.hero-weather__icon { color: var(--c-amber); }
+.discovery-card {
+    border: 1px solid var(--b-1);
+    border-radius: var(--r-lg);
+    background: linear-gradient(145deg, #E8CEAA, #D6B88D);
+    box-shadow: var(--sh-1);
+}
+.discovery-card:nth-child(n) { border-color: var(--b-1); }
+.discovery-card { border-radius: 8px 8px 32px 8px; border-top: 3px solid #A66736; }
+.discovery-card:nth-child(2) { background: linear-gradient(145deg, #DDE0C8, #C6CBAA); border-top-color: #667147; }
+.discovery-card:nth-child(3) { background: linear-gradient(145deg, #E9C5AA, #D9AA88); border-top-color: #A65B35; }
+.discovery-card > i, .publish-option > i {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    font-size: 1.4rem;
+    border-radius: 16px;
+    color: var(--c-accent);
+    background: var(--c-accent-soft);
+    transition: transform .35s var(--ease-spring), background .3s, color .3s;
+}
+.discovery-no { color: var(--t-3); }
+.discovery-card::after {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: inherit;
+    background: var(--water-contours) right top / cover;
+    opacity: .3;
+    transition: transform .7s var(--ease-out);
+}
+.discovery-card > * { position: relative; z-index: 1; }
+.discovery-card > span:last-child { color: var(--c-accent); }
+
+/* Common interactive surfaces: the same border, depth and response. */
+.toolbar { padding: 16px; border: 1px solid var(--b-1); border-radius: var(--r-lg); background: var(--s-card); box-shadow: var(--sh-1); }
+.row-list { box-shadow: var(--sh-1); }
+.form-control, .form-select { background-color: var(--s-card); }
+.site-main .form-control:focus, .site-main .form-select:focus { box-shadow: var(--focus-ring); }
+.chip { position: relative; overflow: hidden; }
+.chip--active { box-shadow: 0 3px 10px rgba(var(--c-primary-rgb), .12); }
+.publish-option { background: linear-gradient(135deg, var(--s-card) 40%, var(--c-primary-soft)); }
+.publish-option::before { content: ''; position: absolute; inset: 0; background: var(--water-contours) right top / cover; opacity: .35; pointer-events: none; }
+.publish-option > * { position: relative; }
+.publish-option { border-radius: 8px 8px 32px 8px; background: linear-gradient(130deg, #EAD1AD, #DBC19A); }
+.publish-option:nth-child(2) { background: linear-gradient(130deg, #E1E2CC, #C9CFB1); }
+.auth-layout__form { background: radial-gradient(ellipse at 100% 0, #E9CBA5, transparent 70%), var(--s-page); }
+.auth-card { padding: 30px; background: var(--s-card); border: 1px solid var(--b-1); border-radius: 8px 8px 32px 8px; box-shadow: var(--sh-2); }
+.marine-metric:nth-child(3n + 1) { background: #E8D5B7; }
+.marine-metric:nth-child(3n + 2) { background: #DDE0C9; }
+.marine-metric:nth-child(3n) { background: #E8C9B4; }
+.marine-metric { border-top: 3px solid var(--b-2); }
+.marine-orbit span:first-child { background: var(--c-amber); box-shadow: 0 0 35px rgba(var(--water-glint-rgb), .5); }
+
+/* Auth and marine share the same water palette as the rest of the site. */
+.auth-seascape { background: var(--water-gradient) !important; }
+.auth-seascape:after { border-color: rgba(var(--water-glint-rgb), .35); }
+.sea-eyebrow, .sea-coordinate { color: var(--water-glint); }
+.sea-fish { color: rgba(var(--water-glint-rgb), .4); }
+.sonar-ring { border-color: var(--water-glint); }
+.fishing-float { background: linear-gradient(var(--c-amber) 0 20%, var(--t-inverse) 20% 36%, var(--c-amber) 36% 53%, var(--t-inverse) 53% 70%, var(--water-deep) 70%); }
+.marine-page { --marine-deep: var(--water-deep); --marine-blue: var(--water-mid); background: var(--s-page); }
+.marine-hero { position: relative; background: var(--water-gradient); }
+.marine-hero__inner { position: relative; z-index: 1; }
+.marine-hero .section-kicker { color: var(--water-glint); }
+.marine-orbit { border-color: rgba(var(--water-glint-rgb), .4); }
+.marine-orbit i { color: var(--c-amber); }
+.marine-metric { border-color: var(--b-1); border-radius: var(--r-lg); box-shadow: var(--sh-1); }
+.marine-metric i { color: var(--c-accent); }
+.marine-status { background: var(--c-primary-soft); color: var(--c-primary); }
+.marine-notice { background: var(--c-amber-soft); color: var(--c-amber-text); }
+.marine-hour[aria-pressed=true] { background: var(--c-accent-soft); outline-color: var(--c-accent); }
+.marine-plot { color: var(--c-accent); }
+.wave-bar { background: linear-gradient(transparent, var(--c-accent-soft)); border-color: var(--b-1); }
+.wave-bar i { background: linear-gradient(var(--water-glint), var(--c-accent)); }
+.tide-overview > div { background: var(--c-primary-soft); }
+.tide-overview .tide-trend { background: var(--water-gradient); }
+.tide-days [aria-pressed=true] { background: var(--c-primary); border-color: var(--c-primary); }
+.tide-line { stroke: var(--c-accent); }
+.tide-extreme { fill: var(--c-amber); }
+.tide-now { stroke: var(--c-amber-text); }
+.tide-event.high { border-top-color: var(--c-accent); }
+.tide-event.low { border-top-color: var(--c-amber); }
+.tide-reading output { color: var(--c-primary); }
+#tideTime { accent-color: var(--c-accent); }
+
+@media (hover: hover) and (pointer: fine) {
+    .discovery-card:hover, .publish-option:hover { border-color: var(--c-accent); transform: translateY(-4px); box-shadow: var(--sh-3); }
+    .discovery-card:hover > i, .publish-option:hover > i { color: var(--water-glint); background: var(--water-deep); transform: rotate(-6deg); }
+    .discovery-card:hover::after { transform: translate(12px, -8px); }
+}
+@media (max-width: 991px) {
+    .page-head { padding: 26px; }
+    .page-head .scene-art { position: absolute; right: 20px; top: 18px; width: 100px; opacity: .16; }
+    .page-head__text, .page-head__actions { z-index: 2; }
+    .home .home-hero__inner { min-height: 0; }
+}
+@media (max-width: 600px) {
+    .page-head { min-height: 160px; padding: 24px 20px; border-radius: 18px; }
+    .page-head__sub { font-size: .875rem; line-height: 1.8; }
+    .page-head__eyebrow { font-size: .68rem; }
+    .home .home-hero__inner { padding-block: 40px; gap: 28px; }
+    .home .home-hero__title { font-size: 3.2rem; }
+    .discovery-card > i { width: 44px; height: 44px; margin: 0; top: 18px; }
+    .discovery-card::after { display: block; opacity: .2; }
+    .discovery-card p { padding-right: 14px; }
+    .toolbar { padding: 12px; }
+    .water-surface { opacity: .12; }
+    .auth-card { padding: 24px 20px; }
+}
+
+/* Pause must leave every heading, illustration and control readable. */
+html.motion-off .site-main { animation: none; opacity: 1; transform: none; }
+html.motion-off .scene-art .sa-draw { stroke-dashoffset: 0; }
+html.motion-off .scene-art .sa-fade { opacity: 1; }
+html.motion-off ::view-transition-old(root), html.motion-off ::view-transition-new(root) { animation: none !important; }
+html.motion-off .ripple { display: none; }
+html.motion-off .sparkline__line { animation: none; stroke-dashoffset: 0; }
+html.motion-off .sparkline__dot { animation: none; opacity: 1; }
+html.motion-off .card.is-visible .medal:not(.medal--locked) .medal__icon { animation: none; opacity: 1; transform: none; }
+html.motion-off .medal__sparks { display: none; }
+@media (prefers-reduced-motion: reduce) {
+    .water-surface g { animation: none; }
+    .scene-art .sa-draw { stroke-dashoffset: 0; }
+    .scene-art .sa-fade { opacity: 1; }
+}

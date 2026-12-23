@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block body_class %}page-data page-growth module-workspace module-workspace--growth{% endblock %}
+{% from "_macros.html" import page_head %}
+
+{% block title %}我的等级 - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/growth.css?v={{ theme_v }}">
+<link rel="stylesheet" href="/static/css/pages/profile.css?v={{ theme_v }}">
+<link rel="stylesheet" href="/static/css/pages/module-workspace.css?v=20261214-modules">
+{% endblock %}
+
+{% block content %}
+<div class="container-app">
+    <ol class="breadcrumb-app" aria-label="面包屑">
+        <li><a href="/">首页</a></li>
+        <li><a href="/profile">个人中心</a></li>
+        <li>我的等级</li>
+    </ol>
+
+    {% call page_head('我的等级', icon='fa-ranking-star', sub='查看等级、勋章和经验记录。', compact=True) %}
+        <a class="btn btn-secondary" href="/profile"><i class="fas fa-user-circle"></i>个人中心</a>
+        <a class="btn btn-primary" href="/logs/create"><i class="fas fa-plus"></i>记一笔</a>
+    {% endcall %}
+
+    <div class="stack">
+        <section class="identity-card reveal" id="levelHero" aria-live="polite">
+            <div class="identity-card__avatar-wrap">
+                <div class="identity-card__avatar skeleton skeleton--circle"></div>
+            </div>
+            <div>
+                <div class="skeleton skeleton--title"></div>
+                <div class="skeleton skeleton--text"></div>
+            </div>
+        </section>
+
+        <div class="level-grid">
+            <section class="card reveal" aria-labelledby="badgeTitle">
+                <div class="card-header">
+                    <h2 id="badgeTitle"><i class="fas fa-award" aria-hidden="true"></i>勋章墙</h2>
+                    <span class="card__meta" id="badgeCount">—</span>
+                </div>
+                <div class="card-body">
+                    <div class="medal-grid" id="badgeList"></div>
+                </div>
+            </section>
+
+            <section class="card reveal" aria-labelledby="benefitTitle">
+                <div class="card-header">
+                    <h2 id="benefitTitle"><i class="fas fa-key" aria-hidden="true"></i>当前权益</h2>
+                    <span class="card__meta">随等级逐步解锁</span>
+                </div>
+                <div class="card-body">
+                    <ul class="benefit-list" id="benefitList"></ul>
+                </div>
+            </section>
+
+            <section class="card reveal span-all" aria-labelledby="xpTitle">
+                <div class="card-header">
+                    <h2 id="xpTitle"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i>经验记录</h2>
+                    <span class="card__meta" id="xpLogHint">最近记录</span>
+                </div>
+                <div class="card-body">
+                    <div class="xp-log-list" id="xpLogs"></div>
+                    <div class="xp-log-actions" id="xpLogActions" hidden>
+                        <button type="button" class="btn btn-secondary btn-sm" id="toggleXpLogsBtn">展开全部</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const COLLAPSED_XP_LOG_COUNT = 6;
+// 与 app/services/badge_service.py 的 BADGE_RULES 保持一致，用于展示未解锁的灰阶勋章
+const ALL_BADGES = [
+    { code: 'first_catch_log', name: '第一条鱼', icon: 'catch', description: '首次记录出钓' },
+    { code: 'hundred_trips', name: '百次出钓', icon: 'journal', description: '累计 100 次出钓' },
+    { code: 'thousand_fish', name: '千尾渔获', icon: 'fish', description: '累计记录 1000 尾鱼' },
+    { code: 'sea_master', name: '海钓达人', icon: 'waves', description: '海钓 50 次' },
+    { code: 'night_master', name: '夜钓高手', icon: 'moon', description: '夜钓 30 次' },
+    { code: 'rain_master', name: '雨战大师', icon: 'rain', description: '雨天出钓 20 次' },
+    { code: 'big_catch_king', name: '爆护王', icon: 'trophy', description: '单次渔获 100 尾以上' },
+    { code: 'lure_master', name: '路亚高手', icon: 'lure', description: '路亚记录 100 次' },
+    { code: 'tech_author', name: '技术分享达人', icon: 'journal', description: '发布 100 篇技术分享' }
+];
+let xpLogState = { logs: [], expanded: false };
+
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+}
+
+function formatReason(reason) {
+    return {
+        catch_log: '出钓记录',
+        post: '发布帖子',
+        comment: '有效回复',
+        post_like: '帖子获赞',
+        comment_like: '评论获赞',
+        featured_post: '精华推荐',
+        catch_log_streak: '连续出钓'
+    }[reason] || reason;
+}
+
+function formatDate(value) {
+    if (!value) return '';
+    return new Date(value).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderHero(level) {
+    document.getElementById('levelHero').innerHTML = `
+        <div class="identity-card__avatar-wrap">
+            <div class="identity-card__rank">Lv${level.level}</div>
+        </div>
+        <div>
+            <h2 class="identity-card__name">${escapeHTML(level.title)}</h2>
+            <div class="identity-card__meta">
+                <span><i class="fas fa-medal"></i> ${level.badges.length} / ${ALL_BADGES.length} 枚勋章</span>
+                <span><i class="fas fa-key"></i> ${level.benefits.length} 项权益</span>
+            </div>
+        </div>
+        <div class="identity-card__progress">
+            <div class="identity-card__progress-text">
+                <span>${level.xp} / ${level.next_level_xp || level.xp} XP</span>
+                <span>${level.next_level_xp ? `距下一级还需 ${level.xp_to_next} XP` : '已满级'}</span>
+            </div>
+            <div class="progress" role="progressbar" aria-label="经验进度" aria-valuenow="${level.xp}" aria-valuemin="0" aria-valuemax="${level.next_level_xp || level.xp}">
+                <div class="progress-bar" id="xpBar"></div>
+            </div>
+            <p class="identity-card__meta mt-3 mb-0">出钓记录、发帖和讨论可获得经验。</p>
+        </div>
+    `;
+    requestAnimationFrame(() => { document.getElementById('xpBar').style.width = `${level.progress_percent}%`; });
+}
+
+function renderBadges(level) {
+    const unlocked = new Set(level.badges.map(b => b.code));
+    document.getElementById('badgeCount').textContent = `已获得 ${unlocked.size} / ${ALL_BADGES.length}`;
+    const sparks = '<span class="medal__sparks" aria-hidden="true">' +
+        Array.from({ length: 8 }, (_, k) => `<i style="--k:${k}"></i>`).join('') + '</span>';
+    document.getElementById('badgeList').innerHTML = ALL_BADGES.map((badge, index) => {
+        const has = unlocked.has(badge.code);
+        return `
+        <div class="medal${has ? '' : ' medal--locked'}" style="--i:${index % 9}" title="${escapeHTML(badge.description)}">
+            <span class="medal__icon" aria-hidden="true">${AnglrIcon.html(badge.icon, 'feature')}</span>
+            ${has ? sparks : ''}
+            <span class="medal__name">${escapeHTML(badge.name)}</span>
+            <span class="medal__desc">${has ? '已获得' : escapeHTML(badge.description)}</span>
+        </div>`;
+    }).join('');
+}
+
+function renderBenefits(level) {
+    document.getElementById('benefitList').innerHTML = level.benefits.length
+        ? level.benefits.map(item => `<li><i class="fas fa-circle-check" aria-hidden="true"></i>${escapeHTML(item)}</li>`).join('')
+        : '<li class="mini-list__empty">还没有专属权益</li>';
+}
+
+function renderXpLogs() {
+    const logs = xpLogState.logs || [];
+    const visibleLogs = xpLogState.expanded ? logs : logs.slice(0, COLLAPSED_XP_LOG_COUNT);
+    const xpLogs = document.getElementById('xpLogs');
+    const actions = document.getElementById('xpLogActions');
+    const toggleBtn = document.getElementById('toggleXpLogsBtn');
+    const hint = document.getElementById('xpLogHint');
+
+    if (!logs.length) {
+        xpLogs.innerHTML = '<p class="mini-list__empty mb-0">还没有经验记录，记一次出钓就能拿到经验。</p>';
+        actions.hidden = true;
+        hint.textContent = '最近记录';
+        return;
+    }
+
+    xpLogs.innerHTML = visibleLogs.map(log => `
+        <div class="xp-log-item">
+            <div class="xp-log-item__main">
+                <strong>${escapeHTML(formatReason(log.reason))}</strong>
+                <span>${escapeHTML(formatDate(log.created_at))}</span>
+            </div>
+            <div class="xp-log-item__score">+${log.xp_delta} XP</div>
+        </div>
+    `).join('');
+
+    hint.textContent = xpLogState.expanded
+        ? `已展开 ${logs.length} 条`
+        : `最近 ${Math.min(COLLAPSED_XP_LOG_COUNT, logs.length)} / ${logs.length} 条`;
+    actions.hidden = logs.length <= COLLAPSED_XP_LOG_COUNT;
+    toggleBtn.textContent = xpLogState.expanded ? '收起记录' : `展开全部 ${logs.length} 条`;
+}
+
+document.addEventListener('DOMContentLoaded', async function() {
+    try {
+        const [level, logs] = await Promise.all([
+            apiFetch('/api/users/me/level'),
+            apiFetch('/api/users/me/xp-logs?limit=30')
+        ]);
+        renderHero(level);
+        renderBadges(level);
+        renderBenefits(level);
+        xpLogState.logs = logs;
+        renderXpLogs();
+        document.getElementById('toggleXpLogsBtn').addEventListener('click', function() {
+            xpLogState.expanded = !xpLogState.expanded;
+            renderXpLogs();
+        });
+    } catch (error) {
+        if (error.message.includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        document.getElementById('levelHero').innerHTML = `<p class="identity-card__error">没加载出来：${escapeHTML(error.message)}</p>`;
+    }
+});
+</script>
+{% endblock %}

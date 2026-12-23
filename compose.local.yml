@@ -1,0 +1,82 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fishlog_local
+      POSTGRES_DB: fishlog_local
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?Run scripts/local.ps1 start first}
+    volumes:
+      - local_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U fishlog_local -d fishlog_local]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    cpus: 1.0
+    mem_limit: 512m
+    logging: &logs
+      driver: local
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  api:
+    image: fishlog-local-api:dev
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://fishlog_local:${LOCAL_DB_PASSWORD:?Run scripts/local.ps1 start first}@db:5432/fishlog_local
+      JWT_SECRET_KEY: ${LOCAL_JWT_SECRET:?Run scripts/local.ps1 start first}
+      CONTACT_EMAIL: ${LOCAL_CONTACT_EMAIL:-}
+      RESERVED_NICKNAMES: ${LOCAL_RESERVED_NICKNAMES:-[]}
+      ENABLE_API_DOCS: ${LOCAL_ENABLE_API_DOCS:-true}
+      RUN_STARTUP_MAINTENANCE: 'false'
+      LOCAL_ADMIN_PASSWORD: ${LOCAL_ADMIN_PASSWORD:?Run scripts/local.ps1 start first}
+      LOCAL_USER_PASSWORD: ${LOCAL_USER_PASSWORD:?Run scripts/local.ps1 start first}
+      SEA_PUBLIC_ENABLED: 'true'
+      SEA_ADMIN_ENABLED: 'true'
+      SEA_CONTACTS_PUBLIC_ENABLED: 'false'
+      TIANDITU_BROWSER_KEY: ${LOCAL_TIANDITU_BROWSER_KEY:-}
+      TIANDITU_SERVER_KEY: ${LOCAL_TIANDITU_SERVER_KEY:-}
+      TIANDITU_MAP_REVIEW_NUMBER: ${LOCAL_TIANDITU_MAP_REVIEW_NUMBER:-}
+      WORLDTIDES_API_KEY: ${LOCAL_WORLDTIDES_API_KEY:-}
+      WEATHER_HTTP_PROXY:
+      SMTP_HOST: ${LOCAL_SMTP_HOST:-}
+      SMTP_PORT: ${LOCAL_SMTP_PORT:-587}
+      SMTP_USERNAME: ${LOCAL_SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${LOCAL_SMTP_PASSWORD:-}
+      SMTP_FROM: ${LOCAL_SMTP_FROM:-}
+      SMTP_SECURITY: ${LOCAL_SMTP_SECURITY:-starttls}
+      WECHAT_APP_ID: ${LOCAL_WECHAT_APP_ID:-}
+      WECHAT_APP_SECRET: ${LOCAL_WECHAT_APP_SECRET:-}
+      WECHAT_REDIRECT_URI: ${LOCAL_WECHAT_REDIRECT_URI:-}
+      WATCHFILES_FORCE_POLLING: 'true'
+      WATCHFILES_POLL_DELAY_MS: '1000'
+    ports:
+      - '127.0.0.1:${LOCAL_API_PORT:-18120}:8000'
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app:ro
+      - ./alembic:/app/alembic:ro
+      - ./alembic.ini:/app/alembic.ini:ro
+      - ./scripts:/app/scripts:ro
+      - ./tests:/app/tests:ro
+      - ./.local-dev/uploads:/app/app/static/uploads
+      - ./.local-dev/private-media:/app/.private-media
+      - ./.local-dev/tide_cache.sqlite:/app/tide_cache.sqlite
+      - ./.local-dev/weather-cache.sqlite:/app/.weather-cache.sqlite
+    command: [uvicorn, app.main:app, --host, 0.0.0.0, --port, '8000', --reload, --reload-dir, /app/app, --reload-exclude, '*/uploads/*']
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/', timeout=4).close()"]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+    cpus: 1.5
+    mem_limit: 768m
+    logging: *logs
+
+volumes:
+  local_pgdata:

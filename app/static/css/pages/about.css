@@ -1,0 +1,450 @@
+/* 关于页：紧凑画框式品牌主视觉 + 双列功能卡 + 三步出钓闭环 */
+
+.page-about .about-shell {
+    max-width: 1180px;
+    padding-top: clamp(16px, 2.2vw, 26px);
+    display: grid;
+    gap: clamp(22px, 3vw, 32px);
+}
+
+.page-about .about-hero {
+    position: relative;
+    isolation: isolate;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-hero);
+    background:
+        radial-gradient(58% 72% at 0% 0%, rgba(var(--c-accent-rgb), .095), transparent 70%),
+        radial-gradient(46% 58% at 100% 100%, rgba(var(--amber-glow-rgb), .06), transparent 72%),
+        var(--surface-card);
+    box-shadow: var(--surface-lip), var(--sh-2);
+}
+
+.page-about .about-hero__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(300px, .94fr);
+    align-items: center;
+    gap: clamp(18px, 2.5vw, 30px);
+    padding: clamp(18px, 2.4vw, 28px);
+}
+
+.page-about .about-hero__copy {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.about-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    padding: 4px 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid color-mix(in srgb, var(--action-primary) 28%, var(--border-subtle));
+    background: color-mix(in srgb, var(--action-primary) 10%, var(--surface-elevated));
+    color: var(--action-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.about-eyebrow > i {
+    color: var(--brand-gold);
+    font-size: 13px;
+}
+
+.page-about .home-hero__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 12px;
+    margin: 2px 0 0;
+    font-size: clamp(1.85rem, 3vw, 2.45rem);
+    font-weight: 760;
+    line-height: 1.18;
+    color: var(--text-heading);
+}
+
+.page-about .home-hero__title small {
+    display: inline;
+    margin: 0;
+    font-size: clamp(1.2rem, 1.8vw, 1.55rem);
+    font-weight: 600;
+    color: var(--action-primary);
+    letter-spacing: .01em;
+}
+
+.page-about .home-hero__lead {
+    margin: 0;
+    max-width: 54ch;
+    color: var(--text-body-secondary);
+    font-size: clamp(.92rem, 1.08vw, 1rem);
+    line-height: 1.68;
+}
+
+.about-highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.about-highlights li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 82%, transparent);
+    background: color-mix(in srgb, var(--surface-elevated) 62%, var(--surface-card));
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.about-highlights li > i {
+    color: var(--action-support);
+    font-size: 13px;
+}
+
+.page-about .about-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+/* 右侧立体场景展框：收紧上缘留白，在双主题下都保持精致深海微缩场景 */
+.about-hero__media {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    aspect-ratio: 16 / 9.2;
+    border-radius: 16px;
+    border: 1px solid rgb(94 224 245 / 24%);
+    background:
+        radial-gradient(72% 70% at 50% 60%, #194163 0%, #0b263d 62%, #061929 100%);
+    box-shadow:
+        inset 0 1px 0 rgb(194 247 255 / 18%),
+        0 14px 30px -10px rgb(2 10 18 / 48%);
+    overflow: hidden;
+}
+
+.about-hero__media::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto 0;
+    height: 52%;
+    pointer-events: none;
+    background: url('/static/svg/water-contours.svg') center top / 100% auto no-repeat;
+    opacity: .16;
+    -webkit-mask-image: linear-gradient(180deg, #000 18%, transparent 95%);
+    mask-image: linear-gradient(180deg, #000 18%, transparent 95%);
+}
+
+.about-hero__media::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: inset 0 0 28px rgb(3 13 22 / 42%);
+}
+
+.about-hero__badges {
+    position: absolute;
+    z-index: 2;
+    inset: 10px 12px auto 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.about-media-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: var(--r-pill);
+    border: 1px solid rgb(120 232 250 / 26%);
+    background: rgb(6 25 40 / 68%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #dff5ff;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.about-media-tag > i {
+    color: #4ce5f7;
+    font-size: 11.5px;
+}
+
+.about-illustration {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 84%;
+    border-radius: inherit;
+}
+
+/* 区块标题与双列功能卡片 */
+.page-about .about-section {
+    padding: 0;
+    background: transparent;
+}
+
+.page-about .section-bar {
+    margin-bottom: 14px;
+    align-items: center;
+}
+
+.page-about .section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 22px;
+}
+
+.about-section__note {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.about-features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.about-feature {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 15px;
+    align-items: start;
+    padding: 20px 22px;
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-panel);
+    background:
+        radial-gradient(65% 55% at 0% 0%, rgba(var(--c-accent-rgb), .065), transparent 72%),
+        var(--surface-card);
+    box-shadow: var(--surface-lip), var(--sh-1);
+    transition:
+        border-color var(--motion-state) var(--ease-out),
+        box-shadow var(--motion-state) var(--ease-out),
+        transform var(--motion-state) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .about-feature:hover {
+        border-color: color-mix(in srgb, var(--border-hover) 68%, var(--border-card));
+        box-shadow: var(--surface-lip), var(--sh-2);
+        transform: translateY(-2px);
+    }
+}
+
+.about-feature__icon {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--action-primary) 22%, var(--border-subtle));
+    background: radial-gradient(circle at 50% 30%, var(--surface-hover), var(--surface-elevated) 82%);
+    box-shadow: var(--surface-lip);
+}
+
+.about-feature__icon .brand-icon {
+    width: 38px;
+    height: 38px;
+}
+
+.about-feature__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.about-feature h3 {
+    margin: 0;
+    font-size: 17.5px;
+    font-weight: 700;
+    color: var(--text-heading);
+}
+
+.about-feature p {
+    margin: 0;
+    color: var(--text-body-secondary);
+    font-size: 13.8px;
+    line-height: 1.65;
+}
+
+.about-feature .text-link {
+    margin-top: 4px;
+    min-height: 32px;
+    width: fit-content;
+    font-size: 13.5px;
+}
+
+/* 三步出钓闭环 */
+.about-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.about-step {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 20px 20px 18px;
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-panel);
+    background: var(--surface-card) var(--surface-sheen);
+    box-shadow: var(--surface-lip), var(--sh-1);
+}
+
+.about-step::before {
+    content: attr(data-step);
+    position: absolute;
+    right: 18px;
+    top: 14px;
+    font-family: var(--ff-display);
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1;
+    color: color-mix(in srgb, var(--action-primary) 42%, var(--border-subtle));
+    font-variant-numeric: tabular-nums;
+}
+
+.about-step h3 {
+    margin: 0;
+    padding-right: 40px;
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--text-heading);
+}
+
+.about-step p {
+    margin: 0;
+    color: var(--text-body-secondary);
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+
+/* 底部合规与联系条 */
+.about-compliance {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-top: 16px;
+    padding: 15px 20px;
+    border: 1px solid var(--border-card);
+    border-left: 3px solid var(--brand-gold);
+    border-radius: var(--r-lg);
+    background:
+        radial-gradient(45% 90% at 0% 50%, rgba(var(--amber-glow-rgb), .08), transparent 72%),
+        var(--surface-card);
+    box-shadow: var(--surface-lip), var(--sh-1);
+}
+
+.about-compliance__copy {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1 1 420px;
+    min-width: 0;
+}
+
+.about-compliance__copy > i {
+    margin-top: 3px;
+    color: var(--brand-gold);
+    flex: none;
+}
+
+.about-compliance__copy p {
+    margin: 0;
+    color: var(--text-body-secondary);
+    font-size: 13px;
+    line-height: 1.62;
+}
+
+.about-compliance__copy strong {
+    color: var(--text-heading);
+}
+
+.about-compliance__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+
+.about-compliance__links .text-link {
+    min-height: 34px;
+    font-size: 13px;
+}
+
+@media (max-width: 960px) {
+    .page-about .about-hero__inner {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .about-steps {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .about-features {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    .about-feature {
+        padding: 16px;
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 12px;
+    }
+    .about-feature__icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+    }
+    .about-feature__icon .brand-icon {
+        width: 34px;
+        height: 34px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .page-about .about-hero__inner {
+        padding: 16px 15px;
+        gap: 15px;
+    }
+    .about-hero__badges {
+        inset: 8px 8px auto 8px;
+    }
+    .about-media-tag {
+        padding: 2px 7px;
+        font-size: 10.5px;
+    }
+    .about-compliance {
+        padding: 14px 15px;
+    }
+}

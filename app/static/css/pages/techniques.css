@@ -1,0 +1,127 @@
+.technique-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 32px 0 40px;
+}
+
+.technique-card {
+    --card-accent: var(--c-accent);
+    --card-icon: var(--water-glint);
+    --card-text: var(--t-1);
+    --card-muted: var(--t-2);
+    position: relative;
+    display: flex;
+    min-height: 280px;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 28px;
+    border: 1px solid var(--b-1);
+    border-radius: 8px 8px 32px 8px;
+    color: var(--card-text);
+    background: linear-gradient(145deg, #E8D2AD, #D7BD94);
+    overflow: hidden;
+    text-decoration: none;
+    transition: transform .3s var(--ease-out), box-shadow .3s, border-color .3s;
+}
+
+.technique-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--water-contours) right center / cover;
+    opacity: .3;
+    transition: transform .7s var(--ease-out);
+    pointer-events: none;
+}
+
+.technique-card:nth-child(3n + 2) { background: linear-gradient(145deg, #DFE1CC, #C8CFB0); }
+.technique-card:nth-child(3n) { background: linear-gradient(145deg, #EAC7B0, #D7AC8E); }
+
+.technique-card__number {
+    position: absolute;
+    top: 24px;
+    left: 28px;
+    color: var(--t-3);
+    font: 500 .8rem var(--ff-sans);
+    letter-spacing: .12em;
+}
+
+.technique-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(220px circle at var(--mx) var(--my), rgba(var(--water-glint-rgb), .24), transparent 70%);
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+}
+
+.technique-card__eyebrow {
+    position: relative;
+    margin-top: 50px;
+    color: var(--card-accent);
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+}
+
+.technique-card__icon {
+    position: absolute;
+    top: 26px;
+    right: 28px;
+    color: var(--card-icon);
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 14px 14px 26px 14px;
+    background: var(--water-gradient);
+    box-shadow: 0 0 0 8px rgba(var(--c-accent-rgb), .05);
+    font-size: 1.55rem;
+    transition: transform .4s var(--ease-spring), box-shadow .4s;
+}
+
+.technique-card h2 { position: relative; margin: 9px 0 8px; color: var(--card-text); font-size: 1.7rem; }
+.technique-card__icon svg { width: 34px; height: 34px; }
+.technique-card p { position: relative; margin: 0; color: var(--card-muted); font-size: .9rem; line-height: 1.8; }
+.technique-card__action { position: relative; display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; color: var(--card-accent); font-size: .85rem; font-weight: 700; }
+.technique-card:hover { color: var(--card-text); }
+.technique-card[aria-current="true"] {
+    --card-accent: var(--water-glint);
+    --card-text: var(--t-inverse);
+    --card-muted: var(--t-inverse-2);
+    background: var(--water-gradient);
+    border-color: var(--water-shallow);
+    outline: 2px solid var(--c-accent);
+    outline-offset: 3px;
+}
+.technique-card[aria-current="true"]::before { opacity: .18; }
+.technique-card[aria-current="true"] .technique-card__number { color: var(--t-inverse-2); }
+.technique-card[aria-current="true"] .technique-card__icon { color: var(--c-amber); }
+.technique-card:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 4px; }
+.guide-results-title { margin-bottom: 16px; font-size: 1.25rem; scroll-margin-top: 90px; }
+
+@media (hover: hover) {
+    .technique-card:hover { transform: translateY(-5px); border-color: var(--c-accent); box-shadow: var(--sh-3); }
+    .technique-card:hover::before { transform: translate(12px, -8px); }
+    .technique-card:hover::after { opacity: 1; }
+    .technique-card:hover .technique-card__icon { transform: rotate(-8deg); box-shadow: 0 0 0 12px rgba(var(--c-accent-rgb), .07); }
+}
+@media (max-width: 991px) {
+    .technique-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .technique-grid { grid-template-columns: 1fr; gap: 14px; margin: 24px 0 32px; }
+    .technique-card { min-height: 210px; padding: 24px; }
+    .technique-card__eyebrow { margin-top: 16px; }
+    .technique-card__icon { top: 20px; right: 24px; width: 48px; height: 48px; font-size: 1.3rem; }
+    .technique-card__number { top: 22px; left: 24px; }
+    .technique-card__eyebrow { margin-top: 52px; }
+    .technique-card__action { margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .technique-card::before { animation: none; }
+    .technique-card { transition: none; }
+    .technique-card:hover { transform: none; }
+}

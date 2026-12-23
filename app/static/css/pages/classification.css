@@ -1,0 +1,13 @@
+.taxonomy-fields { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); padding-block: .7rem; }
+.taxonomy-fields label { display: grid; gap: .25rem; color: var(--text-body-secondary); font-size: .875rem; min-width: 0; }
+.taxonomy-fields select { width: 100%; min-width: 0; }
+.taxonomy-panel { margin-block: .65rem; border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: .5rem .75rem; }
+.taxonomy-panel summary { cursor: pointer; padding-block: .35rem; color: var(--text-primary); }
+.taxonomy-topics { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0; }
+.taxonomy-topics[hidden] { display: none; }
+.taxonomy-topics .chip { min-height: 36px; display: inline-flex; align-items: center; }
+.taxonomy-meta { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .45rem; }
+.taxonomy-admin-form { display: grid; gap: .5rem; max-width: 60rem; }
+.taxonomy-admin-form label { display: grid; }
+.taxonomy-admin-list { display: grid; gap: .4rem; max-height: 32rem; overflow: auto; }
+.taxonomy-admin-list button { text-align: start; }

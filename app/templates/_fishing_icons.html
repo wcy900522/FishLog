@@ -1,0 +1,4 @@
+{% from '_brand_icons.html' import brand_icon %}
+{% macro fishing_icon(kind) -%}
+{{ brand_icon({'lure':'lure','sea':'waves','float':'float','pond':'pond'}.get(kind,'river')) }}
+{%- endmacro %}

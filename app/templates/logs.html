@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+
+{% block title %}我的记录 - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/logs.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/pages/module-workspace.css?v=20261214-modules">
+{% endblock %}
+
+{% block body_class %}page-data page-logs module-workspace module-workspace--records{% endblock %}
+
+{% block content %}
+<div class="container-app">
+    {% call page_head('出钓记录', icon='fa-clipboard-list', sub='正在加载…', sub_id="logsSummary", compact=True) %}
+        <a href="{{ create_url | default('/logs/create') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i>记一笔
+        </a>
+    {% endcall %}
+
+    <div class="stat-grid mb-4 reveal" id="logsStats" hidden>
+        <div class="stat-tile"><span class="stat-tile__label"><i class="fas fa-calendar-check" aria-hidden="true"></i>出钓次数</span><span class="stat-tile__value" id="statCount">0</span></div>
+        <div class="stat-tile"><span class="stat-tile__label"><i class="fas fa-fish" aria-hidden="true"></i>总渔获</span><span class="stat-tile__value" id="statQty">0<small>条</small></span></div>
+        <div class="stat-tile"><span class="stat-tile__label"><i class="fas fa-weight-hanging" aria-hidden="true"></i>总重量</span><span class="stat-tile__value" id="statWeight">0<small>kg</small></span></div>
+        <div class="stat-tile"><span class="stat-tile__label"><i class="fas fa-clock" aria-hidden="true"></i>累计时长</span><span class="stat-tile__value" id="statHours">0<small>小时</small></span></div>
+    </div>
+
+    <div class="toolbar reveal">
+        <div class="toolbar__search">
+            <i class="fas fa-fish"></i>
+            <input type="text" class="form-control" id="filterSpecies" placeholder="按鱼种搜索" aria-label="鱼种">
+        </div>
+        <button class="btn btn-secondary" type="button" id="applyFiltersBtn">筛选</button>
+        <button class="btn btn-ghost" type="button" id="resetFiltersBtn">重置</button>
+        <details class="filter-more">
+            <summary>钓点、饵料与日期范围</summary>
+            <div class="filter-fields">
+                <label>钓点<select class="form-select" id="filterSpot"><option value="">全部钓点</option></select></label>
+                <label>饵料<input type="text" class="form-control" id="filterBait" placeholder="按饵料筛选"></label>
+                <label>开始日期<input type="date" class="form-control" id="filterDateFrom"></label>
+                <label>结束日期<input type="date" class="form-control" id="filterDateTo"></label>
+            </div>
+        </details>
+    </div>
+
+    <p id="logsStatus" class="results-status" role="status"></p>
+    <div id="logsList" class="stack stack--tight results-region"></div>
+    <div class="catalog-actions module-pagination"><button class="btn btn-secondary" id="logPrev" onclick="logPage=Math.max(0,logPage-1);loadLogs()">上一页</button><span id="logPageLabel" role="status"></span><button class="btn btn-secondary" id="logNext" onclick="logPage++;loadLogs()">下一页</button></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const spotNames = new Map();
+    let logsRevision = 0;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            redirectToLogin('请先登录');
+            return;
+        }
+
+        loadFilterSpots().then(loadLogs);
+        document.getElementById('applyFiltersBtn').addEventListener('click', ()=>{logPage=0;loadLogs();});
+        document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
+        ['filterSpecies', 'filterBait'].forEach(id => {
+            document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') loadLogs(); });
+        });
+    });
+
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[char]));
+    }
+
+    function formatDurationHours(minutes) {
+        const hours = Number(minutes || 0) / 60;
+        if (!Number.isFinite(hours) || hours <= 0) return '未记录';
+        return `${Number.isInteger(hours) ? hours : hours.toFixed(1).replace(/\.0$/, '')} 小时`;
+    }
+
+    function formatNumber(value, digits = 1) {
+        const n = Number(value || 0);
+        return Number.isInteger(n) ? String(n) : n.toFixed(digits).replace(/\.0$/, '');
+    }
+
+    function monthKey(date) {
+        return `${AnglrWorkflow.tripParts(date).year}年${AnglrWorkflow.tripParts(date).month}月`;
+    }
+
+    function renderLog(log) {
+        const date = new Date(log.fishing_at);
+        const valid = !Number.isNaN(date.getTime());
+        const day = valid ? String(AnglrWorkflow.tripParts(date).day).padStart(2, '0') : '--';
+        const weekday = valid ? ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][AnglrWorkflow.tripParts(date).weekday] : '';
+        const time = valid ? date.toLocaleTimeString('zh-CN', { timeZone:'Asia/Shanghai', hour: '2-digit', minute: '2-digit' }) : '';
+        const spot = log.spot_name || spotNames.get(log.spot_id);
+        const photos = Array.isArray(log.photo_urls) ? log.photo_urls.slice(0, 3) : [];
+        const weatherBits = [];
+        if (log.temperature != null) weatherBits.push(`<span><i class="fas fa-temperature-half"></i>${formatNumber(log.temperature)}°C</span>`);
+        if (log.wind_speed != null) weatherBits.push(`<span><i class="fas fa-wind"></i>${formatNumber(log.wind_speed)} km/h</span>`);
+        if (log.pressure != null) weatherBits.push(`<span><i class="fas fa-gauge"></i>${formatNumber(log.pressure, 0)} hPa</span>`);
+        const gearBits = [];
+        if (log.tide) gearBits.push(`<span><i class="fas fa-water"></i>${escapeHTML(log.tide)}</span>`);
+        if (log.rod) gearBits.push(`<span><i class="fas fa-grip-lines"></i>${escapeHTML(log.rod)}</span>`);
+        if (log.line_group) gearBits.push(`<span><i class="fas fa-link"></i>${escapeHTML(log.line_group)}</span>`);
+        if (log.equipment) gearBits.push(`<span><i class="fas fa-toolbox"></i>${escapeHTML(log.equipment)}</span>`);
+
+        return `
+            <article class="row-item log-row">
+                <div class="row-item__lead">
+                    <strong>${day}</strong>
+                    <span>${weekday}</span>
+                </div>
+                <div class="row-item__main">
+                    <h3 class="row-item__title">
+                        ${escapeHTML(log.species || '未记录鱼种')}
+                        <span class="badge badge-info ms-1">${log.quantity == null ? '数量未记录' : log.quantity+' 条'}</span>
+                        ${log.weight != null ? `<span class="badge badge-muted">${formatNumber(log.weight, 2)} kg</span>` : ''}
+                    </h3>
+                    <div class="row-item__stats">
+                        ${spot ? `<span><i class="fas fa-location-dot"></i><a href="/spots/${log.spot_id}${log.spot_status!=='published'?'?mine=1':''}">${escapeHTML(spot)}</a></span>` : ''}
+                        <span><i class="fas fa-clock"></i>${time} · ${formatDurationHours(log.duration)}</span>
+                        ${log.bait ? `<span><i class="fas fa-worm"></i>${escapeHTML(log.bait)}</span>` : ''}
+                        ${log.user_nickname ? `<span><i class="fas fa-user"></i>${escapeHTML(log.user_nickname)}</span>` : ''}
+                    </div>
+                    ${log.note ? `<p class="log-row__note">${escapeHTML(String(log.note).slice(0,120))}${String(log.note).length > 120 ? '…' : ''}</p>` : ''}
+                    ${photos.length ? `<div class="log-row__photos">${photos.map(url => `<a href="${escapeHTML(url)}" target="_blank" rel="noopener"><img src="${escapeHTML(url)}" alt="渔获照片，打开查看原图" loading="lazy"></a>`).join('')}</div>` : ''}
+                    ${gearBits.length || String(log.note || '').length > 120 ? `<details class="log-details">
+                        <summary>查看出钓笔记</summary>
+                        ${gearBits.length ? `<div class="row-item__stats log-row__gear">${gearBits.join('')}</div>` : ''}
+                        ${String(log.note || '').length > 120 ? `<p class="log-row__note">${escapeHTML(log.note)}</p>` : ''}
+                    </details>` : ''}
+                </div>
+                <div class="row-item__side">
+                    ${weatherBits.length ? `<div class="log-row__weather">${weatherBits.join('')}</div>` : '<span></span>'}
+                    <div class="row-item__actions">
+                        <button class="btn btn-sm btn-secondary" onclick="editLog(${log.id})"><i class="fas fa-pen"></i>编辑</button>
+                        <button class="btn btn-sm btn-ghost text-danger" onclick="deleteLog(${log.id})" aria-label="删除记录"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </article>
+        `;
+    }
+
+    function renderStats(logs) {
+        const stats = document.getElementById('logsStats');
+        if (!logs.length) { stats.hidden = true; return; }
+        const qty = logs.reduce((s, l) => s + Number(l.quantity || 0), 0);
+        const weight = logs.reduce((s, l) => s + Number(l.weight || 0), 0);
+        const hours = logs.reduce((s, l) => s + Number(l.duration || 0), 0) / 60;
+        // 趋势：最近 7 次渔获（logs 为时间倒序，反转为正序）
+        const trend = window.AnglrSparkline(
+            logs.filter(l => l.quantity != null).slice(0, 7).map(l => Number(l.quantity)).reverse(),
+            { title: '最近渔获趋势' }
+        );
+        document.getElementById('statCount').innerHTML = `<span data-count="${logs.length}">0</span>`;
+        document.getElementById('statQty').innerHTML = `<span data-count="${qty}">0</span><small>条</small>${trend}`;
+        document.getElementById('statWeight').innerHTML = `<span data-count="${weight}" data-count-decimals="1">0</span><small>kg</small>`;
+        document.getElementById('statHours').innerHTML = `<span data-count="${hours}" data-count-decimals="1">0</span><small>小时</small>`;
+        if (logs.every(log => log.quantity == null)) document.getElementById('statQty').textContent = '未记录';
+        if (logs.every(log => log.weight == null)) document.getElementById('statWeight').textContent = '未记录';
+        if (logs.every(log => log.duration == null)) document.getElementById('statHours').textContent = '未记录';
+        stats.hidden = false;
+        window.AnglrReveal(stats.parentElement);
+        AnglrCountScan(stats);
+    }
+
+    let logPage=0;
+    async function loadLogs() {
+        const revision = ++logsRevision;
+        const logsList = document.getElementById('logsList');
+        const status = document.getElementById('logsStatus');
+        const dateFrom = document.getElementById('filterDateFrom');
+        const dateTo = document.getElementById('filterDateTo');
+        const invalidRange = dateFrom.value && dateTo.value && dateFrom.value > dateTo.value;
+        dateTo.setAttribute('aria-invalid', String(Boolean(invalidRange)));
+        if (invalidRange) {
+            status.textContent = '结束日期不能早于开始日期。';
+            if (logsList.getAttribute('aria-busy') === 'true') {
+                logsList.innerHTML = AnglrState({title:'请调整日期范围',text:'结束日期不能早于开始日期，修改后可重新筛选。',icon:'fa-calendar-days'});
+            }
+            logsList.setAttribute('aria-busy', 'false');
+            document.querySelector('.filter-more').open = true;
+            dateTo.focus();
+            return;
+        }
+        const queryUrl=buildLogsUrl();
+        const url=queryUrl+(queryUrl.includes('?')?'&':'?')+'limit=50&offset='+(logPage*50);
+        const filtered = queryUrl.includes('?');
+        logsList.setAttribute('aria-busy', 'true');
+        document.getElementById('logsStats').hidden = true;
+        status.textContent = '正在读取出钓记录…';
+        logsList.innerHTML = AnglrSkeleton('row', 4);
+        try {
+            const logs = await apiFetch(url);
+            if (revision !== logsRevision) return;
+            status.textContent = `${filtered ? '当前筛选' : '已加载记录'}：${logs.length} 条 · 上方统计仅汇总本页记录`;
+            const latest = logs[0] ? new Date(logs[0].fishing_at) : null;
+            document.getElementById('logsSummary').textContent = logs.length
+                ? `共 ${logs.length} 条记录${latest && !Number.isNaN(latest.getTime()) ? ` · 最近一次 ${latest.toLocaleDateString('zh-CN', { timeZone:'Asia/Shanghai', month: 'long', day: 'numeric' })}` : ''}`
+                : filtered ? '当前筛选没有匹配记录。' : '暂无记录。';
+            renderStats(logs);
+            document.getElementById('logPageLabel').textContent='第 '+(logPage+1)+' 页 · 本页 '+logs.length+' 条';
+            document.getElementById('logPrev').disabled=logPage===0;
+            document.getElementById('logNext').disabled=logs.length<50;
+
+            if (logs.length === 0) {
+                logsList.innerHTML = AnglrState({
+                    title: filtered ? '没有符合条件的记录' : '还没记过出钓',
+                    text: filtered ? '试试其他鱼种、日期或钓点，也可以重置全部条件。' : '点击“记一笔”新增记录。',
+                    icon: 'fa-clipboard-list',
+                    actionHref: filtered ? undefined : "{{ create_url | default('/logs/create') }}",
+                    actionText: filtered ? undefined : '记第一笔'
+                });
+                if (filtered) logsList.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-secondary" onclick="resetFilters()">清除筛选</button>');
+                return;
+            }
+
+            const groups = new Map();
+            logs.forEach(log => {
+                const d = new Date(log.fishing_at);
+                const key = Number.isNaN(d.getTime()) ? '未知时间' : monthKey(d);
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(log);
+            });
+
+            logsList.innerHTML = Array.from(groups.entries()).map(([key, items]) => `
+                <div class="reveal">
+                    <div class="group-label">${escapeHTML(key)} · ${items.length} 次</div>
+                    <div class="row-list">${items.map(renderLog).join('')}</div>
+                </div>
+            `).join('');
+            window.AnglrReveal(logsList);
+        } catch (error) {
+            if (revision !== logsRevision) return;
+            console.error('Error:', error);
+            if (error.message.includes('登录状态已失效')) {
+                redirectToLogin(error.message);
+                return;
+            }
+            status.textContent = '加载失败，请重试';
+            logsList.innerHTML = AnglrState({ type: 'error', title: '记录没加载出来', text: error.message }) + '<button type="button" class="btn btn-secondary" onclick="logPage=0;loadLogs()">重新加载记录</button>';
+        } finally {
+            if (revision === logsRevision) logsList.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    function buildLogsUrl() {
+        const params = new URLSearchParams();
+        const dateFrom = document.getElementById('filterDateFrom').value;
+        const dateTo = document.getElementById('filterDateTo').value;
+        const spotId = document.getElementById('filterSpot').value;
+        const species = document.getElementById('filterSpecies').value.trim();
+        const bait = document.getElementById('filterBait').value.trim();
+
+        if (dateFrom) params.set('date_from', `${dateFrom}T00:00:00+08:00`);
+        if (dateTo) params.set('date_to', `${dateTo}T23:59:59.999999+08:00`);
+        if (spotId) params.set('spot_id', spotId);
+        if (species) params.set('species', species);
+        if (bait) params.set('bait', bait);
+
+        const query = params.toString();
+        return `{{ api_url | default('/api/logs') }}${query ? `?${query}` : ''}`;
+    }
+
+    async function loadFilterSpots() {
+        try {
+            const spots = await apiFetch('/api/spots/record-options?history=true&limit=100');
+            const select = document.getElementById('filterSpot');
+            spots.forEach(spot => {
+                spotNames.set(spot.id, spot.name);
+                const option = document.createElement('option');
+                option.value = spot.id;
+                option.textContent = `${spot.name} (${spot.city || '未知'})`;
+                select.appendChild(option);
+                if(String(spot.id)===new URLSearchParams(location.search).get('spot_id'))select.value=spot.id;
+            });
+        } catch (error) {
+            console.error('Error loading filter spots:', error);
+        }
+    }
+
+    function resetFilters() {
+        logPage=0;
+        document.getElementById('filterDateFrom').value = '';
+        document.getElementById('filterDateTo').value = '';
+        document.getElementById('filterSpot').value = '';
+        document.getElementById('filterSpecies').value = '';
+        document.getElementById('filterBait').value = '';
+        loadLogs();
+    }
+
+    async function deleteLog(logId) {
+        const ok = await AnglrConfirm({ title: '删除记录', body: '删除后不可恢复，确认删除这条出钓记录？', okText: '删除', danger: true });
+        if (!ok) return;
+
+        try {
+            await apiFetch(`{{ api_url | default('/api/logs') }}/${logId}`, {
+                method: 'DELETE'
+            });
+            AnglrToast.success('记录已删除');
+            loadLogs();
+        } catch (error) {
+            console.error('Error:', error);
+            if (error.message.includes('登录状态已失效')) {
+                redirectToLogin(error.message);
+                return;
+            }
+            AnglrToast.error('没删掉：' + error.message);
+        }
+    }
+
+    function editLog(logId) {
+        window.location.href = `{{ edit_base_url | default('/logs') }}/${logId}/edit`;
+    }
+</script>
+{% endblock %}

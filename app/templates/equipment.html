@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block body_class %}page-data page-catalog module-workspace module-workspace--equipment{% endblock %}
+{% from "_macros.html" import page_head %}
+
+{% block title %}我的装备 - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/catalog.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/pages/module-workspace.css?v=20261214-modules">
+{% endblock %}
+
+{% block content %}
+<div class="container-app">
+    {% call page_head('我的装备', icon='fa-toolbox', sub='管理出钓记录中使用的装备。', sub_id='pageSub', compact=True) %}
+        <button class="btn btn-primary" type="button" id="toggleFormBtn" onclick="openForm()"><i class="fas fa-plus"></i>新增装备</button>
+    {% endcall %}
+
+    <div class="toolbar reveal">
+        <div class="toolbar__search">
+            <i class="fas fa-magnifying-glass"></i>
+            <input class="form-control" id="keywordFilter" placeholder="搜索名称、品牌、型号" aria-label="搜索装备">
+        </div>
+        <div class="toolbar__side">
+            <select class="form-select" id="typeFilter" aria-label="类型筛选">
+                <option value="">全部类型</option>
+                <option>鱼竿</option><option>鱼轮</option><option>鱼线</option><option>鱼钩</option><option>路亚饵</option><option>其他</option>
+            </select>
+            <button class="btn btn-secondary" onclick="loadEquipment()">筛选</button>
+            <button class="btn btn-ghost" onclick="resetFilters()">重置</button>
+        </div>
+    </div>
+
+    <div class="card mb-4" id="formCard" hidden>
+        <div class="card-header">
+            <h2 id="formTitle"><i class="fas fa-plus"></i>新增装备</h2>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="resetForm(true)"><i class="fas fa-xmark"></i>收起</button>
+        </div>
+        <div class="card-body">
+            <div class="form-grid form-grid--3">
+                <div>
+                    <label class="form-label req" for="name">名称</label>
+                    <input class="form-control" id="name" placeholder="如：禧玛诺 Stradic">
+                </div>
+                <div>
+                    <label class="form-label" for="equipmentType">类型</label>
+                    <select class="form-select" id="equipmentType">
+                        <option>鱼竿</option><option>鱼轮</option><option>鱼线</option><option>鱼钩</option><option>路亚饵</option><option>其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="brand">品牌</label>
+                    <input class="form-control" id="brand" placeholder="品牌">
+                </div>
+                <div>
+                    <label class="form-label" for="model">型号</label>
+                    <input class="form-control" id="model" placeholder="型号">
+                </div>
+                <div>
+                    <label class="form-label" for="purchasedAt">购买时间</label>
+                    <input class="form-control" id="purchasedAt" type="date">
+                </div>
+                <div>
+                    <label class="form-label" for="parameters">参数</label>
+                    <input class="form-control" id="parameters" placeholder="如：2.1m / ML / 3000">
+                </div>
+                <div class="span-all">
+                    <label class="form-label" for="note">备注</label>
+                    <input class="form-control" id="note" placeholder="使用感受、搭配建议">
+                </div>
+            </div>
+            <div class="form-actions">
+                <details class="taxonomy-panel">
+                    <summary>关联分类</summary>
+                    <div id="catalogTaxonomyEdit"></div>
+                </details>
+                <button class="btn btn-secondary" onclick="resetForm(true)" type="button">取消</button>
+                <button class="btn btn-primary" onclick="saveEquipment()" id="saveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <details class="taxonomy-panel">
+    <summary>按关联分类筛选</summary>
+    <div id="catalogTaxonomyFilter"></div>
+</details>
+    <p class="catalog-status" id="catalogStatus" role="status"></p>
+    <div class="row g-3 results-region" id="equipmentList" aria-busy="false"></div>
+</div>
+
+
+{% include '_taxonomy_assets.html' %}
+<script>
+let catalogRevision = 0;
+let editingEquipmentId = null;
+let catalogTaxonomyEdit, catalogTaxonomyFilter;
+let taxonomyRevision = 0;
+const catalogDimensions = ["equipment_type", "equipment_feature", "channel", "method", "topic"];
+function editCatalogTaxonomy(initial = []) {
+    const revision = ++taxonomyRevision;
+    catalogTaxonomyEdit = null;
+    const root = document.getElementById('catalogTaxonomyEdit');
+    AnglrTaxonomy.mount(root, catalogDimensions, {multiple:true, initial}).then(value => {
+        if (revision === taxonomyRevision) catalogTaxonomyEdit = value;
+    }).catch(() => { root.textContent = '暂时无法加载分类'; });
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const root = document.getElementById('catalogTaxonomyFilter');
+    AnglrTaxonomy.mount(root, catalogDimensions, {changed:loadEquipment}).then(value => {
+        catalogTaxonomyFilter = value;
+    }).catch(() => { root.textContent = '暂时无法加载分类'; });
+    editCatalogTaxonomy();
+});
+
+
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
+function openForm() {
+    const card = document.getElementById('formCard');
+    card.hidden = false;
+    card.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start'});
+    document.getElementById('name').focus();
+}
+
+async function loadEquipment() {
+    const revision = ++catalogRevision;
+    const status = document.getElementById("catalogStatus");
+    status.textContent = "正在加载…";
+    const list = document.getElementById('equipmentList');
+    const params = new URLSearchParams();
+    const keyword = document.getElementById('keywordFilter').value.trim();
+    const equipmentType = document.getElementById('typeFilter').value;
+    if (keyword) params.set('keyword', keyword);
+    if (equipmentType) params.set('equipment_type', equipmentType);
+    list.setAttribute('aria-busy', 'true');
+    list.innerHTML = AnglrSkeleton('card', 3);
+    let rows;
+    try {
+        for (const term of catalogTaxonomyFilter?.read().terms || []) params.append('term', term);
+        rows = await apiFetch(`/api/equipment${params.toString() ? `?${params}` : ''}`);
+    } catch (error) {
+        if (revision !== catalogRevision) return;
+        status.textContent = "加载失败，可以重试。";
+        list.setAttribute("aria-busy", "false");
+        list.innerHTML = `<div class="col-12">${AnglrState({type: 'error', title: '装备没加载出来', text: error.message})}</div>`;
+        list.insertAdjacentHTML('beforeend', '<div class="col-12"><button type="button" class="btn btn-secondary" onclick="loadEquipment()">重新加载</button></div>');
+        return;
+    }
+    if (revision !== catalogRevision) return;
+    list.setAttribute("aria-busy", "false");
+    status.textContent = rows.length ? `已显示 ${rows.length} 项` : "暂无符合条件的内容";
+    document.getElementById('pageSub').textContent = `共 ${rows.length} 件装备 · 竿、轮、线、饵都在这。`;
+    list.innerHTML = rows.length ? rows.map(item => `
+        <div class="col-md-6 col-xl-4">
+            <article class="card h-100">
+                <div class="card__body">
+                    <div class="card__eyebrow">
+                        <span class="badge badge-info">${escapeHTML(item.equipment_type)}</span>
+                        ${item.purchased_at ? `<span class="fs-xs text-3"><i class="fas fa-calendar"></i> ${new Date(item.purchased_at).toLocaleDateString('zh-CN')}</span>` : ''}
+                    </div>
+                    <h3 class="card__title">${escapeHTML(item.name)}</h3>
+                    <div class="taxonomy-meta">${AnglrTaxonomy.badges(item.classification, "/guides", 6)}</div>
+                    <div class="card__meta">
+                        ${item.brand ? `<span><i class="fas fa-tag"></i>${escapeHTML(item.brand)}</span>` : ''}
+                        ${item.model ? `<span><i class="fas fa-barcode"></i>${escapeHTML(item.model)}</span>` : ''}
+                        ${item.parameters ? `<span><i class="fas fa-sliders"></i>${escapeHTML(item.parameters)}</span>` : ''}
+                    </div>
+                    ${item.note ? `<p class="card__desc clamp-2">${escapeHTML(item.note)}</p>` : ''}
+                    <div class="card__foot">
+                        <button class="btn btn-sm btn-secondary" onclick="editEquipment(${item.id})"><i class="fas fa-pen"></i>编辑</button>
+                        <button class="btn btn-sm btn-ghost text-danger" onclick="deleteEquipment(${item.id})"><i class="fas fa-trash"></i>删除</button>
+                    </div>
+                </div>
+            </article>
+        </div>
+    `).join('') : `<div class="col-12">${AnglrState({title: '还没记装备', text: '把常用的竿、轮、线记下来，记一笔时就能直接挑。', icon: 'fa-toolbox'})}</div>`;
+}
+
+async function saveEquipment() {
+    const name = document.getElementById('name').value.trim();
+    if (!name) {
+        AnglrToast.warning('请填写装备名称');
+        document.getElementById('name').focus();
+        return;
+    }
+    const payload = {
+        taxonomy:catalogTaxonomyEdit?.read(),
+        name,
+        equipment_type: document.getElementById('equipmentType').value,
+        brand: document.getElementById('brand').value.trim() || null,
+        model: document.getElementById('model').value.trim() || null,
+        purchased_at: document.getElementById('purchasedAt').value ? `${document.getElementById('purchasedAt').value}T00:00:00` : null,
+        parameters: document.getElementById('parameters').value.trim() || null,
+        note: document.getElementById('note').value.trim() || null
+    };
+    const url = editingEquipmentId ? `/api/equipment/${editingEquipmentId}` : '/api/equipment';
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true;
+    try {
+        await apiFetch(url, {
+            method: editingEquipmentId ? 'PUT' : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        AnglrToast.success(editingEquipmentId ? '装备已更新' : '装备已添加');
+        resetForm(true);
+        await loadEquipment();
+    } catch (error) {
+        AnglrToast.error(error.message);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function editEquipment(id) {
+    let item;
+    try {
+        item = await apiFetch(`/api/equipment/${id}`);
+    } catch (error) {
+        AnglrToast.error(error.message);
+        return;
+    }
+    if (!item) {
+        AnglrToast.warning('这件装备没了，可能已经删了');
+        await loadEquipment();
+        return;
+    }
+    editingEquipmentId = item.id;
+    editCatalogTaxonomy(item.classification || []);
+    document.getElementById('formTitle').innerHTML = '<i class="fas fa-pen"></i>编辑装备';
+    document.getElementById('saveBtn').textContent = '保存修改';
+    document.getElementById('name').value = item.name || '';
+    document.getElementById('equipmentType').value = item.equipment_type || '鱼竿';
+    document.getElementById('brand').value = item.brand || '';
+    document.getElementById('model').value = item.model || '';
+    document.getElementById('purchasedAt').value = item.purchased_at ? item.purchased_at.slice(0, 10) : '';
+    document.getElementById('parameters').value = item.parameters || '';
+    document.getElementById('note').value = item.note || '';
+    openForm();
+}
+
+async function deleteEquipment(id) {
+    const ok = await AnglrConfirm({title: '删除装备', body: '删除后不可恢复，确定要删除这件装备吗？', okText: '删除', danger: true});
+    if (!ok) return;
+    try {
+        await apiFetch(`/api/equipment/${id}`, {method: 'DELETE'});
+        AnglrToast.success('已删除');
+        await loadEquipment();
+    } catch (error) {
+        AnglrToast.error(error.message);
+    }
+}
+
+function resetForm(collapse) {
+    editingEquipmentId = null;
+    editCatalogTaxonomy();
+    document.getElementById('formTitle').innerHTML = '<i class="fas fa-plus"></i>新增装备';
+    document.getElementById('saveBtn').textContent = '保存';
+    document.querySelectorAll('#name, #brand, #model, #purchasedAt, #parameters, #note').forEach(el => el.value = '');
+    document.getElementById('equipmentType').value = '鱼竿';
+    if (collapse) { document.getElementById('formCard').hidden = true; document.getElementById('toggleFormBtn').focus(); }
+}
+
+function resetFilters() {
+    document.getElementById('keywordFilter').value = '';
+    document.getElementById('typeFilter').value = '';
+    loadEquipment();
+}
+
+document.getElementById('keywordFilter').addEventListener('keydown', e => { if (e.key === 'Enter') loadEquipment(); });
+
+document.addEventListener('DOMContentLoaded', async function() {
+    if (!localStorage.getItem('token')) {
+        redirectToLogin('请先登录');
+        return;
+    }
+    await loadEquipment();
+});
+</script>
+{% endblock %}

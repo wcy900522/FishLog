@@ -1,0 +1,279 @@
+/* 个人中心 + 等级页共用 */
+.page-profile .identity-card { background: var(--s-muted); border: 1px solid var(--b-1); box-shadow: none; }
+.page-profile .identity-card__name { font-size: 24px; line-height: 1.5; }
+.page-profile .identity-card__stats { gap: 0; border-top: 1px solid var(--b-1); padding-top: 20px; }
+.page-profile .identity-card .stat-tile { background: transparent; border: 0; border-radius: 0; }
+.page-profile .identity-card__progress { max-width: 480px; }
+.page-profile .profile-grid { gap: 0; border-block: 1px solid var(--b-1); }
+.page-profile .profile-grid .card { background: transparent; border: 0; border-right: 1px solid var(--b-1); border-radius: 0; box-shadow: none; }
+.page-profile .profile-grid .card:last-child { border: 0; }
+.page-profile .mini-list__row { font-size: 16px; }
+.page-profile .nickname-edit { flex-wrap: wrap; }
+.page-profile .nickname-edit .form-control { height: 44px; }
+.page-profile .identity-card__avatar-wrap .btn { white-space:nowrap; padding-inline:8px; }
+@media (max-width:991.98px) {
+    .page-profile .profile-grid .card { border-right: 0; border-bottom: 1px solid var(--b-1); }
+}
+@media (max-width:575.98px) {
+    .page-profile .identity-card { grid-template-columns:96px minmax(0,1fr); gap:16px; padding:20px 16px; text-align:left; justify-items:stretch; }
+    .page-profile .identity-card__avatar { width:64px; height:64px; }
+    .page-profile .identity-card__name, .page-profile .identity-card__meta { justify-content:flex-start; }
+    .page-profile .identity-card__name { font-size:20px; }
+    .page-profile .identity-card__stats { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .page-profile .identity-card__stats .stat-tile { padding:12px 8px; }
+    .page-profile .identity-card__progress { width:100%; }
+}
+
+/* identity-card 内的 stat-tile 走深色变体 */
+.identity-card .stat-tile {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    border-color: var(--b-inverse);
+}
+
+.identity-card .stat-tile__label { color: var(--t-inverse-2); }
+.identity-card .stat-tile__value { color: var(--text-primary); }
+.identity-card .stat-tile__value small { color: var(--t-inverse-2); }
+
+.identity-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+}
+
+.identity-card__avatar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+}
+
+.identity-card__avatar-wrap .btn { font-size: var(--fs-xs); }
+
+.identity-card__status {
+    min-height: 1.2em;
+    font-size: var(--fs-xs);
+    color: var(--t-inverse-2);
+}
+
+.identity-card__status.is-error { color: var(--status-danger); }
+
+.identity-card__error {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--status-danger);
+}
+
+.identity-card .progress-bar { width: 0; }
+
+.identity-card .skeleton { background: color-mix(in srgb, var(--text-primary) 12%, transparent); }
+.identity-card .identity-card__avatar.skeleton { border: 0; }
+.identity-card .skeleton--text { width: 50%; }
+
+/* 昵称行内编辑 */
+.nickname-edit {
+    display: none;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-2);
+}
+
+.nickname-edit.is-open { display: flex; }
+
+.nickname-edit .form-control {
+    height: 36px;
+    max-width: 240px;
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    border-color: var(--b-inverse);
+    color: var(--text-primary);
+}
+
+.nickname-edit .form-control::placeholder { color: var(--t-inverse-2); }
+
+.nickname-edit .form-control:focus {
+    background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    border-color: color-mix(in srgb, var(--text-primary) 50%, transparent);
+}
+
+/* 等级页大数字 */
+.identity-card__rank {
+    font-family: var(--ff-display);
+    font-size: clamp(2.5rem, 6vw, 3.75rem);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+}
+
+.identity-card__rank small {
+    font-family: var(--ff-sans);
+    font-size: var(--fs-md);
+    font-weight: 500;
+    color: var(--t-inverse-2);
+    margin-left: var(--sp-1);
+}
+
+/* 常用项 mini 列表 */
+.mini-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+}
+
+.mini-list__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--b-1);
+    font-size: var(--fs-sm);
+    color: var(--t-1);
+}
+
+.mini-list__row:last-child { border-bottom: 0; }
+
+.mini-list__row span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mini-list__row strong {
+    flex: none;
+    padding: 1px 8px;
+    border-radius: var(--r-pill);
+    background: var(--c-primary-soft);
+    color: var(--c-primary);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.mini-list__empty {
+    color: var(--t-3);
+    font-size: var(--fs-sm);
+}
+
+/* 三栏面板 */
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4);
+}
+
+@media (max-width: 991.98px) {
+    .profile-grid { grid-template-columns: 1fr; }
+}
+
+/* 等级页布局 */
+.level-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--sp-4);
+    align-items: start;
+}
+
+.level-grid > .span-all { grid-column: 1 / -1; }
+
+@media (max-width: 991.98px) {
+    .level-grid { grid-template-columns: 1fr; }
+}
+
+/* 权益列表 */
+.benefit-list {
+    display: grid;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.benefit-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-2);
+    color: var(--t-1);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+
+.benefit-list li i {
+    margin-top: 3px;
+    color: var(--c-success);
+}
+
+/* 经验记录 */
+.xp-log-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.xp-log-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-3) 0;
+    border-bottom: 1px solid var(--b-1);
+}
+
+.xp-log-item:last-child { border-bottom: 0; }
+
+.xp-log-item__main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.xp-log-item__main strong {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--t-1);
+}
+
+.xp-log-item__main span {
+    font-size: var(--fs-xs);
+    color: var(--t-3);
+}
+
+.xp-log-item__score {
+    flex: none;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--c-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.xp-log-actions {
+    display: flex;
+    justify-content: center;
+    padding-top: var(--sp-3);
+}
+
+@media (min-width: 1024px) {
+ .page-profile .identity-card { grid-template-columns:100px minmax(0,1fr) minmax(240px,360px); gap:24px; }
+ .page-profile .identity-card__progress { grid-column:3; grid-row:1; width:100%; }
+ .page-profile .identity-card__stats { grid-column:1/-1; }
+ .page-profile .profile-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .page-profile .profile-grid .card { padding:8px; }
+}
+.account-security {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 16px; align-items:center;
+    margin-top:24px; padding:16px 0; border-top:1px solid var(--border-subtle);
+}
+.account-security h2 { grid-column:1/-1; font-size:18px; margin:0; }
+.account-security i { color:var(--action-primary); margin-right:4px; }
+.account-security p { margin:2px 0 0; font-size:13px; color:var(--text-secondary); }
+@media (max-width: 375px) {
+    .account-security { padding-block:11px; column-gap:10px; }
+}
+#passwordModal .modal-dialog { max-width:460px; margin-inline:auto; width:calc(100% - 24px); }
+.password-entry { position:relative; }
+.password-entry input.form-control { height:46px; padding-right:48px; }
+.password-entry button { position:absolute; inset:1px 1px 1px auto; width:44px; color:var(--text-secondary); background:none; border:0; }
+.password-entry button:hover { color:var(--action-primary); }
+#passwordForm .password-error { margin:4px 0 12px; color:var(--c-danger); font-size:13px; }
+#passwordForm .form-hint { margin:0; }

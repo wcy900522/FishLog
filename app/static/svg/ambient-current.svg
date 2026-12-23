@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 740" fill="none">
+  <g stroke="#137366" stroke-opacity=".25" stroke-width="1">
+    <path d="M-90-30C280 60-80 210 130 350S400 540 50 770"/>
+    <path d="M-60-30C310 60-50 210 160 350S430 540 80 770"/>
+    <path d="M-30-30C340 60-20 210 190 350S460 540 110 770"/>
+    <path d="M0-30C370 60 10 210 220 350S490 540 140 770"/>
+    <path d="M30-30C400 60 40 210 250 350S520 540 170 770"/>
+    <path d="M60-30C430 60 70 210 280 350S550 540 200 770"/>
+    <path d="M90-30C460 60 100 210 310 350S580 540 230 770"/>
+  </g>
+  <g stroke="#1F9E8D" stroke-opacity=".28">
+    <ellipse cx="50" cy="150" rx="85" ry="36"/>
+    <ellipse cx="50" cy="150" rx="112" ry="48"/>
+    <ellipse cx="110" cy="580" rx="68" ry="29"/>
+    <ellipse cx="110" cy="580" rx="92" ry="40"/>
+  </g>
+  <g fill="#1F9E8D" fill-opacity=".35">
+    <circle cx="60" cy="285" r="3"/><circle cx="140" cy="430" r="2"/>
+    <circle cx="38" cy="650" r="2"/><circle cx="210" cy="90" r="2"/>
+  </g>
+</svg>

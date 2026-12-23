@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <!-- A quiet session at the bank. Decorative illustration, never a location photo. -->
+  <path fill="#0D2030" d="M0 0h640v360H0z"/>
+  <path fill="#173443" d="M0 141c119-17 170 24 275 5s243-32 365-3v217H0z"/>
+  <path fill="#203F49" d="M410 127c75-9 129-45 230-38v67c-84-19-136 4-230-29Z"/>
+  <path stroke="#7FA79F" stroke-opacity=".4" d="M421 129c96 8 150-29 219-20M5 174c119-15 181 10 268 0m145 2h154M80 216h181m239-12h97M347 256h160m-227 46h160M508 325h90"/>
+  <path fill="#0A1D2B" d="M0 234c47-1 57-19 89-12 29 6 37 23 69 16 47-11 91 23 121 47l99 75H0z"/>
+  <path stroke="#7FA79F" stroke-opacity=".7" stroke-linecap="round" d="m18 256 4-91m2 52 20-33m-23 55-13-38m44 60 4-88m-1 34 19-31m-18 52-16-30M9 186l13 22m35-22 9-20M97 252l-9-50m8 30 12-24"/>
+  <g stroke="#D6B78B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M169 210c47-52 121-99 232-124"/>
+    <path d="M401 86c-17 49 7 78 14 114" stroke-width="1" opacity=".8"/>
+    <circle cx="196" cy="184" r="7"/><path d="m195 188-9 8-6-3"/>
+  </g>
+  <g fill="#7FA79F">
+    <circle cx="143" cy="159" r="13"/>
+    <path d="m127 154 33-1 8 5-45 4zM132 176c-5 5-15 31-9 41l36 13 18 38 13-5-16-45-25-16 4-19 21 18 18-10-4-7-15 5-16-18z"/>
+    <path d="m127 217-13 21-5 32 11 2 10-28 25-11z"/>
+  </g>
+  <path stroke="#66869B" stroke-width="3" d="m121 220-12 49m44-45 6 47m-45-40h44"/>
+  <rect x="79" y="258" width="27" height="20" rx="4" fill="#284657"/><path d="M84 259v-6h17v6" stroke="#66869B"/>
+  <g stroke="#7FA79F" stroke-opacity=".55">
+    <ellipse cx="416" cy="211" rx="18" ry="4"/><ellipse cx="416" cy="211" rx="34" ry="8"/>
+    <path d="M361 226c28 4 73 4 105-1"/>
+  </g>
+  <path stroke="#D6B78B" stroke-width="3" stroke-linecap="round" d="m415 191 1 10"/>
+  <path stroke="#E8F1F8" stroke-width="3" d="m416 201 1 8"/>
+  <path stroke="#38BDF8" stroke-width="2" d="m417 209 1 8"/>
+</svg>

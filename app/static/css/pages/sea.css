@@ -1,0 +1,80 @@
+.sea-shell { --sea-line:var(--border-subtle); --sea-aqua:var(--action-primary); padding-block:1rem 3.5rem; display:grid; gap:clamp(1rem,2.5vw,2rem); }
+.sea-shell :is(section,aside,div,form) { min-width:0; }
+.sea-shell :is(h1,h2,p,ul,dl) { margin:0; }
+.sea-shell h1 { font-size:clamp(1.8rem,4vw,3.3rem); letter-spacing:-.045em; line-height:1.2; }
+.sea-shell h2 { font-size:clamp(1.12rem,2vw,1.45rem); }
+.sea-shell :is(a,summary,button,input,select):focus-visible { outline:2px solid var(--action-primary); outline-offset:3px; }
+.sea-nav,.sea-tags,.sea-actions,.sea-pagination { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem 1rem; }
+.sea-nav { border-bottom:1px solid var(--sea-line); }
+.sea-nav-wrap { --sea-line:var(--border-subtle); --sea-aqua:var(--action-primary); padding-top:1rem; }
+.sea-nav a,.sea-tags a,.sea-actions a,.sea-map-link,.sea-pagination a { display:inline-flex; align-items:center; min-height:44px; }
+.sea-nav a { color:inherit; padding:0 .1rem; border-bottom:2px solid transparent; text-decoration:none; }
+.sea-nav a[aria-current] { background:var(--surface-selected); color:var(--action-primary); border-color:currentColor; }
+.sea-nav a:last-child { margin-inline-start:auto; }
+.sea-hero,.sea-detail-head { position:relative; overflow:hidden; border-radius:var(--radius-panel); background:var(--coast-scene); color:var(--text-primary); }
+.sea-hero { isolation:isolate; padding:clamp(1.4rem,5vw,4.5rem); min-height:clamp(17rem,30vw,24rem); display:grid; align-items:center; }
+.sea-hero img,.sea-hero::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 52%; z-index:-2; }
+.sea-hero::before { content:""; z-index:-1; background:linear-gradient(95deg,var(--photo-ink) 1%,var(--photo-scrim) 38%,transparent 83%); }
+.sea-hero, .sea-hero h1 { color:var(--on-photo); }
+.sea-hero > div { max-width:32rem; }
+.sea-hero p { margin:.65rem 0 1.2rem; }
+.sea-hero-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:stretch; gap:.6rem; }
+.sea-hero-actions > a { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; white-space:nowrap; }
+.sea-search { display:flex; overflow:hidden; border-radius:.6rem; border:1px solid var(--border-control); background:var(--surface-input); }
+.sea-search input { background:transparent; color:var(--text-primary); padding:.8rem; flex:1; min-width:0; border:0; }
+.sea-search input::placeholder { color:var(--text-secondary); }
+.sea-search button { background:var(--button-primary-fill); color:var(--button-primary-ink); border:0; padding:0 clamp(.65rem,2vw,1.2rem); font-weight:700; white-space:nowrap; }
+.sea-map-link { color:var(--text-primary); gap:.5rem; margin-top:.5rem; }
+.sea-band,.sea-panel,.sea-filters,.sea-map-panel { border:1px solid var(--sea-line); background:var(--surface-section); border-radius:.85rem; padding:clamp(.9rem,2vw,1.5rem); }
+.sea-marine-summary { display:grid; gap:.85rem; }
+.sea-marine-summary :is(header,footer) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; }
+.sea-marine-summary h2 i { margin-inline-end:.4rem; color:var(--sea-aqua); }
+.sea-marine-summary label { display:flex; align-items:center; gap:.5rem; max-width:100%; }
+.sea-marine-summary label[hidden] { display:none; }
+.sea-marine-summary select { min-width:0; min-height:44px; padding:.4rem .6rem; border:1px solid var(--border-control); border-radius:.45rem; color:var(--text-primary); background:var(--surface-input); }
+.sea-marine-summary dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+.sea-marine-summary dl > div { padding:.7rem .85rem; border:1px solid var(--sea-line); border-radius:.5rem; background:var(--surface-card); }
+.sea-marine-summary dt,.sea-marine-summary footer p { color:var(--text-body-secondary); }
+.sea-marine-summary dd { margin:.2rem 0 0; font-size:clamp(1.15rem,2vw,1.5rem); font-weight:700; font-variant-numeric:tabular-nums; }
+.sea-marine-summary footer p { margin:0; font-size:.875rem; }
+.sea-marine-summary footer a { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; }
+.sea-band > h2,.sea-panel > h2,.sea-heading { margin-bottom:.8rem; }
+.sea-tags a { color:var(--sea-aqua); border:1px solid var(--sea-line); border-radius:.45rem; padding:0 .8rem; }
+.sea-tags--quiet { margin-top:.55rem; gap:0 .85rem; }
+.sea-tags--quiet a { border:0; padding:0; }
+.sea-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.65rem; }
+.sea-columns,.sea-cards { display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.sea-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); }
+.sea-card { display:grid; align-content:start; gap:.45rem; padding:1.1rem; background:var(--surface-card); border:1px solid var(--sea-line); border-radius:.7rem; color:inherit; text-decoration:none; overflow-wrap:anywhere; }
+.sea-card:hover { border-color:var(--sea-aqua); background:var(--surface-hover); }
+.sea-card img,.sea-detail-head img { max-width:100%; width:100%; max-height:18rem; object-fit:cover; border-radius:.45rem; }
+.sea-card img { aspect-ratio:16 / 9; }
+.sea-catch-photos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),14rem)); gap:.55rem; margin-top:.85rem; }
+.sea-catch-photos img { width:100%; aspect-ratio:4 / 3; object-fit:contain; background:var(--surface-page); border:1px solid var(--border-subtle); border-radius:.6rem; }
+.sea-card small,.sea-detail-head small { color:var(--text-secondary); }
+.sea-card strong { font-size:1.12rem; }
+.sea-card footer,.sea-rows time { color:var(--text-secondary); font-size:.86rem; }
+.sea-rows { list-style:none; padding:0; }
+.sea-rows li { display:flex; align-items:baseline; flex-wrap:wrap; gap:.25rem .8rem; padding:.6rem 0; border-bottom:1px solid var(--sea-line); overflow-wrap:anywhere; }
+.sea-rows li:last-child { border:0; }
+.sea-layout { display:grid; align-items:start; gap:1.25rem; grid-template-columns:minmax(14rem,19rem) minmax(0,1fr); }
+.sea-filters,.sea-filter-fields,.sea-filters label { display:grid; gap:.55rem; }
+.sea-filters { gap:1rem; }
+.sea-filters summary { min-height:44px; padding:.5rem 0; cursor:pointer; }
+.sea-empty { padding:2rem 1rem; border:1px dashed var(--sea-line); border-radius:.65rem; }
+.sea-pagination { margin-top:1.2rem; justify-content:center; }
+.sea-detail-head { padding:clamp(1rem,3vw,2.8rem); display:grid; gap:1rem; }
+.sea-detail-head h1 { margin:.6rem 0; }
+.sea-panel dd { margin:.15rem 0 .75rem; overflow-wrap:anywhere; }
+.sea-panel dt { color:var(--sea-aqua); }
+.sea-shell #sea-map,.sea-shell #sea-location { isolation:isolate; z-index:0; background:var(--surface-card); border-radius:.6rem; }
+#sea-map { height:clamp(20rem,57vh,40rem); }
+#sea-location { height:clamp(12rem,26vh,20rem); }
+#sea-map-status,.sea-panel p { margin:.75rem 0; }
+.sea-panel a + a { margin-inline-start:.75rem; }
+.sea-marker,.sea-cluster { display:grid; place-items:center; background:var(--action-deep); color:var(--text-primary); border:2px solid var(--action-hover); border-radius:50%; font-weight:bold; box-shadow:var(--sh-2); }
+.sea-marker--ref { border-style:dashed; background:var(--surface-overlay); border-color:var(--status-unknown); }
+@media(max-width:850px){.sea-layout { grid-template-columns:1fr; }.sea-filter-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }}
+@media(max-width:600px){.sea-columns { grid-template-columns:1fr; }.sea-hero::before { background:linear-gradient(90deg,var(--photo-ink),var(--photo-scrim)); }.sea-nav { gap:0 .7rem; }.sea-nav a:last-child { margin-inline-start:0; }.sea-panel,.sea-hero { overflow-wrap:anywhere; }}
+@media(max-width:380px){.sea-filter-fields { grid-template-columns:1fr; }}
+@media(max-width:360px){.sea-hero-actions { grid-template-columns:minmax(0,1fr); }.sea-hero-actions > a { justify-self:start; }}

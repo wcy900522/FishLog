@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block body_class %}page-data page-marine{% endblock %}
+{% block title %}沿海海况 - 渔迹录{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/marine.css?v={{ theme_v }}">
+{% if sea_hub_enabled %}<link rel="stylesheet" href="/static/css/pages/sea.css?v={{ theme_v }}">{% endif %}
+{% endblock %}
+{% block content %}
+<div class="marine-page">
+ {% if sea_hub_enabled %}
+ <div class="container-app sea-nav-wrap">{% with page='marine' %}{% include '_sea_nav.html' %}{% endwith %}</div>
+ {% endif %}
+ <section class="marine-hero scene-hero scene-hero--coast" aria-labelledby="marineTitle">
+  <div class="container-app marine-hero__inner">
+   <div class="marine-hero__content">
+    <p class="marine-hero__brand scene-hero__brand"><i class="fas fa-fish-fins" aria-hidden="true"></i> 沿海 · 风浪与潮汐</p>
+    <h1 id="marineTitle">沿海海况</h1>
+    <p class="marine-hero__lead">出海之前，先看风浪、潮汐与海温变化。</p>
+    <div class="marine-hero__actions">
+     <a class="btn btn-on-dark" href="#marineKey"><i class="fas fa-water" aria-hidden="true"></i> 查看海况数据</a>
+     <a class="btn btn-on-dark-ghost" href="#marinePicker"><i class="fas fa-location-crosshairs" aria-hidden="true"></i> 选择海域</a>
+    </div>
+    <nav class="marine-hero__features scene-hero__features" aria-label="海况数据入口">
+     <a href="#marineKey"><i class="fas fa-wind" aria-hidden="true"></i><span><strong>风浪</strong><small>风速 · 浪高</small></span></a>
+     <a href="#marineTimeline"><i class="fas fa-clock" aria-hidden="true"></i><span><strong>逐小时</strong><small>查看时段变化</small></span></a>
+     <a href="#tidePanel"><i class="fas fa-water" aria-hidden="true"></i><span><strong>潮汐</strong><small>高潮 · 低潮</small></span></a>
+     <a href="#marineDetails"><i class="fas fa-temperature-half" aria-hidden="true"></i><span><strong>海温与海流</strong><small>海洋环境数据</small></span></a>
+    </nav>
+   </div>
+  </div>
+ </section>
+ <div class="container-app marine-content">
+  <header class="marine-overview">
+   <div><h2 id="marinePlaceHeading">沿海海况</h2><p id="marineOverviewTime"></p></div>
+   <button type="button" class="btn btn-secondary" id="marineRefresh"><i class="fas fa-rotate" aria-hidden="true"></i>更新海况</button>
+  </header>
+  <details class="marine-picker filter-more" id="marinePicker">
+   <summary>更换地点</summary>
+   <div class="marine-toolbar">
+   <label>地点范围<select id="marineSea"><option value="">全部沿海地点</option><option value="bohai">环渤海</option><option value="northern_yellow_sea">黄海北部</option><option value="liaoning">辽宁</option><option value="hebei">河北</option><option value="tianjin">天津</option></select></label>
+   <label>地点类型<select id="marinePlaceType"><option value="">全部类型</option></select></label>
+   <label class="marine-place-select">海岸 / 钓点<select id="marineRegion" aria-label="海岸或钓点"></select></label>
+   <button type="button" class="btn btn-secondary" id="marineLocate"><i class="fas fa-location-crosshairs" aria-hidden="true"></i>使用当前位置</button>
+  </div>
+  <p id="marineDirectoryStatus" class="marine-grid-note" role="status"></p>
+  <p class="marine-grid-note">点击定位后查询附近海域预报，仅获取一次位置，不持续追踪。坐标约取到公里精度用于查询。</p>
+  </details>
+  <div id="marineSpotInfo" class="marine-grid-note"></div>
+  <p id="marineLocationStatus" class="marine-location-status" role="status" aria-live="polite"></p>
+  <div id="marineStatus" class="marine-status" role="status">正在读取海况…</div>
+  <section class="marine-current marine-key" id="marineKey" aria-label="所选时刻风浪"></section>
+  <div id="marineDates" class="marine-day-tabs" role="group" aria-label="选择预报日期"></div>
+  <section class="marine-timeline" id="marineTimeline" aria-labelledby="timelineTitle">
+   <div class="marine-section-head"><div><h2 id="timelineTitle">选择出钓时段</h2><p id="timelineHelp">滑动查看逐小时预报，点选时刻查看详情。</p></div><div class="timeline-controls"><button class="btn btn-secondary btn-icon" id="marineEarlier" type="button" aria-label="查看更早时刻" aria-controls="marineChart" disabled><i class="fas fa-chevron-left" aria-hidden="true"></i></button><button class="btn btn-secondary btn-icon" id="marineLater" type="button" aria-label="查看更晚时刻" aria-controls="marineChart" disabled><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div></div>
+   <div class="timeline-window"><div class="marine-chart" id="marineChart" role="group" aria-label="逐小时时刻" aria-describedby="timelineHelp"></div></div>
+   <div class="marine-time-control"><label for="marineTime">查看时刻 <output id="selectedHour" role="status" aria-live="polite"></output></label><input type="range" id="marineTime" min="0" max="0" value="0" disabled></div>
+  </section>
+  <section class="marine-current" id="marineCurrent"></section>
+  <section class="marine-grid"><article class="card marine-tide-card" id="tidePanel"><p class="section-kicker">潮汐 · WorldTides</p><h2>潮位预报</h2><button type="button" id="tideLoad" class="btn btn-secondary">查询所选位置潮汐</button><p id="tideStatus" role="status">登录后按需查询未来三天潮位与满干潮时间。</p><div id="tideResult"></div><p class="marine-grid-note">潮汐供出钓时段参考，实际水位受风浪和气压影响；涨落潮不等于转流时间，请结合现场情况。</p></article><article class="card marine-chart-card"><div class="marine-section-head"><div><p class="section-kicker">逐小时趋势</p><h2>有效波高趋势</h2></div><span class="data-source" id="marineUpdated"></span></div><div id="marinePlot"></div></article></section>
+  <dl id="marineDetails" class="marine-details"></dl>
+  <p class="marine-grid-note" id="marineGrid"></p>
+  <div class="marine-notice">这里展示区域模型预报。有效波高不是最大浪高，近岸礁石、港湾和局地天气可能带来明显差异；不用于判断安全出海。鱼情预估将在数据验证后开放。</div>
+  <p class="marine-grid-note">预报获取时间不等于模型发布时间。当前提供今天起三个日历日的数据，时间均为北京时间。</p>
+  <p class="marine-grid-note">数据：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · 海洋模型来源包括 Météo-France / Copernicus Marine、ECMWF、NOAA、DWD（Best Match）。<a href="https://open-meteo.com/en/docs/marine-weather-api#data_sources" target="_blank" rel="noopener">来源说明</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。本站对数据做时间对齐与图表展示。</p>
+  <div class="technique-note"><i class="fas fa-comments" aria-hidden="true"></i><div><strong>海钓讨论</strong><p>浏览社区海钓帖子。</p><a href="/forum?tag=海钓">浏览海钓讨论 ↗</a> · <a href="{{ '/sea/spots' if sea_hub_enabled else '/spots' }}">查看钓点 ↗</a></div></div>
+ </div>
+</div>
+<script defer src="/static/js/spot-catalog.js?v={{ theme_v }}"></script>
+<script defer src="/static/js/tide.js?v=20261215-dark-ocean-{{ asset_v }}"></script>
+<script defer src="/static/js/timeline.js?v={{ asset_v }}"></script>
+<script defer src="/static/js/marine.js?v={{ theme_v }}"></script>
+{% endblock %}

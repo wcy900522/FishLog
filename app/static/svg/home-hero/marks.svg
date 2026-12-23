@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="fish" viewBox="0 0 62 32">
+    <defs>
+      <linearGradient id="fish-body" x2="0" y2="1">
+        <stop stop-color="#F5D9B0"/>
+        <stop offset=".45" stop-color="#E6B982"/>
+        <stop offset="1" stop-color="#B67C4D"/>
+      </linearGradient>
+    </defs>
+    <path d="m17 11 6-8 11 7m-10 12 6 7 5-7m6-2 5 5 3-6" fill="#C69665"/>
+    <path d="M4 7 14 13c9-6 21-8 32-2 4 2 7 4 12 5l-6 2c-5 9-26 11-38 1L4 25l2-9Z" fill="url(#fish-body)" stroke="#F5D9B0" stroke-width=".7" stroke-linejoin="round"/>
+    <path d="M19 15c9-5 21-4 31 1m-15-1 4 6m5-8c3 2 3 5 1 7" fill="none" stroke="#FFF2D9" stroke-opacity=".53" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="49" cy="15" r="1.4" fill="#302317"/>
+    <path d="M11 29c6-2 12-2 16-1" fill="none" stroke="#A5D2BD" stroke-opacity=".7" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="brush" viewBox="0 0 78 26">
+    <path d="M2 7c13-4 31-4 34 2 3 6-15 6-14 10 2 6 39-3 54-8-8 5-26 12-43 14-15 2-23-1-20-6 2-3 11-6 16-8 7-4-13-6-27-4Z" fill="currentColor"/>
+    <path d="M27 19c12 1 26-4 33-6" fill="none" stroke="#FFF2D9" stroke-opacity=".65" stroke-width="1" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="laurel" viewBox="0 0 20 55">
+    <path d="M17 51C4 44 1 27 9 7" fill="none" stroke="currentColor" stroke-width="1.15"/>
+    <path d="M8 11c-1-6 1-8 5-10 0 5-1 8-5 10ZM6 18C1 16 1 12 3 8c3 2 5 5 3 10ZM7 21c1-5 4-7 8-7-1 4-3 7-8 7ZM5 28c-4 0-6-4-5-9 4 2 6 5 5 9ZM6 32c1-5 3-7 8-8-1 4-3 7-8 8ZM8 39c-5 0-7-3-8-7 4 0 7 2 8 7Zm2 4c0-5 2-8 6-10 0 5-2 8-6 10Zm7 7c-5 2-9 0-12-3 4-2 8-1 12 3Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="pin" viewBox="0 0 24 24">
+    <path d="M12 20s6-5.1 6-11A6 6 0 0 0 6 9c0 5.9 6 11 6 11Zm4.5-2.4c2.1.5 3.5 1.4 3.5 2.4 0 1.7-3.6 3-8 3s-8-1.3-8-3c0-1 1.4-1.9 3.5-2.4" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="12" cy="9" r="2" fill="none" stroke="currentColor" stroke-width="1.65"/>
+  </symbol>
+  <symbol id="people" viewBox="0 0 24 24">
+    <path d="M2 19v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1m1-6a5 5 0 0 1 5 5v1M14 5a3.5 3.5 0 1 1 2.2 6.2M12 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="chevrons" viewBox="0 0 32 20"><path d="m2 3 7 7-7 7m10-14 7 7-7 7m10-14 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="terrain" viewBox="0 0 48 38">
+    <path d="M15 34S4 23 4 14a11 11 0 0 1 22 0c0 9-11 20-11 20Zm0-15a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm10 10 9-12 12 17H26m3-10 5 3 4-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29 34H19" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="wave" viewBox="0 0 48 38">
+    <path d="M5 25C9 9 19 3 35 4c-9 2-14 7-13 13 2 7 12 5 19 3m-37 9c6 4 10 4 16 0s11 0 15 1 6 0 9-2M4 35c6 3 10 2 16-1s10 0 14 1 7 0 10-2M10 22c3-6 7-10 13-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="tide" viewBox="0 0 48 38">
+    <path d="M14 5v17m-4-13 4-4 4 4m-8 9 4 4 4-4m7-9h11m-11 6h7m-7 6h11M5 30c5 0 5-4 10-4s5 4 9 4 5-4 9-4 5 4 10 4M5 35h38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="book" viewBox="0 0 48 38">
+    <path d="M24 34c-6-6-13-7-20-5V7c7-2 14-1 20 5 6-6 13-7 20-5v22c-7-2-14-1-20 5Zm0 0V12M10 13c3.5-.5 6 0 9 2m-9 3c3.5-.5 6 0 9 2m10-5c3-2 5.5-2.5 9-2m-9 7c3-2 5.5-2.5 9-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="chat" viewBox="0 0 48 38">
+    <path d="M25 29c11 0 19-5 19-13S36 3 24 3 4 9 4 16c0 5 3 8 7 10l-3 8 10-6c2 .7 4 1 7 1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M15 16h.1m8.9 0h.1m8.9 0h.1" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+  </symbol>
+</svg>

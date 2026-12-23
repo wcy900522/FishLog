@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/pages/sea.css?v={{ theme_v }}">{% endblock %}
+{% block body_class %}page-sea{% endblock %}
+{% block content %}<div class="container-app container-app--wide sea-shell">
+{% include '_sea_nav.html' %}
+{% block sea_content %}{% endblock %}</div>{% endblock %}
+{% block extra_js %}{% if page == 'map' or needs_map %}<script defer src="/static/js/sea-map.js?v=20261216-classification"></script>{% endif %}{% endblock %}

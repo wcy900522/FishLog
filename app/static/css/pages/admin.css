@@ -1,0 +1,37 @@
+/* 用户管理 */
+.user-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-width: 200px;
+}
+
+.user-cell strong { color: var(--t-1); }
+
+.user-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-1);
+    max-width: 260px;
+}
+
+.user-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp-1);
+}
+
+.page-admin .stat-grid { gap:0; background:var(--surface-section); border-block:1px solid var(--border-subtle); }
+.page-admin .stat-tile { border:0; border-radius:0; background:transparent; }
+.page-admin .toolbar { background:transparent; border-inline:0; border-radius:0; }
+.page-admin .user-table { font-size:15px; }
+.page-admin .user-table th { font-size:14px; }
+.page-admin .user-cell strong { overflow-wrap:anywhere; }
+
+@media (max-width: 767.98px) {
+    .user-cell { min-width: 0; }
+    .user-status { justify-content: flex-end; max-width: none; }
+    .user-actions { justify-content: flex-start; }
+    .user-actions .btn { flex: 1 1 auto; }
+}

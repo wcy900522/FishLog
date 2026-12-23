@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block body_class %}page-auth{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/pages/auth.css?v={{ theme_v }}-tides">{% endblock %}
+
+{% block title %}注册 - 渔迹录 AnglrLog{% endblock %}
+
+{% block content %}
+<div class="auth-layout auth-layout--immersive">
+    {% with dock_art='anglr-q-20261208-dock-refined' %}{% include "_auth_scene.html" %}{% endwith %}
+    <div class="auth-layout__form">
+        <div class="auth-card reveal">
+            <div class="auth-card__head">
+                <i class="fas fa-user-plus" aria-hidden="true"></i>
+                <h1>创建账户</h1>
+            </div>
+
+            <div id="formAlert" class="alert d-none mb-4" role="alert"></div>
+            <form id="registerForm" class="stack stack--tight" novalidate>
+                <div>
+                    <label for="nickname" class="form-label">昵称</label>
+                    <input type="text" class="form-control" id="nickname" name="nickname" placeholder="其他钓友看到的名字" autocomplete="nickname" required>
+                </div>
+                <div>
+                    <label for="email" class="form-label">邮箱</label>
+                    <input type="email" class="form-control" id="email" name="email" placeholder="用于登录及验证账户" autocomplete="email" required>
+                </div>
+                <div>
+                    <label for="verificationCode" class="form-label">邮箱验证码</label>
+                    <div class="registration-code-row"><input type="text" class="form-control" id="verificationCode" name="verification_code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required><button class="btn btn-secondary" type="button" id="sendCode">发送验证码</button></div>
+                    <small class="form-hint">验证码用于确认你拥有该邮箱，10 分钟内有效。</small>
+                    <p id="codeStatus" role="status" class="fs-sm"></p>
+                </div>
+                <div>
+                    <label for="password" class="form-label">密码</label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="至少 8 位，包含字母和数字" autocomplete="new-password" required>
+                    <div class="pw-meter" aria-hidden="true"><span id="pwMeterBar"></span></div>
+                    <small class="form-hint" id="pwHint">至少 8 位，要有字母和数字，别用连续数字或常见的弱密码。</small>
+                </div>
+                <div>
+                    <label for="confirmPassword" class="form-label">确认密码</label>
+                    <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" placeholder="再输入一次" autocomplete="new-password" required>
+                    <small id="confirmHint" class="form-hint"></small>
+                </div>
+                <label class="registration-consent"><input type="checkbox" id="agreementAccepted" required> <span>我已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a>和<a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a></span></label>
+                <button type="submit" class="btn btn-primary mt-2" disabled>
+                    <i class="fas fa-user-plus"></i>注册账户
+                </button>
+            </form>
+
+            <p class="text-center text-2 fs-sm mt-4 mb-0">
+                <a href="/contact" class="text-link">联系与反馈</a> · 已有账户？<a href="/login" class="text-link">直接登录</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function getPasswordComplexityError(password) {
+        const weakPasswords = new Set([
+            '123456',
+            '12345678',
+            '123456789',
+            '11111111',
+            '00000000',
+            'password',
+            'password123',
+            'qwerty123'
+        ]);
+        const lower = password.toLowerCase();
+        const sequences = ['0123456789', '9876543210', 'abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba'];
+
+        if (password.length < 8) {
+            return '密码至少 8 位';
+        }
+        if (weakPasswords.has(lower)) {
+            return '这个密码太好猜了，换一个吧';
+        }
+        if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+            return '密码里要有字母，也要有数字';
+        }
+        if (new Set(password).size === 1 || sequences.some(sequence => sequence.includes(lower))) {
+            return '密码别用连着或重复的字符';
+        }
+        return '';
+    }
+
+    function passwordStrength(password) {
+        if (!password) return 0;
+        let score = 0;
+        if (password.length >= 8) score++;
+        if (password.length >= 12) score++;
+        if (/[A-Za-z]/.test(password) && /\d/.test(password)) score++;
+        if (/[^A-Za-z0-9]/.test(password)) score++;
+        if (getPasswordComplexityError(password)) score = Math.min(score, 1);
+        return score;
+    }
+
+    function formatRegisterError(payload) {
+        if (payload && typeof payload.message === 'string') {
+            return payload.message;
+        }
+        if (payload && Array.isArray(payload.detail)) {
+            const passwordError = payload.detail.find(item => Array.isArray(item.loc) && item.loc.includes('password'));
+            if (passwordError && passwordError.msg) {
+                return passwordError.msg.replace(/^Value error,\s*/, '');
+            }
+        }
+        if (payload && typeof payload.detail === 'string') {
+            if (payload.detail === 'Phone already registered') {
+                return '该手机号已被注册';
+            }
+            return payload.detail;
+        }
+        return '注册没成功，再试一次';
+    }
+
+    function showFormAlert(message, type = 'danger') {
+        const box = document.getElementById('formAlert');
+        const icon = type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation';
+        box.className = `alert alert-${type} mb-4`;
+        box.innerHTML = `<i class="fas ${icon}"></i><span></span>`;
+        box.querySelector('span').textContent = message;
+    }
+
+    function clearFormAlert() {
+        const box = document.getElementById('formAlert');
+        box.className = 'alert d-none';
+    }
+
+    const confirmInput = document.getElementById('confirmPassword');
+    const passwordInput = document.getElementById('password');
+    const confirmHint = document.getElementById('confirmHint');
+    const meterBar = document.getElementById('pwMeterBar');
+
+    function updateConfirmHint() {
+        const confirm = confirmInput.value;
+        if (!confirm) {
+            confirmHint.textContent = '';
+            confirmInput.classList.remove('is-valid', 'is-invalid');
+            return;
+        }
+        if (confirm === passwordInput.value) {
+            confirmHint.textContent = '两次密码一致';
+            confirmHint.className = 'form-hint text-success';
+            confirmInput.classList.add('is-valid');
+            confirmInput.classList.remove('is-invalid');
+        } else {
+            confirmHint.textContent = '两次密码不一致';
+            confirmHint.className = 'form-msg';
+            confirmInput.classList.add('is-invalid');
+            confirmInput.classList.remove('is-valid');
+        }
+    }
+
+    function updateMeter() {
+        const score = passwordStrength(passwordInput.value);
+        meterBar.dataset.level = String(score);
+    }
+
+    confirmInput.addEventListener('input', updateConfirmHint);
+    passwordInput.addEventListener('input', () => { updateConfirmHint(); updateMeter(); });
+
+    const consent=document.getElementById('agreementAccepted');
+    const registerButton=document.querySelector('#registerForm [type=submit]');
+    function updateConsent(){registerButton.disabled=!consent.checked;}
+    consent.addEventListener('change',updateConsent);updateConsent();
+    document.getElementById('sendCode').addEventListener('click',async function(){
+        const input=document.getElementById('email'),status=document.getElementById('codeStatus');
+        if(!input.checkValidity()){input.reportValidity();return;}
+        this.disabled=true;status.textContent='正在发送…';
+        try{
+            const res=await fetch('/api/auth/register/code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:input.value.trim()})});
+            const payload=await res.json();status.textContent=res.ok?payload.message:(typeof payload.detail==='string'?payload.detail:'验证码发送失败');
+            if(res.ok){setTimeout(()=>{this.disabled=false;},60000);return;}
+        }catch{status.textContent='验证码发送失败，请重试。';}
+        this.disabled=false;
+    });
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        clearFormAlert();
+
+        const nickname = document.getElementById('nickname').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const verification_code = document.getElementById('verificationCode').value.trim();
+        const agreement_accepted = document.getElementById('agreementAccepted').checked;
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+
+        if (!agreement_accepted) { showFormAlert('请先阅读并同意用户协议和隐私政策'); return; }
+        if (!nickname || !document.getElementById('email').checkValidity() || !/^\d{6}$/.test(verification_code)) {
+            showFormAlert('请填写昵称、有效邮箱及六位邮箱验证码');
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            showFormAlert('两次输入的密码不一致');
+            return;
+        }
+
+        const passwordError = getPasswordComplexityError(password);
+        if (passwordError) {
+            showFormAlert(passwordError);
+            return;
+        }
+
+        const btn = this.querySelector('button[type="submit"]');
+        const originalText = btn.innerHTML;
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>注册中...';
+
+        try {
+            const response = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ nickname, email, verification_code, agreement_accepted, password })
+            });
+
+            if (response.ok) {
+                showFormAlert('注册成功！正在跳转到登录…', 'success');
+                setTimeout(() => { window.location.href = '/login?next='+encodeURIComponent(sessionStorage.getItem('anglr.return')||'/'); }, 900);
+            } else {
+                const payload = await response.json().catch(() => null);
+                showFormAlert(formatRegisterError(payload));
+                btn.disabled = !consent.checked;
+                btn.innerHTML = originalText;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showFormAlert('注册没成功，再试一次');
+            btn.disabled = !consent.checked;
+            btn.innerHTML = originalText;
+        }
+    });
+</script>
+{% endblock %}

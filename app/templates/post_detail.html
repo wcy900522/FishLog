@@ -1,0 +1,590 @@
+{% extends "base.html" %}
+{% from "_brand_icons.html" import brand_icon %}
+
+{% block title %}帖子详情 - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/post-images.css?v={{ theme_v }}-post-layout">
+<link rel="stylesheet" href="/static/css/pages/post_detail.css?v={{ asset_v }}-guide-reading-1">
+<link rel="stylesheet" href="/static/css/pages/post-typography.css?v={{ asset_v }}-post-layout">
+<link rel="stylesheet" href="/static/css/pages/post-title.css?v=20261215-2">
+{% endblock %}
+
+{% block body_class %}page-reading page-post{% endblock %}
+
+{% block content %}
+<div class="container-app container-app--narrow" id="readingLayout">
+    <ol class="breadcrumb-app" aria-label="面包屑">
+        <li><a href="/">首页</a></li>
+        <li><a id="crumb-section" href="/forum">钓友社区</a></li>
+        <li id="crumb-post">帖子</li>
+    </ol>
+
+    <div class="reading-grid">
+        <nav class="reading-topics" id="readingTopics" aria-label="社区分类" hidden>
+            <a href="/forum" data-topic=""><i class="far fa-comments" aria-hidden="true"></i><span id="readingAllLabel">全部帖子</span></a>
+            {% for code, name, icon, description in fishing_channels %}
+            <a href="/forum?term=channel%3A{{ code }}" data-topic="{{ name }}" data-channel="channel:{{ code }}">{{ brand_icon(icon, 'dense') }}{{ name }}</a>
+            {% endfor %}
+            <a href="/forum/create" class="btn btn-primary" id="readingPublish" hidden><i class="fas fa-pen" aria-hidden="true"></i><span>发布帖子</span></a>
+            <a href="/login?next=/forum/create" class="btn btn-secondary" id="readingGuest" data-guest-only>登录后发帖</a>
+        </nav>
+        <div class="reading-main">
+            <div id="postContent">
+                <article class="card post-card">
+                    <div class="card-body">
+                        <div class="post-head">
+                            <span class="skeleton skeleton--title"></span>
+                            <span class="skeleton skeleton--text"></span>
+                        </div>
+                        <span class="skeleton skeleton--text"></span>
+                        <span class="skeleton skeleton--text"></span>
+                        <span class="skeleton skeleton--text"></span>
+                        <span class="skeleton skeleton--text"></span>
+                    </div>
+                </article>
+            </div>
+            <nav class="reading-continue" id="readingContinue" aria-label="继续阅读" hidden>
+                <header><h2>继续阅读</h2><a id="readingMore" href="/forum">全部帖子</a></header>
+                <div id="readingNext"></div>
+            </nav>
+        </div>
+        <aside class="reading-rail" id="readingRail" aria-label="社区推荐" hidden></aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<dialog id="postReportDialog" class="card card-body compliance-dialog" aria-labelledby="postReportTitle">
+    <form id="postReportForm" class="stack stack--tight">
+        <h2 id="postReportTitle">举报帖子</h2>
+        <p>请选择举报原因。举报信息仅供站点管理员审核。</p>
+        <label for="postReportReason">举报原因</label>
+        <select id="postReportReason" class="form-select" required><option value="">请选择</option><option value="illegal">违法违规</option><option value="spam">垃圾广告</option><option value="harassment">辱骂骚扰</option><option value="privacy">侵犯隐私</option><option value="misinformation">虚假或误导信息</option><option value="other">其他</option></select>
+        <label for="postReportDetail">补充说明（选填）</label><textarea class="form-control" id="postReportDetail" maxlength="1000" rows="3"></textarea>
+        <p id="postReportStatus" role="status"></p>
+        <div class="catalog-actions"><button type="button" class="btn btn-secondary" onclick="document.getElementById('postReportDialog').close()">关闭</button><button type="submit" class="btn btn-primary">提交举报</button></div>
+    </form>
+</dialog>
+{% include '_taxonomy_assets.html' %}
+<script src="/static/js/post-images.js?v={{ asset_v }}"></script>
+<script src="/static/js/post-title.js?v=20261215-1"></script>
+<script src="/static/js/post-reading.js?v=20261216-guide-reading-1"></script>
+{% include "_post_section_rules.html" %}
+<script>
+    const postId = {{ post_id }};
+    function openPostReport(){
+        if(!localStorage.getItem('token')){location.href='/login?next='+encodeURIComponent(location.pathname);return;}
+        document.getElementById('postReportDialog').showModal();
+    }
+    document.getElementById('postReportForm').addEventListener('submit',async event=>{
+        event.preventDefault();const message=document.getElementById('postReportStatus'),button=event.currentTarget.querySelector('[type=submit]');
+        button.disabled=true;
+        try{const result=await apiFetch('/api/forum/posts/'+postId+'/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason:document.getElementById('postReportReason').value,detail:document.getElementById('postReportDetail').value})});message.textContent=result.message;}
+        catch(error){message.textContent=error.message;button.disabled=false;}
+    });
+
+    let editTaxonomy, relatedSpotPicker;
+    const POST_TAGS = ['钓友交流', '传统钓', '海钓', '路亚', '台钓', '黑坑', '野钓', '技术分享', '装备评测', '钓点攻略', '秀出鱼获', '鱼种知识', '海况解读', '出钓日记', '求助问答', '约钓交流'];
+    let currentUserId = null;
+    let currentUserIsAdmin = false;
+    let postUserId = null;
+    let currentPost = null;
+
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) return '';
+        return date.toLocaleString('zh-CN', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function(char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
+    // 正文轻排版：把常见的分点写法转成结构化标签（先整体转义，再只插入安全的标签）
+    // 一、 → h3；1、 → h4；（1）/（一） → h5；- / • → ul；1. → ol；其余按段落（连续行合并，行内换行保留）
+    function formatPostContent(content) {
+        const lines = escapeHTML(String(content ?? '')).split(/\r?\n/);
+        const html = [];
+        let listType = null;
+        let para = [];
+
+        function flushPara() {
+            if (!para.length) return;
+            html.push(`<p>${para.join('<br>')}</p>`);
+            para = [];
+        }
+        function closeList() {
+            flushPara();
+            if (listType) { html.push(`</${listType}>`); listType = null; }
+        }
+        function openList(type) {
+            flushPara();
+            if (listType === type) return;
+            closeList();
+            listType = type;
+            html.push(`<${type}>`);
+        }
+        // 列表项「前导词：」加粗（不吞实体字符，超过 20 字则保持原样）
+        function boldLead(text) {
+            const match = text.match(/^([^:：&]{1,20})([:：])(.+)$/);
+            return match ? `<strong>${match[1]}${match[2]}</strong>${match[3]}` : text;
+        }
+
+        for (const raw of lines) {
+            const line = raw.trim();
+            if (!line) { closeList(); continue; }
+
+            let match;
+            if ((match = line.match(/^[一二三四五六七八九十百]+、\s*(.+)$/))) {
+                closeList();
+                html.push(`<h3>${match[1]}</h3>`);
+            } else if ((match = line.match(/^\d+、\s*(.+)$/))) {
+                closeList();
+                html.push(`<h4>${match[1]}</h4>`);
+            } else if ((match = line.match(/^[（(][一二三四五六七八九十\d]+[）)]\s*(.+)$/))) {
+                closeList();
+                html.push(`<h5>${match[1]}</h5>`);
+            } else if (/^[^:：&]{1,20}[:：]$/.test(line)) {
+                closeList();
+                html.push(`<p class="post-body__lead"><strong>${line}</strong></p>`);
+            } else if ((match = line.match(/^[-－•·]\s*(.+)$/))) {
+                openList('ul');
+                html.push(`<li>${boldLead(match[1])}</li>`);
+            } else if ((match = line.match(/^\d+\.(?!\d)\s*(.+)$/))) {
+                openList('ol');
+                html.push(`<li>${boldLead(match[1])}</li>`);
+            } else {
+                if (listType) { html.push(`</${listType}>`); listType = null; }
+                para.push(line);
+            }
+        }
+        closeList();
+        return html.join('');
+    }
+
+    function initialOf(name) {
+        return escapeHTML(String(name || '匿').trim().charAt(0).toUpperCase() || '匿');
+    }
+
+    function levelChip(level, title) {
+        return `<span class="post-level">Lv${Number(level) || 1} · ${escapeHTML(title || '初学钓手')}</span>`;
+    }
+
+    function handleError(error, prefix) {
+        console.error('Error:', error);
+        if (String(error.message).includes('登录状态已失效')) {
+            redirectToLogin(error.message);
+            return;
+        }
+        AnglrToast.error(prefix ? `${prefix}：${error.message}` : error.message);
+    }
+
+    function requireLogin(message) {
+        if (localStorage.getItem('token')) return true;
+        redirectToLogin(message || '请先登录');
+        return false;
+    }
+
+    function renderComment(comment, isLoggedIn) {
+        const canManage = isLoggedIn && (currentUserId === comment.user_id || currentUserIsAdmin);
+        return `
+            <article class="comment" id="comment-${comment.id}">
+                <span class="avatar avatar--sm" aria-hidden="true">${initialOf(comment.user_nickname)}</span>
+                <div class="comment__main">
+                    <div class="comment__head">
+                        <strong>${escapeHTML(comment.user_nickname || '未知用户')}</strong>
+                        ${levelChip(comment.user_level, comment.user_title)}
+                        <time datetime="${escapeHTML(comment.created_at)}">${formatDate(comment.created_at)}</time>
+                    </div>
+                    <div class="comment__content" id="comment-content-${comment.id}">${escapeHTML(comment.content)}</div>
+                    <div class="comment__actions">
+                        <button class="btn btn-sm btn-ghost" type="button" onclick="likeComment(event, ${comment.id})" aria-label="点赞评论" ${comment.liked||comment.user_id===currentUserId?'disabled':''} aria-pressed="${!!comment.liked}">
+                            <i class="fas fa-heart"></i>${comment.liked?'已赞 ':''}${comment.like_count || 0}
+                        </button>
+                        ${canManage ? `
+                            <button class="btn btn-sm btn-ghost" type="button" onclick="editComment(${comment.id})"><i class="fas fa-pen"></i>编辑</button>
+                            <button class="btn btn-sm btn-ghost text-danger" type="button" onclick="deleteComment(${comment.id})"><i class="fas fa-trash"></i>删除</button>
+                        ` : ''}
+                    </div>
+                </div>
+            </article>
+        `;
+    }
+
+    let commentPage=0;
+    async function loadPost() {
+        const container = document.getElementById('postContent');
+        try {
+            const post = await apiFetch(`/api/forum/posts/${postId}?comment_offset=${commentPage*30}`);
+            currentPost = post;
+            postUserId = post.user_id;
+            const sectionName = post.section === 'guide' ? '钓鱼攻略' : '钓友社区';
+            document.title = `${post.title} - ${sectionName} - 渔迹录`;
+            document.getElementById('crumb-section').textContent = sectionName;
+            document.getElementById('crumb-section').href = post.section === 'guide' ? '/guides' : '/forum';
+            setActiveNav(post.section === 'guide' ? '/guides' : '/forum');
+            document.getElementById('crumb-post').textContent = post.title;
+
+            const isLoggedIn = Boolean(localStorage.getItem('token') && currentUserId);
+            const canManage = isLoggedIn && (currentUserId === postUserId || currentUserIsAdmin);
+            const images = Array.isArray(post.image_urls) ? post.image_urls.filter(Boolean).map(AnglrPostImages.safe).filter(Boolean) : [];
+            const preview = post.section === 'community' && window.AnglrReading?.thumbnail;
+            const comments = Array.isArray(post.comments) ? post.comments : [];
+            window.AnglrReading?.show(post);
+            const category = post.section === 'community' && window.AnglrReading?.topicLink(post.tag);
+
+            container.innerHTML = `
+                <article class="card post-card">
+                    <div class="card-body">
+                        <header class="post-head">
+                            <div class="post-head__tags">
+                                ${AnglrTaxonomy.badges(post.classification, post.section === 'guide' ? '/guides' : '/forum') || (category ? `<a class="badge badge-info" href="${escapeHTML(category.href)}">${escapeHTML(post.tag)}</a>`
+                                    : `<span class="badge badge-info">${escapeHTML(post.tag || '钓友交流')}</span>`)}
+                                ${post.is_featured ? '<span class="badge badge-featured"><i class="fas fa-star"></i>精华</span>' : ''}
+                            ${post.related_spot_id ? `<a class="badge badge-info" href="/spots/${Number(post.related_spot_id)}">关联钓点</a>` : ''}
+                            </div>
+                            <h1 class="post-head__title">${escapeHTML(post.title)}</h1>
+                            <div class="post-head__meta">
+                                <span class="post-head__author">
+                                    <span class="avatar avatar--sm" aria-hidden="true">${initialOf(post.user_nickname)}</span>
+                                    <strong>${escapeHTML(post.user_nickname || '未知用户')}</strong>
+                                    ${levelChip(post.user_level, post.user_title)}
+                                </span>
+                                <span><i class="fas fa-clock"></i>${formatDate(post.created_at)}</span>
+                                <span><i class="fas fa-eye"></i>${post.view_count || 0} 次浏览</span>
+                            </div>
+                        </header>
+
+                        <div class="post-body">${formatPostContent(post.content)}</div>
+
+                        ${images.length ? `
+                            <div class="post-gallery${images.length > 1 ? ' post-gallery--multiple' : ''}">
+                                ${images.map((url, i) => `
+                                    <a href="${escapeHTML(url)}" data-post-image aria-label="放大查看第 ${i + 1} 张图片">
+                                        <img src="${escapeHTML(preview ? preview(url) : url)}" alt="帖子图片 ${i + 1}" loading="lazy" decoding="async">
+                                    </a>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="card-footer post-actions">
+                        <button class="btn btn-secondary" type="button" onclick="likePost(event)" ${post.liked||post.user_id===currentUserId?'disabled':''} aria-pressed="${!!post.liked}">
+                            <i class="fas fa-heart"></i>${post.liked?'已赞':'赞'} ${post.like_count || 0}
+                        </button>
+                        <a class="btn btn-ghost" href="#comments"><i class="fas fa-comment"></i>评论 ${post.comment_count ?? comments.length}</a>
+                        <span class="post-actions__spacer"></span>
+                        ${post.user_id!==currentUserId?`<button class="btn btn-ghost" type="button" onclick="openPostReport()"><i class="fas fa-flag"></i>举报</button>`:''}
+                        ${canManage ? `
+                            <button class="btn btn-secondary" type="button" onclick="editPost()"><i class="fas fa-pen"></i>编辑</button>
+                            <button class="btn btn-danger" type="button" onclick="deletePost()"><i class="fas fa-trash"></i>删除</button>
+                        ` : ''}
+                        ${currentUserIsAdmin && !post.is_featured ? `
+                            <button class="btn btn-secondary" type="button" onclick="featurePost()"><i class="fas fa-star"></i>设为精华</button>
+                        ` : ''}
+                    </div>
+                </article>
+
+                <section id="comments" aria-labelledby="commentsTitle">
+                    ${commentPage || post.comments_more || post.section === 'guide' ? `
+                        <div class="catalog-actions">
+                            <button class="btn btn-secondary" onclick="commentPage=Math.max(0,commentPage-1);loadPost()" ${commentPage===0?'disabled':''}>上一页评论</button>
+                            <span>第 ${commentPage+1} 页</span>
+                            <button class="btn btn-secondary" onclick="commentPage++;loadPost()" ${post.comments_more?'':'disabled'}>下一页评论</button>
+                        </div>` : ''}
+                    <div class="section-bar">
+                        <h2 class="section-title" id="commentsTitle"><i class="fas fa-comments" aria-hidden="true"></i>评论<span class="section-count">· ${post.comment_count ?? comments.length} 条</span></h2>
+                    </div>
+
+                    ${isLoggedIn ? `
+                        <div class="card comment-form">
+                            <div class="card-body">
+                                <label for="newComment" class="form-label">发表评论</label>
+                                <textarea class="form-control" id="newComment" rows="3" maxlength="2000" placeholder="说说你的看法或经验…"></textarea>
+                                <div class="comment-form__actions">
+                                    <button class="btn btn-primary" type="button" id="submitCommentBtn" onclick="submitComment()"><i class="fas fa-paper-plane"></i>发表评论</button>
+                                </div>
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="alert alert-info comment-form">
+                            <i class="fas fa-right-to-bracket"></i>
+                            <span><a href="/login?next=/forum/posts/${postId}">登录</a> 后即可点赞和评论。</span>
+                        </div>
+                    `}
+
+                    <div class="comment-list">
+                        ${comments.length
+                            ? comments.map(comment => renderComment(comment, isLoggedIn)).join('')
+                            : AnglrState({ title: '还没人评论', text: isLoggedIn ? '来说两句，坐个沙发。' : '登录后就能抢第一个评论。', icon: 'fa-comment-dots' })}
+                    </div>
+                </section>
+            `;
+        } catch (error) {
+            window.AnglrReading?.show(null);
+            console.error('Error:', error);
+            container.innerHTML = AnglrState({ type: 'error', title: '帖子没加载出来', text: error.message, actionHref: '/forum', actionText: '返回讨论专区' });
+        }
+    }
+
+    async function submitComment() {
+        const input = document.getElementById('newComment');
+        const content = input.value.trim();
+        if (!content) {
+            AnglrToast.warning('评论内容不能为空');
+            input.focus();
+            return;
+        }
+        if (!requireLogin('登录后即可评论')) return;
+
+        const button = document.getElementById('submitCommentBtn');
+        button.disabled = true;
+        try {
+            await apiFetch(`/api/forum/posts/${postId}/comments`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content })
+            });
+            AnglrToast.success('评论已发表');
+            loadPost();
+        } catch (error) {
+            button.disabled = false;
+            handleError(error, '评论没发出去');
+        }
+    }
+
+    async function likePost(event) {
+        event.stopPropagation();
+        if (!requireLogin('登录后即可点赞')) return;
+        try {
+            await apiFetch(`/api/forum/posts/${postId}/likes`, { method: 'POST' });
+            loadPost();
+        } catch (error) {
+            handleError(error);
+        }
+    }
+
+    async function likeComment(event, commentId) {
+        event.stopPropagation();
+        if (!requireLogin('登录后即可点赞')) return;
+        try {
+            await apiFetch(`/api/forum/comments/${commentId}/likes`, { method: 'POST' });
+            loadPost();
+        } catch (error) {
+            handleError(error);
+        }
+    }
+
+    async function featurePost() {
+        const ok = await AnglrConfirm({ title: '设为精华', body: '将该帖子设为精华并奖励作者 100 XP？', okText: '设为精华' });
+        if (!ok) return;
+        try {
+            await apiFetch(`/api/forum/posts/${postId}/feature`, { method: 'POST' });
+            AnglrToast.success('已设为精华');
+            loadPost();
+        } catch (error) {
+            handleError(error, '没设置上');
+        }
+    }
+
+    async function deleteComment(commentId) {
+        const ok = await AnglrConfirm({ title: '删除评论', body: '删除后不可恢复，确认删除这条评论？', okText: '删除', danger: true });
+        if (!ok) return;
+        try {
+            await apiFetch(`/api/forum/comments/${commentId}`, { method: 'DELETE' });
+            AnglrToast.success('评论已删除');
+            loadPost();
+        } catch (error) {
+            handleError(error, '没删掉');
+        }
+    }
+
+    function editComment(commentId) {
+        const comment = currentPost?.comments?.find(item => item.id === commentId);
+        const contentEl = document.getElementById(`comment-content-${commentId}`);
+        if (!comment || !contentEl) return;
+
+        contentEl.innerHTML = `
+            <div class="comment__edit">
+                <textarea class="form-control" id="editCommentInput-${commentId}" rows="3" maxlength="2000">${escapeHTML(comment.content)}</textarea>
+                <div class="comment__edit-actions">
+                    <button class="btn btn-sm btn-secondary" type="button" onclick="editImages?.destroy(); loadPost()"><i class="fas fa-xmark"></i>取消</button>
+                    <button class="btn btn-sm btn-primary" type="button" onclick="saveCommentEdit(${commentId})"><i class="fas fa-check"></i>保存</button>
+                </div>
+            </div>
+        `;
+        document.getElementById(`editCommentInput-${commentId}`).focus();
+    }
+
+    async function saveCommentEdit(commentId) {
+        const input = document.getElementById(`editCommentInput-${commentId}`);
+        if (!input) return;
+        const content = input.value.trim();
+        if (!content) {
+            AnglrToast.warning('评论内容不能为空');
+            return;
+        }
+        try {
+            await apiFetch(`/api/forum/comments/${commentId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content })
+            });
+            AnglrToast.success('评论已更新');
+            loadPost();
+        } catch (error) {
+            handleError(error, '没改成');
+        }
+    }
+
+    async function deletePost() {
+        const ok = await AnglrConfirm({ title: '删除帖子', body: '删除后帖子和评论都不可恢复，确认删除？', okText: '删除', danger: true });
+        if (!ok) return;
+        try {
+            await apiFetch(`/api/forum/posts/${postId}`, { method: 'DELETE' });
+            try { sessionStorage.setItem('anglr.flash', '帖子已删除'); } catch (e) { /* ignore */ }
+            window.location.href = currentPost.section === 'guide' ? '/guides' : '/forum';
+        } catch (error) {
+            handleError(error, '没删掉');
+        }
+    }
+
+    let editImages;
+    function editPost() {
+        editImages?.destroy();
+        if (!currentPost) return;
+        window.AnglrReading?.show(null);
+        const currentTag = currentPost.tag || '钓友交流';
+        const imageUrlsText = Array.isArray(currentPost.image_urls) ? currentPost.image_urls.join('\n') : '';
+        const tagOptions = [...new Set([...POST_TAGS, currentTag])].map(tag =>
+            `<option value="${escapeHTML(tag)}"${tag === currentTag ? ' selected' : ''}>${escapeHTML(tag)}</option>`
+        ).join('');
+
+        document.getElementById('postContent').innerHTML = `
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-pen" aria-hidden="true"></i>编辑帖子</h2>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid post-edit-fields">
+                        <div class="span-2"><label for="editPostSection" class="form-label">栏目</label><select id="editPostSection" class="form-select"><option value="community" ${currentPost.section==='community'?'selected':''}>社区动态</option><option value="guide" ${currentPost.section==='guide'?'selected':''}>经验攻略</option></select><span id="editSectionHint" class="form-hint" role="status">教程、评测归攻略；鱼获、日记和求助归社区。切换栏目会保留原帖和评论。</span></div>
+                        <div class="span-2 post-title-field">
+                            <div class="post-title-heading"><label for="editPostTitle" class="form-label">标题</label><output for="editPostTitle" id="editTitleCount"></output></div>
+                            <input type="text" class="form-control" id="editPostTitle" maxlength="255" required aria-describedby="editTitleCount editTitleError" value="${escapeHTML(currentPost.title)}">
+                            <div class="invalid-feedback" id="editTitleError" role="alert"></div>
+                        </div>
+                        <div class="span-2">
+                            <label for="editPostContent" class="form-label">正文</label>
+                            <textarea class="form-control" id="editPostContent" rows="10">${escapeHTML(currentPost.content)}</textarea>
+                            <span class="form-hint">一行一个要点，「- 」开头自动变列表，「1、」「一、」开头自动变小标题。</span>
+                        </div>
+                        <div class="span-2">
+                            <label for="editPostTag" id="editTagLabel" class="form-label">${currentPost.section === 'guide' ? '攻略分类' : '话题'}</label>
+                            <select class="form-select" id="editPostTag">${tagOptions}</select>
+                            <details class="taxonomy-panel">
+                                <summary>垂钓分类</summary>
+                                <div id="editClassificationFields"></div>
+                    <div class="taxonomy-fields" id="editRelatedSpot"></div>
+                            </details>
+                        </div>
+                        <div class="span-2">
+                            <label for="editPostImages" class="form-label">照片 · 最多 9 张</label>
+                            <input type="file" id="editPostImages" accept="image/jpeg,image/png,image/webp" multiple>
+                            <div class="image-manager" id="editImagePreview"></div>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn-secondary" type="button" onclick="editImages?.destroy(); loadPost()"><i class="fas fa-xmark"></i>取消</button>
+                        <button class="btn btn-primary" type="button" id="savePostEditBtn" onclick="savePostEdit()"><i class="fas fa-check"></i>保存</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        editImages = new AnglrPostImages.ImageManager({input:document.getElementById('editPostImages'),preview:document.getElementById('editImagePreview'),existing:currentPost.image_urls||[]});
+        const section = document.getElementById('editPostSection');
+        const tag = document.getElementById('editPostTag');
+        editTaxonomy = null;
+        const classificationFields = document.getElementById('editClassificationFields');
+        relatedSpotPicker = AnglrTaxonomy.spotPicker(document.getElementById('editRelatedSpot'), currentPost.related_spot_id);
+        AnglrTaxonomy.mount(classificationFields, ['channel','topic','method','rig','presentation','water_type','scene','target_species','equipment_type','bait_type','season','time_period','activity_type','content_type','knowledge_topic'],
+            {primary:true, initial:currentPost.classification || []}).then(value => {
+                if (classificationFields.isConnected) editTaxonomy = value;
+            }).catch(() => { classificationFields.textContent = '暂时无法加载分类'; });
+        tag.addEventListener('change', () => {
+            const inferred = sectionForTag(tag.value);
+            if (inferred) section.value = inferred;
+            document.getElementById('editTagLabel').textContent = section.value === 'guide' ? '攻略分类' : '话题';
+            document.getElementById('editSectionHint').textContent = section.value === 'guide' ? '保存到钓鱼攻略，原帖链接与评论保留。' : '保存到钓友社区，原帖链接与评论保留。';
+        });
+        section.addEventListener('change', () => {
+            document.getElementById('editTagLabel').textContent = section.value === 'guide' ? '攻略分类' : '话题';
+            const inferred = sectionForTag(tag.value);
+            if (inferred && inferred !== section.value) {
+                tag.value = '钓友交流';
+                document.getElementById('editSectionHint').textContent = '已将话题调整为「野钓」，可重新选择。保存后栏目生效。';
+            }
+        });
+        bindPostTitle(document.getElementById('editPostTitle'));
+        document.getElementById('editPostTitle').focus();
+    }
+
+    async function savePostEdit() {
+        if (!document.getElementById('editPostTitle').validateTitle()) return;
+        const button=document.getElementById('savePostEditBtn');if(button.disabled)return;
+        button.disabled=true;
+        try {
+            await editImages.ready();
+            await updatePost({section:document.getElementById('editPostSection').value,
+                title:document.getElementById('editPostTitle').value.trim(),
+                content:document.getElementById('editPostContent').value.trim(),
+                tag:document.getElementById('editPostTag').value === currentPost.tag ? undefined : document.getElementById('editPostTag').value,
+                taxonomy:editTaxonomy?.read(),
+                related_spot_id:relatedSpotPicker?.(),
+                image_changes:editImages.changes()});
+        } catch(error) {handleError(error,'保存失败，图片与文字已保留');}
+        finally {button.disabled=false;editImages.unlock();}
+    }
+
+    async function updatePost(postData) {
+        if (!postData.title || !postData.content) {
+            AnglrToast.warning('标题和内容不能为空');
+            return;
+        }
+        try {
+            await apiFetch(`/api/forum/posts/${postId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            });
+            AnglrToast.success('帖子已更新');
+            editImages?.destroy();
+            loadPost();
+        } catch (error) {
+            handleError(error, '没更新上');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+        if (localStorage.getItem('token')) {
+            try {
+                const me = await apiFetch('/api/auth/me');
+                currentUserId = me.id;
+                currentUserIsAdmin = Boolean(me.is_admin);
+                document.getElementById('readingPublish').hidden = !me.can_post || !!me.is_disabled;
+            } catch (e) {
+                console.error('Failed to fetch current user');
+            }
+        }
+        loadPost();
+    });
+</script>
+{% endblock %}

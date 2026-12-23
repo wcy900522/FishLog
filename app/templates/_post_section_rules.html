@@ -1,0 +1,9 @@
+<script>
+    const GUIDE_TAGS = {{ guide_tags | tojson }};
+    const COMMUNITY_TAGS = {{ community_tags | tojson }};
+    function sectionForTag(tag) {
+        if (GUIDE_TAGS.includes(tag)) return 'guide';
+        if (COMMUNITY_TAGS.includes(tag)) return 'community';
+        return null;
+    }
+</script>

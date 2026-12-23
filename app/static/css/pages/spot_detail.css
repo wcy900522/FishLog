@@ -1,0 +1,212 @@
+/* 钓点详情 */
+.spot-map { height: 420px; }
+
+/* 图片：1 张横幅，2-3 张并排 */
+.spot-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-2);
+}
+
+.spot-gallery[hidden] { display: none; }
+
+.spot-gallery img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--r-md);
+    background: var(--s-muted);
+}
+
+.spot-gallery--1 { grid-template-columns: 1fr; }
+.spot-gallery--1 img { aspect-ratio: 21 / 9; }
+.spot-gallery--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* 基础信息 */
+.spot-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--sp-4);
+    margin: 0;
+}
+
+.spot-facts > div { min-width: 0; }
+
+.spot-facts dt {
+    color: var(--t-3);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.spot-facts dd {
+    margin: 2px 0 0;
+    color: var(--t-1);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.spot-facts dd i {
+    margin-right: var(--sp-1);
+    color: var(--c-accent);
+}
+
+.spot-desc {
+    margin: 0;
+    color: var(--t-2);
+    line-height: 1.8;
+    white-space: pre-line;
+}
+
+/* 钓友记录行 */
+.spot-log__weather {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp-1) var(--sp-3);
+    color: var(--t-3);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+}
+
+.spot-log__weather span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+}
+
+.spot-log__note {
+    margin: var(--sp-2) 0 0;
+    color: var(--t-2);
+    font-size: var(--fs-sm);
+}
+
+.spot-log__photos {
+    display: flex;
+    gap: var(--sp-2);
+    margin-top: var(--sp-2);
+}
+
+.spot-log__photos img {
+    width: 72px;
+    height: 54px;
+    object-fit: cover;
+    border-radius: var(--r-sm);
+    background: var(--s-muted);
+}
+
+.section-count {
+    margin-left: var(--sp-1);
+    color: var(--t-3);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+}
+
+/* 侧栏：天气 */
+.spot-weather .stat-grid { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+
+.spot-weather__status {
+    margin: 0;
+    color: var(--t-inverse-2);
+    font-size: var(--fs-sm);
+}
+
+.spot-weather__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-4);
+}
+
+.spot-weather__head h2 {
+    margin: 0 0 var(--sp-1);
+    color: var(--text-primary);
+    font-size: var(--fs-lg);
+}
+
+.spot-weather__icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-hover);
+    color: var(--action-primary);
+    font-size: 1.2rem;
+}
+
+/* 侧栏：统计 */
+.spot-species {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.spot-species li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    font-size: var(--fs-sm);
+    color: var(--t-2);
+}
+
+.spot-species li span { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.spot-species li span i { color: var(--c-accent); }
+.spot-species li strong { color: var(--t-1); font-variant-numeric: tabular-nums; }
+
+.spot-cta p {
+    margin: var(--sp-3) 0 0;
+    color: var(--t-3);
+    font-size: var(--fs-xs);
+}
+
+@media (max-width: 767.98px) {
+    .spot-map { height: 280px; }
+    .spot-log__weather { justify-content: flex-start; }
+}
+.spot-detail-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); grid-template-areas:"gallery gallery" "info map" "logs stats"; gap:24px; align-items:start; }
+.spot-detail-layout > .spot-gallery { grid-area:gallery; }
+.spot-info { grid-area:info; }
+.spot-weather { grid-area:weather; }
+.spot-location { grid-area:map; min-width:0; }
+.spot-statistics { grid-area:stats; }
+.spot-catches { grid-area:logs; min-width:0; }
+.page-spot-detail .spot-map { height:420px; }
+.page-spot-detail .spot-info { background:transparent; border:0; box-shadow:none; }
+.page-spot-detail .spot-info :is(.card-header,.card-body) { padding-inline:0; }
+.page-spot-detail .spot-desc { font-size:16px; line-height:1.8; }
+.page-spot-detail .spot-facts dd { font-size:16px; overflow-wrap:anywhere; }
+.page-spot-detail .spot-facts dt { font-size:14px; }
+.page-spot-detail .spot-weather .stat-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; }
+.page-spot-detail .spot-weather .stat-tile { background:transparent; border:0; border-radius:0; padding:12px 8px; }
+.page-spot-detail .spot-weather .stat-tile__value { font-size:24px; }
+.page-spot-detail .spot-weather .stat-tile small { font-size:13px; }
+.page-spot-detail .spot-weather__head h2 { font-size:18px; }
+.page-spot-detail .spot-log__note { font-size:16px; line-height:1.75; }
+.spot-log__details summary { min-height:44px; padding:10px 0; cursor:pointer; color:var(--c-accent); font-size:14px; }
+@media (max-width:767.98px) {
+    .spot-detail-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"gallery" "info" "weather" "map" "stats" "logs"; gap:20px; }
+    .page-spot-detail .spot-map { height:280px; }
+    .page-spot-detail .spot-weather .card-body { padding:16px; }
+}
+.spot-detail-layout:has(> .spot-gallery[hidden]) { grid-template-areas:"info map" "logs stats"; }
+@media (max-width:767.98px) {
+    .spot-detail-layout:has(> .spot-gallery[hidden]) { grid-template-areas:"info" "weather" "map" "stats" "logs"; }
+}
+
+@media (min-width: 1024px) {
+ .spot-detail-layout { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:24px 32px; }
+ .spot-gallery img { max-height:360px; }
+ .page-spot-detail .spot-map { height:460px; }
+ .spot-desc,.spot-log__note { max-width:760px; }
+}
+@media (min-width: 1920px) {
+ .page-spot-detail .spot-map { height:500px; }
+}
+#spot-water-type .water-icon { width:36px; height:36px; margin-right:6px; vertical-align:middle; }

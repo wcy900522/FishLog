@@ -1,0 +1,10 @@
+<nav class="sea-nav" aria-label="海钓专区">
+  <a href="/sea"{% if page == 'home' %} aria-current="page"{% endif %}><i class="fas fa-anchor" aria-hidden="true"></i>海钓首页</a>
+  <a href="/marine"{% if page == 'marine' %} aria-current="page"{% elif page == 'home' %} data-sea-marine-link{% endif %}><i class="fas fa-water" aria-hidden="true"></i>海况</a>
+  {% for key,path,title,icon in [('list','/sea/spots','钓点列表','list'),('map','/sea/map','海钓地图','map-location-dot')] %}
+  <a href="{{ f.url(path, **state) if f is defined else path }}"{% if key == page %} aria-current="page"{% endif %}{% if key == 'list' %} data-sea-return-list{% endif %}><i class="fas fa-{{ icon }}" aria-hidden="true"></i>{{ title }}</a>
+  {% endfor %}
+  <a href="/sea/operators"{% if page in ('operators','boats','services') %} aria-current="page"{% endif %}><i class="fas fa-ship" aria-hidden="true"></i>船长与船队</a>
+  <a href="/sea/catches"{% if page == 'catches' %} aria-current="page"{% endif %}><i class="fas fa-fish" aria-hidden="true"></i>海钓鱼获</a>
+  <a href="/sea/records"{% if page == 'records' %} aria-current="page"{% endif %}><i class="fas fa-clipboard-list" aria-hidden="true"></i>我的海钓记录</a>
+</nav>

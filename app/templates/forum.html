@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% from "_brand_icons.html" import brand_icon %}
+
+{% block title %}{{ '钓鱼攻略' if is_guide else '钓友社区' }} - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/post-images.css?v={{ theme_v }}">
+<link rel="stylesheet" href="/static/css/pages/forum.css?v={{ asset_v }}-post-layout">
+<link rel="stylesheet" href="/static/css/pages/post-typography.css?v={{ asset_v }}-post-layout">
+{% endblock %}
+
+{% block body_class %}page-reading page-forum{% endblock %}
+
+{% block content %}
+<div class="container-app">
+    {% call page_head('钓鱼攻略' if is_guide else '钓友社区', icon='fa-compass' if is_guide else 'fa-comments', compact=True) %}
+        <a href="{{ '/guides/create' if is_guide else '/forum/create' }}" id="createPostLink" class="btn btn-primary" data-auth-only hidden>
+            <i class="fas fa-pen"></i>{{ '写攻略' if is_guide else '发社区' }}
+        </a>
+        <a href="/login" class="btn btn-primary" data-guest-only>
+            <i class="fas fa-right-to-bracket"></i>登录后发帖
+        </a>
+    {% endcall %}
+
+    <div class="toolbar reveal">
+        <div class="toolbar__search">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" class="form-control" id="searchInput" placeholder="搜索帖子标题或内容" aria-label="搜索帖子">
+        </div>
+        <button class="btn btn-secondary" type="button" onclick="searchPosts()">搜索</button>
+        <div class="toolbar__chips" id="tagFilter" role="group" aria-label="标签筛选">
+            <button type="button" class="chip chip--active" data-tag="" onclick="selectTag('')">全部</button>
+            {% for code, name, icon, description in fishing_channels %}
+            <button type="button" class="chip" data-tag="{{ name }}" data-channel="channel:{{ code }}" onclick="selectTag(this.dataset.tag)">{{ brand_icon(icon, 'dense') }}{{ name }}</button>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% include '_taxonomy_assets.html' %}
+    <nav id="classificationTopics" class="taxonomy-topics" aria-label="专题" hidden></nav>
+    <p id="classificationTopicNotice" class="form-hint" hidden></p>
+    {% if is_guide %}
+    <details class="taxonomy-panel" id="knowledgeDirectory">
+        <summary>知识目录</summary>
+        <nav id="classificationKnowledge" class="taxonomy-topics" aria-label="知识主题"></nav>
+    </details>
+    {% endif %}
+
+    <details class="taxonomy-panel" id="classificationFilters">
+        <summary>高级筛选</summary>
+        <div id="classificationFilterFields"></div>
+        <button type="button" class="btn btn-ghost" onclick="clearPostFilters()">清除条件</button>
+    </details>
+    {% if is_guide %}<h2 class="guide-results-title" id="guideResults" tabindex="-1">全部攻略</h2>{% endif %}
+    {% if not is_guide %}
+    <details class="taxonomy-panel" id="classificationSuggestion" data-auth-only hidden>
+        <summary>建议新增分类</summary>
+        <form id="classificationSuggestionForm" class="taxonomy-admin-form">
+            <label>分类维度<select class="form-select" name="dimension" required></select></label>
+            <label>建议名称<input class="form-control" name="label" minlength="2" maxlength="80" required></label>
+            <label>新增理由<textarea class="form-control" name="note" minlength="8" maxlength="700" required></textarea></label>
+            <button class="btn btn-secondary" type="submit">提交建议</button>
+            <p role="status"></p>
+        </form>
+        <ul id="myClassificationSuggestions" aria-label="我的分类建议"></ul>
+    </details>
+    <script src="/static/js/classification-suggestions.js?v=20261216-2"></script>
+    {% endif %}
+    <p id="postsStatus" class="results-status" role="status"></p>
+    <div id="postsContainer" class="row-list results-region"></div>
+    <div class="text-center mt-4" id="loadMoreWrap" hidden>
+        <button class="btn btn-secondary" type="button" id="loadMoreBtn" onclick="loadMore()">加载更多</button>
+    </div>
+    <p class="post-section-note">{% if is_guide %}<a href="/forum">日常交流与求助去社区 ↗</a>{% else %}<a href="/guides">浏览钓鱼攻略 ↗</a>{% endif %}</p>
+</div>
+
+<script src="/static/js/post-images.js?v={{ asset_v }}"></script>
+<script>
+    const postSection = {{ ("guide" if is_guide else "community") | tojson }};
+    let listRevision = 0;
+    let currentPage = 0;
+    let currentTag = '';
+    let selectedTerms = new URLSearchParams(location.search).getAll('term');
+    let classificationFilters;
+    const selectedChannel = () => selectedTerms.find(term => term.startsWith('channel:')) || '';
+    const selectedTopic = () => selectedTerms.find(term => term.startsWith('topic:')) || '';
+    const filterFields = ['topic', 'method', 'water_type', 'scene', 'target_species', 'content_type' {% if is_guide %}, 'knowledge_topic'{% endif %}];
+    let currentKeyword = '';
+    const postsPerPage = 10;
+
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) return '';
+        const now = new Date();
+        const sameYear = date.getFullYear() === now.getFullYear();
+        return date.toLocaleString('zh-CN', sameYear
+            ? { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+            : { year: 'numeric', month: 'numeric', day: 'numeric' });
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function(char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
+    function truncateContent(content, length = 120) {
+        const text = String(content ?? '').replace(/\s+/g, ' ').trim();
+        if (text.length > length) {
+            return text.substring(0, length) + '…';
+        }
+        return text;
+    }
+
+    function renderPost(post) {
+        const images = Array.isArray(post.image_urls) ? post.image_urls.slice(0, 3) : [];
+        const initial = String(post.user_nickname || '匿').trim().charAt(0).toUpperCase();
+        return `
+            <a href="/forum/posts/${post.id}" class="row-item row-item--link post-row">
+                <span class="avatar" aria-hidden="true">${escapeHTML(initial)}</span>
+                <div class="row-item__main">
+                    <div class="post-row__tags">
+                        <span class="badge badge-info">${escapeHTML(post.classification?.[0]?.label || post.tag || '钓友交流')}</span>
+                        ${post.is_featured ? '<span class="badge badge-featured"><i class="fas fa-star"></i>精华</span>' : ''}
+                    </div>
+                    <h3 class="row-item__title post-preview-title clamp-2">${escapeHTML(post.title)}</h3>
+                    <p class="post-row__excerpt clamp-2">${escapeHTML(truncateContent(post.content))}</p>
+                    ${AnglrPostImages.thumbnails(post.image_urls)}
+                    <div class="row-item__stats post-row__meta">
+                        <span><strong>${escapeHTML(post.user_nickname || '未知用户')}</strong><span class="post-row__level">Lv${post.user_level || 1} · ${escapeHTML(post.user_title || '初学钓手')}</span></span>
+                        <span><i class="fas fa-clock"></i>${formatDate(post.created_at)}</span>
+                    </div>
+                </div>
+                <div class="row-item__side post-row__side">
+                    <span><i class="fas fa-eye" aria-hidden="true"></i>${post.view_count || 0} 浏览</span>
+                    <span><i class="fas fa-comment" aria-hidden="true"></i>${post.comment_count || 0} 评论</span>
+                    <span><i class="fas fa-heart" aria-hidden="true"></i>${post.like_count || 0} 赞</span>
+                </div>
+            </a>
+        `;
+    }
+
+    async function loadPosts(page = 0, keyword = '', append = false) {
+        const own = ++listRevision;
+        const container = document.getElementById('postsContainer');
+        const moreWrap = document.getElementById('loadMoreWrap');
+        const moreBtn = document.getElementById('loadMoreBtn');
+        const status = document.getElementById('postsStatus');
+        container.setAttribute('aria-busy', 'true');
+        status.textContent = '正在加载…';
+        if (!append) container.innerHTML = AnglrSkeleton('row', 4);
+        moreBtn.disabled = true;
+        try {
+            const params = new URLSearchParams({
+                skip: page * postsPerPage,
+                limit: postsPerPage,
+                section: postSection
+            });
+            if (currentTag && !selectedChannel()) params.append('tag', currentTag);
+            for (const term of selectedTerms) params.append('term', term);
+            if (keyword) params.append('keyword', keyword);
+
+            const url = keyword
+                ? `/api/forum/posts/search?${params.toString()}`
+                : `/api/forum/posts?${params.toString()}`;
+
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('帖子没加载出来');
+
+            const posts = await response.json();
+            if (own !== listRevision) return;
+            status.textContent = `${currentTag || '全部'}${keyword ? ` · 搜索“${keyword}”` : ''} · ${posts.length ? `已显示 ${page * postsPerPage + posts.length} 篇` : '暂无内容'}`;
+
+            if (!append && posts.length === 0) {
+                container.innerHTML = AnglrState({
+                    title: keyword || currentTag ? '没找到相关帖子' : postSection === 'guide' ? '还没有攻略' : '还没有社区动态',
+                    text: keyword || currentTag ? '换个关键词或标签再找找。' : postSection === 'guide' ? '可发布钓法教程或装备评测。' : '可发帖提问或分享鱼获。',
+                    icon: postSection === 'guide' ? 'fa-compass' : 'fa-comments'
+                });
+                moreWrap.hidden = true;
+                if (keyword || currentTag) container.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-secondary" onclick="clearPostFilters()">清除筛选</button>');
+                return;
+            }
+
+            const html = posts.map(renderPost).join('');
+            if (append) {
+                container.insertAdjacentHTML('beforeend', html);
+            } else {
+                container.innerHTML = html;
+            }
+            currentPage = page;
+            moreWrap.hidden = posts.length < postsPerPage;
+        } catch (error) {
+            if (own !== listRevision) return;
+            console.error('Error loading posts:', error);
+            status.textContent = '加载失败，可以重试';
+            if (!append) {
+                moreWrap.hidden = true;
+                container.innerHTML = AnglrState({ type: 'error', title: '帖子没加载出来', text: error.message }) + '<button type="button" class="btn btn-secondary" onclick="loadPosts(0, currentKeyword)">重新加载内容</button>';
+            }
+            else AnglrToast.error(error.message);
+        } finally {
+            if (own === listRevision) {
+                moreBtn.disabled = false;
+                container.setAttribute('aria-busy', 'false');
+            }
+        }
+    }
+
+    function loadMore() {
+        loadPosts(currentPage + 1, currentKeyword, true);
+    }
+
+    function clearPostFilters() {
+        currentKeyword = '';
+        document.getElementById('searchInput').value = '';
+        classificationFilters?.clear();
+        selectedTerms = [];
+        selectTag('');
+    }
+
+    function searchPosts() {
+        currentKeyword = document.getElementById('searchInput').value.trim();
+        loadPosts(0, currentKeyword);
+    }
+
+    function updateDiscovery() {
+        const channel = selectedChannel();
+        const topic = selectedTopic();
+        classificationFilters?.recommend(channel);
+        const url = new URL(location.href);
+        url.searchParams.delete('term');
+        url.searchParams.delete('tag');
+        if (currentTag && !channel) url.searchParams.set('tag', currentTag);
+        selectedTerms.forEach(term => url.searchParams.append('term', term));
+        history.replaceState(null, '', url);
+        document.querySelectorAll('#tagFilter .chip').forEach(button => {
+            const active = (button.dataset.channel || '') === channel;
+            button.classList.toggle('chip--active', active);
+            button.setAttribute('aria-pressed', active);
+        });
+        const create = document.getElementById('createPostLink');
+        create.href = (postSection === 'guide' ? '/guides/create' : '/forum/create') + url.search;
+        const notice = document.getElementById('classificationTopicNotice');
+        notice.hidden = topic !== 'topic:ice_fishing' && !topic.startsWith('topic:ice_');
+        notice.textContent = notice.hidden ? '' : '上冰条件需单独核实，天气和钓点分类不能作为上冰许可。';
+        const topics = document.getElementById('classificationTopics');
+        AnglrTaxonomy.subsection(topics, channel, {guide:postSection === 'guide', topic}).catch(() => { topics.hidden = true; });
+        AnglrTaxonomy.dictionary().then(data => {
+            const title = document.getElementById('guideResults');
+            const names = [channel, topic].map(key => data.terms.find(term => term.key === key)?.label).filter(Boolean);
+            if (title) title.textContent = names.length ? names.join(' · ') + '攻略' : '全部攻略';
+            const knowledge = document.getElementById('classificationKnowledge');
+            if (knowledge) {
+                const contextual = data.related[topic] || [];
+                const directories = data.terms.filter(term => term.dimension === 'knowledge_topic' &&
+                    (contextual.length ? contextual.includes(term.key) : term.sort_order < 22));
+                knowledge.replaceChildren(...directories.map(term => {
+                    const link = document.createElement('a');
+                    const url = new URL('/guides', location.origin);
+                    for (const key of [channel, topic, term.key].filter(Boolean)) url.searchParams.append('term', key);
+                    link.href = url.pathname + url.search + '#guideResults';
+                    link.className = 'chip';
+                    link.textContent = term.label;
+                    return link;
+                }));
+            }
+        }).catch(() => {});
+        loadPosts(0, currentKeyword);
+    }
+
+    function selectTag(tag) {
+        currentTag = tag;
+        const channel = [...document.querySelectorAll('[data-channel]')].find(button => button.dataset.tag === tag)?.dataset.channel;
+        selectedTerms = selectedTerms.filter(term => !term.startsWith('channel:'));
+        if (channel) selectedTerms.unshift(channel);
+        updateDiscovery();
+    }
+
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchPosts();
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', async function() {
+        const tag = new URLSearchParams(location.search).get('tag') || '';
+        const channel = [...document.querySelectorAll('[data-channel]')].find(button => button.dataset.tag === tag)?.dataset.channel;
+        if (channel && !selectedChannel()) selectedTerms.unshift(channel);
+        currentTag = channel ? '' : tag;
+        try {
+            const data = await AnglrTaxonomy.dictionary();
+            const active = new Set(data.terms.map(term => term.key));
+            selectedTerms = [...new Set(selectedTerms.map(term => data.redirects?.[term] || term))].filter(term => active.has(term)).slice(0, 16);
+            classificationFilters = await AnglrTaxonomy.mount(
+                document.getElementById('classificationFilterFields'), filterFields,
+                {initial:selectedTerms, channel:selectedChannel(), multiple:true, changed() {
+                    selectedTerms = [selectedChannel(), ...classificationFilters.read().terms].filter(Boolean);
+                    currentTag = '';
+                    updateDiscovery();
+                }}
+            );
+            if (selectedTerms.some(term => !term.startsWith('channel:'))) document.getElementById('classificationFilters').open = true;
+        } catch { document.getElementById('classificationFilterFields').textContent = '暂时无法加载分类'; }
+        updateDiscovery();
+    });
+</script>
+{% endblock %}

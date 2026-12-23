@@ -1,0 +1,278 @@
+{% from '_brand_icons.html' import brand_icon %}
+<section class="home-environment{% if spot_id is not defined %} home-environment--overview{% endif %}" id="fishingEnvironment" aria-labelledby="environmentTitle"{% if spot_id is defined %} data-spot-id="{{ spot_id }}"{% endif %}>
+ <header class="environment-heading">
+  <div class="environment-heading__title-group">
+   <h2 id="environmentTitle">{% if spot_id is defined %}钓点出钓环境{% else %}出钓环境{% endif %}</h2>
+   {% if spot_id is not defined %}<span class="environment-heading__tag"><i class="fas fa-compass" aria-hidden="true"></i>垂钓气象 · 近岸海况直览</span>{% endif %}
+  </div>
+  <p>{% if spot_id is defined %}按钓点位置查询；位置待核实时显示地区预报。{% else %}聚焦气压趋势、风力阵风、温湿视距与近岸风浪海温，城市与海域可独立切换。{% endif %}</p>
+ </header>
+ <div class="environment-grid">
+  <article class="environment-card environment-weather{% if spot_id is not defined %} weather-assistant{% endif %}" id="environmentWeather" data-state="loading" aria-labelledby="weatherTitle">
+   {% if spot_id is not defined %}
+   <header class="environment-card__head environment-weather__header">
+    <div class="environment-place">
+     <div class="environment-eyebrow-row">
+      <p class="environment-eyebrow" id="weatherTitle">当前天气</p>
+      <span class="environment-origin-pill" id="weatherOrigin">自动加载</span>
+     </div>
+     <h3 id="environmentCity">正在确定城市…</h3>
+    </div>
+    <div class="environment-place__actions">
+     <button class="btn btn-secondary" id="environmentCityOpen" type="button" aria-haspopup="dialog"><i class="fas fa-arrow-right-arrow-left" aria-hidden="true"></i>切换城市</button>
+     <div class="dropdown environment-location">
+      <button class="btn btn-secondary dropdown-toggle" id="environmentLocationOpen" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false" aria-controls="environmentLocationMenu"><i class="fas fa-location-dot" aria-hidden="true"></i>位置设置</button>
+      <div class="dropdown-menu dropdown-menu-end environment-location__menu" id="environmentLocationMenu" aria-labelledby="environmentLocationOpen">
+       <p class="environment-location__current" id="environmentLocationCurrent">当前：默认城市</p>
+       <button class="dropdown-item" id="environmentLocate" type="button"><i class="fas fa-location-crosshairs" aria-hidden="true"></i><span><strong>使用当前位置</strong><small>通过浏览器定位</small></span><span class="environment-location__selected" id="environmentPositionSelected" hidden>当前</span></button>
+       <button class="dropdown-item" id="environmentSpotOpen" type="button"><i class="fas fa-map-location-dot" aria-hidden="true"></i><span><strong>从钓点选择</strong><small>查看已收录钓点的天气</small></span><span class="environment-location__selected" id="environmentSpotSelected" hidden>当前</span></button>
+      </div>
+     </div>
+    </div>
+   </header>
+   {% else %}
+   <header class="environment-card__head"><div><p class="environment-eyebrow" id="weatherTitle">当前天气</p><div class="environment-city"><h3 id="environmentCity">正在确定城市…</h3><button class="btn btn-secondary" id="environmentCityOpen" type="button" aria-haspopup="dialog"{% if spot_id is defined %} hidden{% endif %}><i class="fas fa-arrow-right-arrow-left" aria-hidden="true"></i>切换城市</button></div></div><span class="environment-badge" id="weatherOrigin">自动加载</span></header>
+   {% endif %}
+   {% if spot_id is not defined %}
+   <div id="weatherReadings" class="weather-assistant__readings" aria-busy="true">
+    <div class="weather-assistant__overview">
+     <div class="environment-temperature">
+      <span class="environment-weather__icon" id="environmentWeatherIcon">{{ brand_icon('unknown','hero') }}</span>
+      <div class="environment-temperature__copy">
+       <div class="environment-temperature__primary">
+        <strong id="environmentTemperature">—</strong>
+        <p id="environmentCondition">正在获取天气</p>
+       </div>
+       <small class="environment-temperature__apparent">体感 <span id="environmentApparent">暂无</span></small>
+      </div>
+     </div>
+     <div class="weather-assistant__assessment" id="environmentAssessment" data-assessment="unknown" role="status">
+      <div class="weather-assistant__assessment-top">
+       <span class="weather-assistant__assessment-label">出钓评估</span>
+       <strong id="environmentAssessmentState" data-status-badge="unknown">暂无法评估</strong>
+      </div>
+      <p id="environmentAssessmentBasis">正在获取天气</p>
+     </div>
+    </div>
+    <ul class="weather-assistant__hazards" id="environmentHazards" aria-label="重要天气风险" aria-live="polite" hidden></ul>
+    <dl class="weather-assistant__metrics environment-instrument-grid">
+     <div class="environment-instrument-tile environment-instrument-tile--key">
+      <dt><i class="fas fa-gauge-high" aria-hidden="true"></i><span id="environmentPressureLabel">气压</span><span class="weather-assistant__pressure-short">气压</span></dt>
+      <dd id="environmentPressure">—</dd>
+      <dd class="weather-assistant__metric-note"><span class="weather-assistant__pressure-short" id="environmentPressureKind"></span><span id="environmentPressureTrend"></span></dd>
+     </div>
+     <div class="environment-instrument-tile environment-instrument-tile--key">
+      <dt><i class="fas fa-wind" aria-hidden="true"></i>风速 / 风向</dt>
+      <dd id="environmentWind">—</dd>
+      <dd class="weather-assistant__metric-note" id="environmentWindDirection"></dd>
+     </div>
+     <div class="environment-instrument-tile">
+      <dt><i class="fas fa-flag" aria-hidden="true"></i>阵风峰值</dt>
+      <dd id="environmentGusts">—</dd>
+      <dd class="weather-assistant__metric-note" id="environmentGustsNote"></dd>
+     </div>
+     <div class="environment-instrument-tile">
+      <dt><i class="fas fa-droplet" aria-hidden="true"></i>相对湿度</dt>
+      <dd id="environmentHumidity">暂无</dd>
+      <dd class="weather-assistant__metric-note" id="environmentHumidityNote"></dd>
+     </div>
+     <div class="environment-instrument-tile">
+      <dt><i class="fas fa-eye" aria-hidden="true"></i>能见度</dt>
+      <dd id="environmentVisibility">暂无</dd>
+      <dd class="weather-assistant__metric-note" id="environmentVisibilityNote"></dd>
+     </div>
+     <div class="environment-instrument-tile">
+      <dt><i class="fas fa-sun" aria-hidden="true"></i>紫外线</dt>
+      <dd id="environmentUV">—</dd>
+      <dd class="weather-assistant__metric-note"><span id="environmentUVLevel"></span><span id="environmentUVPeakInline"></span></dd>
+     </div>
+    </dl>
+    <div class="weather-assistant__guidance">
+     <div class="weather-assistant__strip-item weather-assistant__solar">
+      <i class="fas fa-clock" aria-hidden="true"></i>
+      <div class="weather-assistant__strip-body">
+       <strong>天光窗口</strong>
+       <span class="weather-assistant__solar-values"><span id="environmentSunrise">日出 暂无</span><span class="weather-assistant__sep" aria-hidden="true">·</span><span id="environmentSunset">日落 暂无</span></span>
+       <small class="weather-assistant__strip-hint">破晓与黄昏前后通常为近岸觅食窗口</small>
+      </div>
+     </div>
+     <div class="weather-assistant__strip-item weather-assistant__precipitation">
+      <i class="fas fa-cloud-rain" aria-hidden="true"></i>
+      <div class="weather-assistant__strip-body">
+       <strong>未来12小时降水</strong>
+       <span id="environmentRain">正在获取预报</span>
+       <ul id="environmentRainIntervals" hidden></ul>
+       <p id="environmentRainCoverage" hidden></p>
+      </div>
+     </div>
+     <div class="weather-assistant__strip-item weather-assistant__gear">
+      <i class="fas fa-vest" aria-hidden="true"></i>
+      <div class="weather-assistant__strip-body">
+       <strong>作钓防护</strong>
+       <span id="environmentClothing">正在获取体感</span>
+       <span class="weather-assistant__gear-sun"><span id="environmentSunAdvice">长时间在水边，备好帽子和防晒服。</span><span id="environmentUVFocus" hidden></span></span>
+      </div>
+     </div>
+    </div>
+   </div>
+   <p class="environment-location-status" id="environmentLocationStatus" role="status" hidden></p>
+   <div class="environment-weather__notice" id="environmentWeatherNotice" data-error="false">
+    <i class="fas fa-circle-info" id="environmentWeatherNoticeIcon" aria-hidden="true" hidden></i>
+    <div class="environment-weather__message" role="status" aria-live="polite" aria-atomic="true"><strong id="environmentWeatherErrorTitle"></strong><p id="environmentWeatherStatus">正在获取天气…</p></div>
+    <button class="btn btn-secondary environment-retry" id="environmentWeatherRetry" type="button" aria-label="重试获取天气" aria-describedby="environmentWeatherStatus" hidden><i class="fas fa-rotate-right" aria-hidden="true"></i><span id="environmentRefreshLabel">重试获取</span></button>
+   </div>
+   <details class="weather-details weather-assistant__details">
+    <summary aria-labelledby="environmentWeatherDetailsLabel" aria-describedby="environmentWeatherTime environmentWeatherScope">
+     <span class="weather-assistant__stamp"><time id="environmentWeatherTime"></time><span class="weather-assistant__scope" id="environmentWeatherScope">气象环境参考，不代表鱼口预测或出海安全许可</span></span>
+     <span class="weather-assistant__details-label" id="environmentWeatherDetailsLabel">判断依据与说明<i class="fas fa-chevron-down" aria-hidden="true"></i></span>
+    </summary>
+    <div class="weather-assistant__details-body">
+     <dl class="weather-assistant__details-grid">
+      <div><dt>今日最高紫外线</dt><dd id="environmentUVMax">暂无</dd></div>
+      <div><dt>观测与预报基准</dt><dd id="environmentObservation">正在读取</dd></div>
+     </dl>
+     <p id="environmentPressureDetail"></p>
+     <p id="environmentUVDetail"></p>
+     <section id="environmentRainDetail" hidden><h4>降水区间明细</h4><ul id="environmentRainDetailList"></ul></section>
+     <section><h4>出钓判断依据</h4><ul id="environmentAssessmentReasons"></ul></section>
+     <p id="environmentMarineAdvice"></p>
+     <p id="environmentClothingDetail"></p><p id="environmentSunDetail"></p>
+     <p id="environmentWarnings">官方气象预警未纳入评估，请查询当地气象部门的预警。</p>
+     <p>适用于一般陆地及岸边休闲垂钓的天气环境参考。船钓、矶钓、涉水及冰钓需另行判断现场安全。</p>
+     <p><a id="environmentSource" href="https://open-meteo.com/" target="_blank" rel="noopener">天气数据：Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>（已统一单位和时段）</p>
+    </div>
+   </details>
+   {% else %}
+   <div class="environment-weather__body" id="weatherReadings" aria-busy="true">
+    <div class="environment-temperature"><span class="environment-weather__icon" id="environmentWeatherIcon">{{ brand_icon('unknown','hero') }}</span><div><strong id="environmentTemperature">—<small>°C</small></strong><p id="environmentCondition">正在获取天气</p><small>体感 <span id="environmentApparent">未提供</span></small></div></div>
+    <dl class="environment-metrics environment-summary"><div><dt><i class="fas fa-wind" aria-hidden="true"></i>风速 / 风向</dt><dd><span id="environmentWind">—</span><small id="environmentWindDirection">—</small></dd></div><div><dt><i class="fas fa-droplet" aria-hidden="true"></i>降雨概率（预报）</dt><dd id="environmentRain">未提供</dd></div></dl>
+   </div>
+   <div class="environment-meta"><p id="environmentWeatherStatus" role="status">正在加载天气，无需先开启定位。</p><time id="environmentWeatherTime"></time></div>
+   <div class="environment-weather__foot">
+   <details class="weather-details">
+    <summary>天气详情</summary>
+   <p class="environment-time-note"><span id="environmentObservation"></span> <span id="environmentForecastTime"></span></p>
+
+    <dl class="environment-metrics"><div><dt><i class="fas fa-gauge-high" aria-hidden="true"></i>气压</dt><dd id="environmentPressure">—</dd><small id="environmentPressureTrend"></small></div><div><dt><i class="fas fa-droplet" aria-hidden="true"></i>湿度</dt><dd id="environmentHumidity">—</dd></div><div><dt><i class="fas fa-wind" aria-hidden="true"></i>阵风</dt><dd id="environmentGusts">未提供</dd></div><div><dt><i class="fas fa-eye" aria-hidden="true"></i>能见度（预报）</dt><dd id="environmentVisibility">未提供</dd></div></dl>
+   <section id="environmentHourlySection" hidden aria-label="未来十二小时天气预报"><h4 class="environment-hourly-title">未来 12 小时预报</h4><ol id="environmentHourly" class="environment-hourly" tabindex="0" aria-label="横向滚动查看逐小时天气"></ol></section>
+   <p id="environmentSun" class="environment-time-note"></p>
+    <p id="environmentMissing" class="environment-time-note"></p>
+   </details>
+
+   {% if spot_id is defined %}
+   <footer class="environment-actions"><button class="btn btn-secondary" id="environmentLocate" type="button"{% if spot_id is defined %} hidden{% endif %}><i class="fas fa-location-crosshairs" aria-hidden="true"></i>使用位置</button><button class="environment-retry" id="environmentWeatherRetry" type="button">重新获取</button><button class="btn btn-secondary" id="environmentSpotOpen" type="button"{% if spot_id is defined %} hidden{% endif %}>选择钓点</button>{% if spot_id is defined %}<a class="btn btn-secondary" href="/">去首页选择地区天气</a>{% endif %}</footer>
+   {% endif %}
+   </div>
+   {% endif %}
+  </article>
+  <article class="environment-card environment-marine" id="environmentMarine" {% if spot_id is defined %}hidden{% endif %} data-state="loading" aria-labelledby="environmentMarineTitle">
+   <header class="environment-card__head environment-marine__header">
+    <div class="environment-place">
+     <div class="environment-eyebrow-row">
+      <p class="environment-eyebrow" id="environmentMarineTitle">沿海海况</p>
+      <span class="environment-origin-pill" id="environmentSeaBasin">沿岸预报</span>
+     </div>
+     <h3 id="environmentSea">正在读取海域…</h3>
+    </div>
+    <div class="environment-place__actions">
+     <button class="btn btn-secondary" id="environmentRegionOpen" type="button" aria-haspopup="dialog"><i class="fas fa-map" aria-hidden="true"></i>切换海域</button>
+    </div>
+   </header>
+   {% if spot_id is not defined %}
+   <div class="environment-marine__quick" id="environmentMarineQuickRegions" role="group" aria-label="常用沿海海域快捷切换"></div>
+   {% endif %}
+   <div class="environment-marine__hero">
+    <div class="environment-marine__body">
+     <span class="environment-wave">{{ brand_icon('waves','hero') }}</span>
+     <div class="environment-marine__copy">
+      <p class="environment-marine__lead" id="environmentMarineLead">风浪、海温、涌浪与表层海流直览</p>
+      <p id="environmentMarineStatus" role="status">正在读取沿海海况预报…</p>
+     </div>
+    </div>
+    <div class="environment-marine__assessment" id="environmentMarineAssessment" data-assessment="unknown" role="status">
+     <div class="weather-assistant__assessment-top">
+      <span class="weather-assistant__assessment-label">近岸浪况</span>
+      <strong id="environmentWaveLevel" data-status-badge="unknown">待读取</strong>
+     </div>
+     <p id="environmentWaveBasis">按近岸网格波高与海面风速评估</p>
+    </div>
+   </div>
+   <dl class="environment-metrics environment-marine__metrics environment-instrument-grid" id="environmentMarineMetrics">
+    <div class="environment-instrument-tile environment-instrument-tile--key">
+     <dt><i class="fas fa-water" aria-hidden="true"></i>有效波高</dt>
+     <dd id="environmentWaveHeight">—</dd>
+     <dd class="environment-marine__note" id="environmentWaveNote">风浪高度待读取</dd>
+    </div>
+    <div class="environment-instrument-tile environment-instrument-tile--key">
+     <dt><i class="fas fa-wind" aria-hidden="true"></i>海面风速</dt>
+     <dd id="environmentMarineWind">—</dd>
+     <dd class="environment-marine__note" id="environmentMarineWindNote">风向与阵风待读取</dd>
+    </div>
+    <div class="environment-instrument-tile">
+     <dt><i class="fas fa-temperature-half" aria-hidden="true"></i>表层海温</dt>
+     <dd id="environmentSeaTemperature">—</dd>
+     <dd class="environment-marine__note" id="environmentSeaTempNote">近岸表层水温</dd>
+    </div>
+    <div class="environment-instrument-tile">
+     <dt><i class="fas fa-wave-square" aria-hidden="true"></i>浪向 / 周期</dt>
+     <dd id="environmentWaveDetail">—</dd>
+     <dd class="environment-marine__note" id="environmentWaveDirNote">主浪来向与周期</dd>
+    </div>
+    <div class="environment-instrument-tile">
+     <dt><i class="fas fa-chart-line" aria-hidden="true"></i>涌浪 / 周期</dt>
+     <dd id="environmentSwellDetail">—</dd>
+     <dd class="environment-marine__note" id="environmentSwellNote">外海涌浪参考</dd>
+    </div>
+    <div class="environment-instrument-tile">
+     <dt><i class="fas fa-arrows-left-right" aria-hidden="true"></i>表层海流</dt>
+     <dd id="environmentCurrent">—</dd>
+     <dd class="environment-marine__note" id="environmentCurrentNote">流速与流向参考</dd>
+    </div>
+   </dl>
+   <div class="environment-marine__guidance">
+    <div class="weather-assistant__strip-item environment-marine__tide-strip">
+     <i class="fas fa-chart-area" aria-hidden="true"></i>
+     <div class="weather-assistant__strip-body">
+      <strong>潮汐与趋势</strong>
+      <span id="environmentTide">海况页提供高低潮时刻、潮差曲线及逐小时风浪趋势</span>
+     </div>
+    </div>
+    <div class="weather-assistant__strip-item environment-marine__tip-strip">
+     <i class="fas fa-anchor" aria-hidden="true"></i>
+     <div class="weather-assistant__strip-body">
+      <strong>海钓关注</strong>
+      <span id="environmentMarineTip">关注涨落潮转换窗口，礁石与防波堤作钓留意涌浪周期变化。</span>
+     </div>
+    </div>
+   </div>
+   <footer class="environment-marine__foot">
+    <div class="environment-marine__stamp">
+     <time id="environmentMarineTime"></time>
+     <span class="environment-marine__disclaimer">网格海洋预报 · 非岸边实测</span>
+    </div>
+    <div class="environment-actions">
+     <button class="btn btn-secondary environment-retry" id="environmentMarineRetry" type="button" hidden><i class="fas fa-rotate-right" aria-hidden="true"></i>重试</button>
+     <a class="btn btn-secondary environment-marine__link" id="environmentMarineLink" href="/marine">查看海况与潮汐<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+   </footer>
+  </article>
+ {% if spot_id is defined %}<details class="environment-advice"><summary>出钓提示与数据来源</summary><p id="environmentAdvice">数据不足，暂无法评估</p><small><a id="environmentSource" href="https://open-meteo.com/" target="_blank" rel="noopener">天气数据：Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>（已统一单位和时段） · 按可用预报阈值提示，不是官方气象预警；请同时查询当地预警。不预测鱼口，不作为出海安全许可。</small></details>{% endif %}
+ </div>
+ <noscript><p>启用 JavaScript 可自动查询默认城市天气，或直接<a href="/marine">查看沿海海况</a>。</p></noscript>
+</section>
+<dialog class="environment-dialog" id="environmentCityDialog" aria-labelledby="environmentCityDialogTitle">
+ <header><h2 id="environmentCityDialogTitle">选择天气地区</h2><button class="btn btn-ghost btn-icon" type="button" data-environment-close aria-label="关闭城市选择"><i class="fas fa-xmark" aria-hidden="true"></i></button></header>
+ <form id="environmentCitySearch"><label for="environmentCityQuery">搜索市、县、区或地点</label><div class="environment-search"><input class="form-control" id="environmentCityQuery" name="city" maxlength="60" placeholder="如：山东青岛市南区" autocomplete="off" required><button class="btn btn-primary" type="submit">搜索</button></div></form>
+ <p class="environment-dialog__hint">支持全国地名搜索，重名地区请补全省、市、县区。天气按所选位置查询，手选地区会在下次访问时优先显示。</p><div class="environment-city-presets" id="environmentCityPresets"></div>
+ <p id="environmentSearchStatus" role="status"></p><ul class="environment-search-results" id="environmentCityResults"></ul>
+</dialog>
+<dialog class="environment-dialog" id="environmentRegionDialog" aria-labelledby="environmentRegionDialogTitle">
+ <header><h2 id="environmentRegionDialogTitle">选择沿海海域</h2><button class="btn btn-ghost btn-icon" type="button" data-environment-close aria-label="关闭海域选择"><i class="fas fa-xmark" aria-hidden="true"></i></button></header>
+ <form id="environmentRegionForm"><label for="environmentRegionSelect">海岸区域</label><select class="form-select" id="environmentRegionSelect" required disabled><option value="">正在读取海域…</option></select><p id="environmentRegionStatus" role="status">读取可查询海域</p><div class="environment-actions"><button class="btn btn-primary" id="environmentRegionApply" type="submit" disabled>查看此海域</button><button class="btn btn-secondary" id="environmentRegionRetry" type="button" hidden>重新加载</button></div></form>
+ <p class="environment-dialog__hint">潮汐需在海况页登录后按需查询。</p>
+</dialog>
+
+<dialog class="environment-dialog" id="environmentSpotDialog" aria-labelledby="environmentSpotDialogTitle">
+ <header><h2 id="environmentSpotDialogTitle">选择钓点天气</h2><button class="btn btn-ghost btn-icon" type="button" data-environment-close aria-label="关闭钓点选择"><i class="fas fa-xmark" aria-hidden="true"></i></button></header>
+ <p id="environmentSpotStatus" role="status">读取已收录钓点</p><ul class="environment-search-results" id="environmentSpotResults"></ul>
+</dialog>

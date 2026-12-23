@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · 渔迹录 AnglrLog{% endblock %}
+{% block content %}
+<div class="container-app compliance-page">
+    <header class="page-head"><div class="page-head__text"><h1 class="page-head__title">{{ title }}</h1><p class="page-head__sub">渔迹录 AnglrLog</p></div></header>
+    <article class="card card-body stack compliance-content">
+    {% if page == 'privacy' %}
+        <section><h2>运营者和联系信息</h2><p>运营者：[运营者名称]。联系方式：{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}联系邮箱暂未配置{% endif %}。本政策说明渔迹录处理信息的范围和用途，运营者信息及保存期限将在正式发布前确认。</p></section>
+        <section><h2>收集的信息与用途</h2><ul><li>邮箱、昵称、密码的安全哈希及协议同意记录，用于账户创建、登录和账户安全。已有手机号登录账户继续使用已提供的手机号。</li><li>邮箱验证码用于确认注册者拥有邮箱，验证码仅保留短期有效的校验摘要。</li><li>你主动上传或填写的钓点、出钓手记、论坛帖子、评论、图片等，用于记录、交流与内容管理。</li><li>在你授权后获取的位置，用于地图定位、钓点及天气查询。位置和图片的公开以站点的共享、审核规则为准。</li><li>举报信息与处理记录，用于内容安全审核和反馈。</li></ul></section>
+        <section><h2>信息保存期限</h2><p>账户及用户主动保存的内容在提供相应服务所需期间保存。邮箱验证码有效期为 10 分钟。账户注销后的数据与备份保留期限：[保存期限]，运营者确认后补充具体期限和删除流程。</p></section>
+        <section><h2>访问、更正、注销和删除</h2><p>你可以在个人页面管理已提供的资料及发布的内容。如需注销账号、删除个人数据或撤回授权，请通过<a href="/contact">联系与反馈</a>提供可验证的账号信息。工作人员核对账号归属后处理，并说明必要的保留事项及处理结果。</p></section>
+        <section><h2>第三方服务</h2><p>地图与地理查询使用天地图，天气预报使用 Open-Meteo、MET Norway 等数据源，沿海潮汐查询根据配置使用相应数据服务。邮箱验证码通过网易 163 邮箱的 SMTP 服务发送。查询时可能向相关服务提供必要的地点、时间或邮箱信息。</p></section>
+    {% elif page == 'terms' %}
+        <section><h2>账户规则</h2><p>请使用本人可控制的邮箱注册、妥善保管登录凭据，不得冒用他人身份或恶意注册。现有手机号账户可继续登录。</p></section>
+        <section><h2>内容发布与交流</h2><p>发布钓点、手记、照片、帖子和评论时，应确保内容真实合法、有权发布，尊重他人权益与隐私。不得发布违法违规、侵权、骚扰、垃圾广告等内容。发现问题可通过帖子举报入口或联系站点反馈。</p></section>
+        <section><h2>钓点信息及出行安全</h2><p>钓点准入、坐标、天气、海况及用户分享资料仅供参考，可能因季节、管控或现场情况变化。出发前请自行确认当地规定，遵守禁钓规定并办理所需许可或购票，评估天气、水位、风浪等现场风险。</p></section>
+        <section><h2>违规处理与申诉</h2><p>管理员根据举报和实际核实情况，可以审核、下架违规内容，并按账户管理规则限制有关功能。对处理结果有异议，可以通过<a href="/contact">联系与反馈</a>说明相关内容、账号与依据。</p></section>
+        <section><h2>联系信息</h2><p>运营者：[运营者名称]。联系邮箱：{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}联系邮箱暂未配置{% endif %}。</p></section>
+    {% else %}
+        <section><h2>联系邮箱</h2><p>{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}联系邮箱暂未配置{% endif %}</p><p>可通过上述邮箱提交联系、反馈、隐私请求及账号注销申请。</p></section>
+        <section><h2>如何反馈</h2><p>反馈钓点错误时，请提供钓点链接、需修正的信息及真实依据。反馈账号、隐私与注销问题时，请说明请求及相关账号，勿发送密码或验证码。举报具体帖子请优先使用帖子详情页的举报入口。</p></section>
+    {% endif %}
+        <nav class="site-footer__links" aria-label="站点协议"><a href="/privacy">隐私政策</a><a href="/terms">用户协议</a><a href="/contact">联系与反馈</a></nav>
+    </article>
+</div>
+{% endblock %}

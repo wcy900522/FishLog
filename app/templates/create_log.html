@@ -1,0 +1,467 @@
+{% extends "base.html" %}
+{% block body_class %}page-data page-form{% endblock %}
+{% from "_macros.html" import page_head %}
+
+{% block title %}记一笔 - 渔迹录{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/pages/forms.css?v={{ theme_v }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-app">
+    {% call page_head('记录一次出钓', icon='fa-pen', sub='填写钓点、时间和时长。鱼获与装备选填。', eyebrow='我的记录') %}
+        <a class="btn btn-secondary" href="/logs"><i class="fas fa-list"></i>我的记录</a>
+    {% endcall %}
+
+    <div class="form-layout">
+        <form id="logForm" class="card reveal" novalidate>
+            <div class="card-body">
+                <fieldset class="form-section">
+                    <legend><i class="fas fa-location-dot" aria-hidden="true"></i>基本信息<small>必填</small></legend>
+                    <div class="form-grid">
+                        <div class="span-all">
+                            <label for="spot" class="form-label req">钓点</label>
+                            <input type="search" id="recordSpotSearch" class="form-control mb-2" placeholder="搜索公开钓点或我的钓点" aria-label="搜索钓点"><select class="form-select" id="spot" name="spot_id" required>
+                                <option value="">请选择钓点</option>
+                            </select>
+                            <span class="form-hint"><a href="/spots">新增钓点</a></span>
+                        </div>
+                        <div>
+                            <label for="fishing_at" class="form-label req">出钓时间（北京时间）</label>
+                            <input type="datetime-local" class="form-control" id="fishing_at" name="fishing_at" required>
+                        </div>
+                        <div>
+                            <label for="duration" class="form-label req">钓了多久（小时）</label>
+                            <input type="number" class="form-control" id="duration" name="duration" min="0.1" max="24" step="0.1" placeholder="如：3.5" inputmode="decimal" required>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend><i class="fas fa-fish" aria-hidden="true"></i>渔获<small>选填</small></legend>
+                    <div class="form-grid">
+                        <div class="span-all">
+                            <label for="species" class="form-label">鱼种</label>
+                            <input type="text" class="form-control" id="species" name="species" placeholder="如：鲤鱼、草鱼" autocomplete="off">
+                            <div class="species-picker" id="speciesPicker" aria-label="常见鱼种快选">
+                                <div class="species-picker__group">
+                                    <span class="species-picker__label">常见台钓鱼种</span>
+                                    <div class="chip-row" id="floatSpeciesChips"></div>
+                                </div>
+                                <div class="species-picker__group">
+                                    <span class="species-picker__label">常见路亚鱼种</span>
+                                    <div class="chip-row" id="lureSpeciesChips"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="quantity" class="form-label">渔获数量（条）</label>
+                            <input type="number" class="form-control" id="quantity" name="quantity" min="0" placeholder="0" inputmode="numeric">
+                        </div>
+                        <div>
+                            <label for="weight" class="form-label">总重量（kg）</label>
+                            <input type="number" class="form-control" id="weight" name="weight" min="0" step="0.01" placeholder="如：3.5" inputmode="decimal">
+                        </div>
+                        <div class="span-all">
+                            <label for="bait" class="form-label">饵料</label>
+                            <input type="text" class="form-control" id="bait" name="bait" placeholder="如：玉米、蚯蚓">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <details class="form-more">
+                    <summary>环境水情<small>选填，展开补充</small></summary>
+                <fieldset class="form-section">
+                    <legend class="visually-hidden"><i class="fas fa-water" aria-hidden="true"></i>环境水情<small>天气自动记录</small></legend>
+                    <div class="form-grid">
+                        <div class="span-all">
+                            <label for="tide" class="form-label">潮汐 / 水情</label>
+                            <input type="text" class="form-control" id="tide" name="tide" placeholder="如：涨潮、退潮、轻微走水">
+                            <span class="form-hint">保存时会尝试获取钓点的当前天气；补记历史出钓时，可在备注中写明当时天气。</span>
+                        </div>
+                    </div>
+                </fieldset>
+                </details>
+
+                {% if sea_public_enabled is defined and sea_public_enabled() %}{% include '_sea_catch_form.html' %}{% endif %}
+                <details class="form-more">
+                    <summary>装备<small>选填，展开补充</small></summary>
+                <fieldset class="form-section">
+                    <legend class="visually-hidden"><i class="fas fa-toolbox" aria-hidden="true"></i>装备<small>选填</small></legend>
+                    <div class="form-grid form-grid--3">
+                        <div>
+                            <label for="rod" class="form-label">鱼竿</label>
+                            <input type="text" class="form-control" id="rod" name="rod" placeholder="如：ML 直柄">
+                        </div>
+                        <div>
+                            <label for="line_group" class="form-label">线组</label>
+                            <input type="text" class="form-control" id="line_group" name="line_group" placeholder="如：PE 0.8 + 碳线 2.0">
+                        </div>
+                        <div>
+                            <label for="equipment" class="form-label">装备组合</label>
+                            <input type="text" class="form-control" id="equipment" name="equipment" placeholder="如：水滴轮 + 亮片">
+                        </div>
+                    </div>
+                </fieldset>
+                </details>
+
+                <fieldset class="form-section">
+                    <legend><i class="fas fa-camera" aria-hidden="true"></i>照片与备注<small>选填</small></legend>
+                    <div class="form-grid">
+                        <div class="span-all">
+                            <label for="logImages" class="form-label">出钓照片</label>
+                            <label class="dropzone" id="logDropzone">
+                                <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
+                                <strong>点击或拖拽照片到这里</strong>
+                                <small>可拍照或从相册选择，最多 3 张</small>
+                                <input type="file" id="logImages" accept="image/*" capture="environment" multiple>
+                            </label>
+                            <label><input type="checkbox" id="photoConsent"> 允许审核后公开本次上传的照片</label>
+                            <label><input type="checkbox" id="catchConsent"> 允许审核后公开本条鱼获</label>
+                            <div class="photo-preview" id="logPhotoPreview"></div>
+                        </div>
+                        <div class="span-all">
+                            <label for="note" class="form-label">备注</label>
+                            <textarea class="form-control" id="note" name="note" rows="3" placeholder="鱼口时段、钓位、天气变化……记下来，下次好翻"></textarea>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="form-feedback" role="alert" tabindex="-1" hidden></div>
+                <div class="form-actions">
+                    <a href="/logs" class="btn btn-secondary">取消</a>
+                    <button type="submit" class="btn btn-primary" id="submitBtn"><i class="fas fa-save"></i>保存记录</button>
+                </div>
+            </div>
+            <details class="taxonomy-panel">
+                <summary>作钓分类</summary>
+                <p class="form-hint">按实际作钓情况选择。目标鱼种与实际鱼获分别记录。</p>
+                <div id="logTaxonomyFields"></div>
+            </details>
+        </form>
+
+        <aside class="form-layout__aside">
+            <div class="card form-aside-card reveal">
+                <div class="card-body">
+                    <h2 class="form-aside-card__title"><i class="fas fa-location-dot" aria-hidden="true"></i>钓点预览</h2>
+                    <div class="spot-preview" id="spotPreview">
+                        <span class="spot-preview__empty">选了钓点，这里就会显示它的信息。</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card form-aside-card form-aside-card--secondary reveal">
+                <div class="card-body">
+                    <h2 class="form-aside-card__title"><i class="fas fa-list-check" aria-hidden="true"></i>保存前检查</h2>
+                    <ul class="form-checklist" id="formChecklist">
+                        <li data-field="spot"><i class="fas fa-circle-check" aria-hidden="true"></i>选择钓点</li>
+                        <li data-field="fishing_at"><i class="fas fa-circle-check" aria-hidden="true"></i>填写出钓时间</li>
+                        <li data-field="duration"><i class="fas fa-circle-check" aria-hidden="true"></i>填写时长</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card form-aside-card form-aside-card--secondary card--muted reveal">
+                <div class="card-body">
+                    <h2 class="form-aside-card__title"><i class="fas fa-cloud-sun" aria-hidden="true"></i>天气自动补上</h2>
+                    <p>仅临近当前时刻的出钓会附上保存时天气参考。补录往日记录时不会使用当前天气。</p>
+                    <p>数量留空表示未记录，填 0 表示本次没有鱼获。</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if sea_public_enabled is defined and sea_public_enabled() %}{% include '_taxonomy_assets.html' %}
+<script src="/static/js/sea-catch-form.js?v=5"></script>{% endif %}
+<script>
+    let logTaxonomy;
+    document.addEventListener('DOMContentLoaded', () => initLogTaxonomy());
+    function initLogTaxonomy(initial = []) {
+        const root = document.getElementById('logTaxonomyFields');
+        return AnglrTaxonomy.mount(root, ['channel','topic','method','rig','presentation','scene','water_type','season','time_period','target_species','equipment_type','bait_type'],
+            {primary:true, initial}).then(value => { logTaxonomy = value; })
+            .catch(() => { root.textContent = '暂时无法加载分类'; });
+    }
+
+    const MAX_LOG_PHOTOS = 3;
+    const COMMON_FLOAT_SPECIES = ['鲫鱼', '鲤鱼', '草鱼', '青鱼', '鳊鱼', '鲢鳙', '翘嘴', '罗非'];
+    const COMMON_LURE_SPECIES = ['鲈鱼', '黑鱼', '鳜鱼', '翘嘴', '马口', '军鱼', '鲶鱼', '海鲈'];
+    let selectedSpecies = new Set();
+    let spotsById = new Map();
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            redirectToLogin('请先登录');
+            return;
+        }
+
+        loadSpots();
+        AnglrWorkflow.connectDraft(document.getElementById('logForm'));
+        AnglrWorkflow.suggestions();
+        AnglrWorkflow.previousSubmission(document.getElementById('logForm'));
+        renderSpeciesChips();
+        setupDropzone();
+        document.getElementById('logImages').addEventListener('change', previewLogImages);
+        document.getElementById('species').addEventListener('input', syncSpeciesFromInput);
+        document.getElementById('spot').addEventListener('change', renderSpotPreview);
+        setupSpotSearch();
+        ['spot', 'fishing_at', 'duration'].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('input', updateChecklist);
+            el.addEventListener('change', updateChecklist);
+        });
+
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        document.getElementById('fishing_at').value = AnglrWorkflow.tripInput(now);
+        updateChecklist();
+
+        document.getElementById('logForm').addEventListener('submit', handleSubmit);
+    });
+
+    async function handleSubmit(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        form.classList.remove('was-validated');
+        if (!form.checkValidity()) {
+            form.classList.add('was-validated');
+            const firstInvalid = form.querySelector(':invalid');
+            if (firstInvalid) {
+                const details = firstInvalid.closest('details');
+                if (details) details.open = true;
+                firstInvalid.focus();
+            }
+            AnglrToast.warning('请先补全必填项');
+            return;
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        const value = id => document.getElementById(id).value;
+        if (submitBtn.disabled) return;
+        AnglrForm.message(form);
+        AnglrForm.busy(submitBtn, true, '正在保存…');
+
+        try {
+            const duration = hoursToMinutes(value('duration'));
+            const photoUrls = await uploadLogImages();
+            const payload = {
+                taxonomy:logTaxonomy?.read(),
+                ...await window.SeaCatchForm?.fields(value('spot')),
+                spot_id: parseInt(value('spot')),
+                fishing_at: AnglrWorkflow.tripISO(value('fishing_at')),
+                duration,
+                species: value('species') || null,
+                bait: value('bait') || null,
+                quantity: value('quantity') ? parseInt(value('quantity')) : null,
+                weight: value('weight') ? parseFloat(value('weight')) : null,
+                tide: value('tide') || null,
+                equipment: value('equipment') || null,
+                rod: value('rod') || null,
+                line_group: value('line_group') || null,
+                photo_urls: photoUrls,
+                consent_to_publish: document.getElementById('catchConsent').disabled ? undefined : document.getElementById('catchConsent').checked,
+                note: value('note') || null
+            };
+
+            payload.request_key=AnglrWorkflow.submissionKey(payload);
+            await apiFetch('/api/logs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            try {
+                sessionStorage.setItem('anglr.flash', '记录已保存');
+                // Every saved trip receives the same brief completion feedback.
+                sessionStorage.setItem('anglr.celebrate', JSON.stringify({ caught: (parseInt(value('quantity')) || 0) > 0 }));
+            } catch (err) { /* ignore */ }
+            AnglrWorkflow.clearDraft(); window.location.href = '/logs';
+        } catch (error) {
+            console.error('Error:', error);
+            if (error.message.includes('登录状态已失效')) {
+                redirectToLogin(error.message);
+                return;
+            }
+            AnglrForm.busy(submitBtn, false);
+            if(await AnglrWorkflow.previousSubmission(form))return;
+            AnglrToast.error('暂未确认保存结果：' + error.message);
+            AnglrForm.message(form, '内容已保留，可重试确认；同一份草稿不会重复保存。' + error.message);
+        }
+    }
+
+    function updateChecklist() {
+        document.querySelectorAll('#formChecklist li').forEach(li => {
+            const el = document.getElementById(li.dataset.field);
+            li.classList.toggle('is-done', !!(el && el.value && el.checkValidity()));
+        });
+    }
+
+    function renderSpotPreview() {
+        window.SeaCatchForm?.select(document.getElementById('spot').value);
+        const box = document.getElementById('spotPreview');
+        const spot = spotsById.get(String(document.getElementById('spot').value));
+        if (!spot) {
+            box.innerHTML = '<span class="spot-preview__empty">选了钓点，这里就会显示它的信息。</span>';
+            return;
+        }
+        const meta = [];
+        if (spot.city || spot.province) meta.push(`<span><i class="fas fa-map-pin"></i>${escapeHTML([spot.province, spot.city].filter(Boolean).join(' · '))}</span>`);
+        if (spot.water_type) meta.push(`<span><i class="fas fa-water"></i>${escapeHTML(spot.water_type)}</span>`);
+        if (spot.target_species) meta.push(`<span><i class="fas fa-fish"></i>${escapeHTML(spot.target_species)}</span>`);
+        box.innerHTML = `
+            <span class="spot-preview__name">${escapeHTML(spot.name)}</span>
+            <div class="spot-preview__meta">${meta.join('')}</div>
+            <a class="btn btn-ghost btn-sm" href="/spots/${spot.id}"><i class="fas fa-arrow-up-right-from-square"></i>查看钓点</a>
+        `;
+    }
+
+    function renderSpeciesChips() {
+        renderSpeciesChipGroup('floatSpeciesChips', COMMON_FLOAT_SPECIES);
+        renderSpeciesChipGroup('lureSpeciesChips', COMMON_LURE_SPECIES);
+    }
+
+    function renderSpeciesChipGroup(containerId, speciesList) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = speciesList.map(species => `
+            <button type="button" class="chip chip--sm" aria-pressed="false" data-species="${escapeHTML(species)}">${escapeHTML(species)}</button>
+        `).join('');
+        container.querySelectorAll('.chip').forEach(button => {
+            button.addEventListener('click', () => toggleSpecies(button.dataset.species));
+        });
+    }
+
+    function toggleSpecies(species) {
+        if (selectedSpecies.has(species)) selectedSpecies.delete(species);
+        else selectedSpecies.add(species);
+        document.getElementById('species').value = Array.from(selectedSpecies).join('、');
+        updateSpeciesChipState();
+    }
+
+    function syncSpeciesFromInput() {
+        const values = document.getElementById('species').value
+            .split(/[、,，\s]+/)
+            .map(value => value.trim())
+            .filter(Boolean);
+        selectedSpecies = new Set(values);
+        updateSpeciesChipState();
+    }
+
+    function updateSpeciesChipState() {
+        document.querySelectorAll('#speciesPicker .chip').forEach(button => {
+            button.setAttribute('aria-pressed', selectedSpecies.has(button.dataset.species) ? 'true' : 'false');
+        });
+    }
+
+    function setupDropzone() {
+        const zone = document.getElementById('logDropzone');
+        const input = document.getElementById('logImages');
+        ['dragenter', 'dragover'].forEach(evt => zone.addEventListener(evt, e => { e.preventDefault(); zone.classList.add('is-over'); }));
+        ['dragleave', 'drop'].forEach(evt => zone.addEventListener(evt, e => { e.preventDefault(); zone.classList.remove('is-over'); }));
+        zone.addEventListener('drop', e => {
+            if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+            input.files = e.dataTransfer.files;
+            previewLogImages();
+        });
+    }
+
+    function renderLogPhotoPreview(urls) {
+        document.getElementById('logPhotoPreview').innerHTML = urls.map(url => `
+            <div class="photo-preview__item"><img src="${escapeHTML(url)}" alt="出钓照片"></div>
+        `).join('');
+    }
+
+    function hoursToMinutes(value) {
+        const hours = parseFloat(value);
+        if (!Number.isFinite(hours) || hours <= 0) {
+            throw new Error('请填一个合理的时长（小时）');
+        }
+        return Math.round(hours * 60);
+    }
+
+    function previewLogImages() {
+        const input = document.getElementById('logImages');
+        const files = Array.from(input.files || []);
+        if (files.length > MAX_LOG_PHOTOS) {
+            AnglrToast.warning(`最多上传 ${MAX_LOG_PHOTOS} 张出钓照片`);
+            input.value = '';
+            renderLogPhotoPreview([]);
+            return;
+        }
+        renderLogPhotoPreview(AnglrMedia.previewURLs(files));
+    }
+
+    const uploadedFiles = new WeakMap();
+    async function uploadLogImages() {
+        const files = Array.from(document.getElementById('logImages').files || []);
+        if (files.length > MAX_LOG_PHOTOS) {
+            throw new Error(`最多上传 ${MAX_LOG_PHOTOS} 张出钓照片`);
+        }
+        const urls = [];
+        for (const file of files) {
+            const consent=document.getElementById('photoConsent').checked;
+            const saved=uploadedFiles.get(file);
+            if(saved && saved.consent===consent){urls.push(saved.url);continue;}
+            const formData = new FormData();
+            formData.append('image', file);
+            formData.append('consent', document.getElementById('photoConsent').checked);
+            const result = await apiFetch('/api/logs/images', { method: 'POST', body: formData });
+            uploadedFiles.set(file,{consent,url:result.url});
+            urls.push(result.url);
+        }
+        return urls;
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[char]));
+    }
+
+    async function loadSpots() {
+        try {
+            const wanted=new URLSearchParams(location.search).get('spot_id')||AnglrWorkflow.readDraft()?.fields.spot;
+            const spots = await AnglrWorkflow.recordSpots(null,wanted);
+            const spotSelect = document.getElementById('spot');
+            spots.forEach(spot => {
+                spotsById.set(String(spot.id), spot);
+                const option = document.createElement('option');
+                option.value = spot.id;
+                option.textContent = `${spot.name} (${spot.city || '地区未填写'})${spot.publish_status==='archived'?' · 已归档':spot.publish_status!=='published'?' · 仅自己可用':''}`;
+                spotSelect.appendChild(option);
+            });
+
+            const spotId = wanted;
+            if (spotId && spotsById.has(spotId)) {
+                spotSelect.value = spotId;
+            }
+            await AnglrWorkflow.restoreDraft(document.getElementById('logForm'));
+            await window.SeaCatchForm?.select(spotSelect.value);
+            AnglrWorkflow.restoreDraft(document.getElementById('logForm'), false);
+            renderSpotPreview();
+            updateChecklist();
+        } catch (error) {
+            console.error('Error:', error);
+            if (error.message.includes('登录状态已失效')) {
+                redirectToLogin(error.message);
+                return;
+            }
+            AnglrToast.error('钓点没加载出来：' + error.message);
+        }
+    }
+
+    function setupSpotSearch() {
+        const search=document.getElementById('recordSpotSearch');if(!search)return;
+        let timer,version=0;
+        search.addEventListener('input',()=>{clearTimeout(timer);const seq=++version;timer=setTimeout(async()=>{
+            try {const select=document.getElementById('spot'), selected=select.value;
+                const rows=await AnglrWorkflow.recordSpots(typeof logId==='undefined'?null:logId,selected,search.value.trim());
+                if(seq!==version)return;select.replaceChildren(new Option('请选择钓点',''));
+                rows.forEach(spot=>{spotsById.set(String(spot.id),spot);select.append(new Option(spot.name+(spot.publish_status==='published'?'':' · '+(spot.publish_status==='archived'?'已归档':'本人钓点')),spot.id));});select.value=selected;
+            }catch(e){AnglrToast.error(e.message);}
+        },300);});
+    }
+</script>
+{% endblock %}

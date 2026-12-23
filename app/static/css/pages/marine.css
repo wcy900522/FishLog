@@ -1,0 +1,208 @@
+.marine-page { min-height:60vh; }
+.page-marine .marine-hero {
+    max-width: calc(var(--container-max) - 2 * var(--container-pad));
+    width: calc(100% - 2 * var(--container-pad));
+    margin: clamp(12px, 1.6vw, 24px) auto 0;
+    border-radius: var(--radius-panel);
+}
+.marine-hero__inner { padding: clamp(16px, 2.5vw, 32px); }
+.marine-hero__brand { display:inline-flex; align-items:center; gap:.55rem; margin:0 0 10px; padding:7px 14px; border-radius:var(--r-pill); font-size:14px; font-weight:650; }
+.marine-hero h1 { margin:0 0 8px; color:var(--text-primary); font-size:clamp(2rem,3.7vw,3.25rem); font-weight:750; line-height:1.18; letter-spacing:-.025em; }
+.marine-hero .marine-hero__lead { max-width:44ch; margin:0 0 18px; color:var(--text-body-secondary); font-size:clamp(.95rem,1.3vw,1.1rem); line-height:1.55; }
+.marine-hero__actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+.marine-hero__actions .btn { display:inline-flex; min-height:44px; align-items:center; justify-content:center; gap:.5rem; padding-inline:18px; border-radius:11px; font-weight:650; }
+.marine-hero__features { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.marine-hero__features a { display:flex; min-width:0; min-height:68px; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--r-md); text-decoration:none; transition:border-color var(--motion-fast),background-color var(--motion-fast); }
+.marine-hero__features a > i { flex:none; font-size:1.25rem; }
+.marine-hero__features span { display:grid; gap:3px; min-width:0; }
+.marine-hero__features strong { overflow-wrap:anywhere; font-size:.9rem; font-weight:650; line-height:1.2; }
+.marine-hero__features small { color:var(--text-body-secondary); font-size:.75rem; line-height:1.25; }
+.marine-content { padding-block:24px 48px; }
+.marine-toolbar { display:flex; gap:12px; align-items:end; margin-bottom:12px; }
+.marine-toolbar label { flex:1; display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--text-body-secondary); }
+.marine-toolbar select { min-height:44px; max-width:100%; padding:8px 12px; border:1px solid var(--border-control); border-radius:8px; background:var(--surface-section); color:var(--text-primary); font:inherit; font-size:16px; }
+.marine-status,.marine-notice { padding:12px 16px; font-size:14px; line-height:1.75; border-radius:8px; background:var(--surface-section); color:var(--text-body-secondary); }
+.marine-notice { margin-block:20px; border-left:2px solid var(--status-warning); }
+.marine-grid-note,.marine-location-status { font-size:13px; color:var(--text-secondary); line-height:1.75; overflow-wrap:anywhere; }
+.marine-day-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-top:20px; }
+.marine-time-control { margin:16px 0; }
+.marine-time-control label { display:block; font-size:15px; margin-bottom:8px; }
+.marine-time-control input { width:100%; min-height:32px; accent-color:var(--action-primary); }
+.marine-current { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); margin:20px 0; border-block:1px solid var(--border-subtle); }
+.page-marine .marine-metric { display:grid; gap:8px; padding:16px; border:0; border-radius:0; background:var(--surface-section); }
+.page-marine .marine-metric + .marine-metric { border-left:1px solid var(--border-subtle); }
+.marine-metric i { color:var(--nature-muted); }
+.marine-metric span { font-size:14px; color:var(--text-secondary); }
+.page-marine .marine-metric strong { color:var(--text-primary); font-size:22px; font-variant-numeric:tabular-nums; }
+.marine-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+.marine-chart-card,.marine-tide-card { min-width:0; padding:24px; border-radius:0; border:0; border-top:1px solid var(--border-subtle); background:var(--surface-section); }
+.marine-section-head { display:flex; gap:12px; justify-content:space-between; flex-wrap:wrap; }
+.marine-section-head h2,.marine-tide-card h2 { font-size:22px; margin:8px 0 16px; }
+.data-source { font-size:13px; color:var(--text-secondary); }
+.marine-chart { position:relative; display:flex; gap:12px; overflow-x:auto; padding:12px 2px; scroll-snap-type:x mandatory; scroll-padding-inline:2px; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:var(--border-control) transparent; cursor:grab; user-select:none; }
+.marine-hour { display:flex; flex:0 0 128px; min-width:128px; min-height:120px; scroll-snap-align:start; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--border-subtle); border-radius:8px; background:transparent; color:var(--text-body-secondary); text-align:left; font-size:13px; }
+.marine-hour[aria-pressed=true] { border-color:var(--action-primary); background:var(--surface-hover); }
+.marine-hour time,.marine-hour small { white-space:nowrap; font-size:13px; }
+.marine-hour strong { font-size:16px; color:var(--text-primary); }
+.marine-plot { display:block; width:100%; height:auto; color:var(--action-primary); }
+.marine-plot path { fill:none; stroke:currentColor; stroke-width:2.5; }
+.marine-plot text { fill:var(--text-secondary); font-size:13px; }
+.marine-plot line { stroke:var(--border-subtle); stroke-width:1; }
+.marine-details { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:20px 0; gap:0; }
+.page-marine .marine-details > div { padding:16px 0; border:0; border-bottom:1px solid var(--border-subtle); border-radius:0; background:transparent; }
+.marine-details dt { font-size:14px; color:var(--text-secondary); font-weight:400; }
+.marine-details dd { margin:6px 0 0; font-size:16px; font-variant-numeric:tabular-nums; }
+.marine-empty { padding:24px; color:var(--text-body-secondary); }
+.tide-overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
+.tide-overview > div { display:flex; flex-direction:column; gap:8px; padding:16px; background:var(--surface-card); border-radius:8px; }
+.tide-overview span,.tide-overview small { font-size:13px; color:var(--text-secondary); }
+.tide-overview strong { font-size:20px; color:var(--text-primary); }
+.tide-days { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.tide-days [aria-pressed=true] { border-color:var(--action-primary); color:var(--text-primary); background:var(--surface-hover); }
+.tide-range { margin:16px 0 8px; font-size:15px; }
+#tidePlot { width:100%; display:block; max-height:330px; touch-action:pan-y; cursor:crosshair; }
+#tidePlot text { font-size:13px; fill:var(--text-secondary); }
+.tide-line { fill:none; stroke:var(--action-primary); stroke-width:3; }
+.tide-grid { stroke:var(--border-subtle); }
+.tide-extreme { fill:var(--status-info); stroke:var(--surface-card); stroke-width:2; }
+.tide-now { stroke:var(--action-support); stroke-dasharray:4 4; }
+#tideCursor { stroke:var(--action-primary); stroke-dasharray:3 3; }
+#tideDot { fill:var(--action-primary); stroke:var(--surface-card); stroke-width:2; }
+.tide-reading { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:15px; }
+.tide-reading output { font-weight:600; }
+#tideTime { width:100%; min-height:36px; accent-color:var(--action-primary); }
+.tide-events { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; }
+.tide-event { display:flex; flex:1; min-width:115px; gap:6px; flex-direction:column; padding:14px; border:1px solid var(--border-subtle); border-radius:8px; }
+.tide-event strong { font-size:20px; }
+.tide-event span,.tide-event small,.tide-source,.tide-copyright { font-size:13px; color:var(--text-secondary); }
+.tide-event.high { border-top:2px solid var(--nature-muted); }
+.tide-event.low { border-top:2px solid var(--status-info); }
+.tide-source { margin:16px 0; overflow-wrap:anywhere; }
+.tide-source summary { cursor:pointer; padding:12px 0; }
+@media (max-width:991.98px) {
+ .marine-current { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .page-marine .marine-metric:nth-child(4) { border-left:0; }
+ .marine-details { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:575.98px) {
+ .marine-content { padding-top:16px; }
+ .marine-toolbar { flex-wrap:wrap; gap:8px; }
+ .marine-toolbar label { flex-basis:100%; }
+ .marine-toolbar button { flex:1; font-size:14px; padding-inline:10px; }
+ .marine-current { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .page-marine .marine-metric:nth-child(odd) { border-left:0; }
+ .page-marine .marine-metric:nth-child(even) { border-left:1px solid var(--border-subtle); }
+ .page-marine .marine-metric { padding:14px; }
+ .marine-details { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .marine-chart-card,.marine-tide-card { padding:20px 12px; }
+ .tide-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .tide-overview .tide-trend { grid-column:1/-1; }
+ #tidePlot text { font-size:20px; }
+}
+
+@media (min-width: 1024px) {
+ .marine-toolbar label { flex:0 1 480px; }
+ .marine-current { margin-block:24px; }
+ .page-marine .marine-metric { padding:20px 24px; }
+}
+@media (min-width: 1440px) {
+ .marine-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); align-items:start; gap:32px; }
+
+
+}
+
+@media (max-width: 900px) {
+ .marine-hero__features { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+@media (max-width: 575.98px) {
+ .marine-hero__brand { margin-bottom:8px; padding:6px 11px; font-size:12px; }
+ .marine-hero h1 { margin-bottom:6px; font-size:clamp(1.8rem,8vw,2.2rem); }
+ .marine-hero .marine-hero__lead { margin-bottom:14px; font-size:15px; }
+ .marine-hero__actions { gap:8px; margin-bottom:14px; }
+ .marine-hero__actions .btn { flex:1 1 auto; min-height:44px; padding-inline:10px; font-size:14px; }
+ .marine-hero__features { gap:8px; }
+ .marine-hero__features a { min-height:62px; gap:8px; padding:9px 10px; }
+ .marine-hero__features a > i { font-size:1.1rem; }
+ .marine-hero__features strong { font-size:.84rem; }
+ .marine-hero__features small { font-size:.7rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .marine-hero__features a { transition:none; }
+}
+
+/* Full content width on desktop; native touch scrolling on small screens. */
+.marine-timeline { margin-top:20px; width:100%; max-width:none; min-width:0; }
+.marine-timeline h2 { font-size:20px; margin:0 0 6px; }
+.marine-timeline #timelineHelp { margin:0; font-size:14px; color:var(--text-secondary); }
+.marine-timeline .marine-section-head { align-items:center; flex-wrap:nowrap; }
+.timeline-controls { display:flex; gap:8px; flex:none; }
+.timeline-controls .btn { min-width:44px; min-height:44px; padding:8px; }
+.timeline-window { position:relative; min-width:0; }
+.timeline-window::before,.timeline-window::after { content:""; position:absolute; top:12px; bottom:12px; width:24px; z-index:1; pointer-events:none; opacity:0; transition:opacity var(--motion-fast); }
+.timeline-window::before { left:0; background:linear-gradient(90deg,var(--surface-page),transparent); }
+.timeline-window::after { right:0; background:linear-gradient(-90deg,var(--surface-page),transparent); }
+.timeline-window.has-earlier::before,.timeline-window.has-later::after { opacity:1; }
+.marine-chart.is-dragging,.marine-chart.is-coasting { scroll-snap-type:none; scroll-behavior:auto; }
+.marine-chart.is-dragging,.marine-chart.is-dragging * { cursor:grabbing; }
+.marine-hour { background:var(--surface-section); transition:background-color var(--motion-state),border-color var(--motion-state); }
+.marine-hour[aria-pressed="true"] { box-shadow:inset 0 -2px var(--action-primary); }
+.marine-hour:focus-visible { outline:2px solid var(--action-primary); outline-offset:-3px; }
+.marine-hour__label { font-size:12px; color:var(--text-secondary); }
+.marine-time-control { width:100%; max-width:none; }
+.marine-time-control label { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; }
+.marine-time-control input { min-height:44px; }
+.marine-current { min-height:120px; }
+@media (max-width:575.98px) {
+ .marine-timeline .marine-section-head { align-items:flex-start; }
+ .marine-timeline h2 { font-size:18px; }
+ .marine-timeline #timelineHelp { font-size:13px; }
+ .marine-hour { flex-basis:112px; min-width:112px; min-height:116px; padding:10px; }
+ .marine-chart { gap:8px; }
+ .timeline-controls { gap:4px; }
+ .page-marine .marine-metric strong { font-size:20px; overflow-wrap:anywhere; }
+}
+
+.marine-toolbar { flex-wrap:wrap; }
+.marine-toolbar label { min-width:0; flex:1 1 150px; }
+.marine-toolbar .marine-place-select { flex:2 1 280px; }
+@media (max-width:575.98px) { .marine-toolbar label,.marine-toolbar .marine-place-select { flex-basis:100%; } }
+
+.marine-overview { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.marine-overview h2 { margin:0; font-size:clamp(22px,3vw,30px); overflow-wrap:anywhere; }
+.marine-overview .btn { flex:none; }
+#marineOverviewTime { margin:4px 0; color:var(--text-body-secondary); font-variant-numeric:tabular-nums; }
+.marine-picker { margin-bottom:12px; }
+@media (min-width:576px) and (max-width:991.98px) { #marineCurrent { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.marine-picker .marine-toolbar { margin-top:8px; }
+.page-marine .marine-key { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.marine-current:empty { display:none; }
+.page-marine .marine-metric strong.is-missing { font-size:15px; font-weight:400; color:var(--text-secondary); }
+@media(min-width:992px) { #marineCurrent { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.wave-graph { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px; padding:6px; font:inherit; color:var(--text-body-secondary); font-size:13px; }
+.wave-axis,.wave-times { display:flex; justify-content:space-between; gap:6px; font-variant-numeric:tabular-nums; }
+.wave-axis { flex-direction:column; }
+.wave-times { grid-column:2; }
+.wave-field { position:relative; height:clamp(112px,16vw,180px); border-block:1px solid var(--border-subtle); }
+.wave-field .marine-plot { width:100%; height:100%; overflow:visible; color:var(--chart-wave); }
+#waveMarker,.wave-sample { position:absolute; width:10px; height:10px; border-radius:50%; background:var(--chart-wave); }
+#waveMarker { border:2px solid var(--text-primary); transform:translate(-50%,50%); }
+.wave-sample { width:5px; height:5px; transform:translate(-50%,-50%); }
+.wave-reading { margin:12px 0 0; font-size:14px; color:var(--text-body-secondary); }
+#waveReading { color:var(--text-primary); font-variant-numeric:tabular-nums; }
+
+/* Instruments share the weather metric scale without changing calculations. */
+.marine-metric > i { font-size:var(--icon-metric-size); color:var(--icon-color-primary); width:32px; line-height:1.2; }
+.page-marine .marine-key { border:1px solid var(--border-subtle); border-radius:var(--radius-panel); overflow:hidden; }
+.page-marine .marine-key .marine-metric { grid-template-columns:auto minmax(0,1fr); column-gap:16px; align-content:center; }
+.marine-key .marine-metric > i { grid-row:1/3; align-self:center; font-size:var(--icon-marine-size); width:60px; text-align:center; }
+.page-marine .marine-key .marine-metric strong { font-size:32px; letter-spacing:-.025em; }
+.marine-chart-card,.marine-tide-card { border:1px solid var(--border-subtle); border-radius:var(--radius-panel); }
+.marine-hour__label i { font-size:16px; color:var(--icon-color-secondary); }
+@media(max-width:575.98px) {
+ .page-marine .marine-key .marine-metric { display:flex; flex-direction:column; gap:8px; align-items:flex-start; padding:18px 14px; }
+ .marine-key .marine-metric > i { align-self:flex-start; font-size:36px; width:44px; }
+ .page-marine .marine-key .marine-metric strong { font-size:26px; }
+ .page-marine .marine-key .marine-metric strong.is-missing { font-size:15px; }
+}
