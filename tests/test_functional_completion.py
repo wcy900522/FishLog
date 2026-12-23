@@ -117,6 +117,61 @@ class FunctionalTest(unittest.IsolatedAsyncioTestCase):
         await self.request('DELETE','/api/admin/review/spots/10/public-position')
         public=await self.request('GET','/api/spots/10');self.assertIsNone(public['latitude'])
 
+    async def test_single_spot_review_and_optional_map(self):
+        self.spot.publish_status='pending_review'; self.db.commit()
+        path='/api/admin/review/spots/10'
+        await self.request('GET',path,code=403)
+        self.actor=self.admin
+        queue=await self.request('GET','/api/admin/review/spots?status=pending')
+        self.assertEqual(queue['pending_count'],1)
+        detail=await self.request('GET',path)
+        await self.request('PUT',path+'/decision',dict(version=detail['version'],action='publish'))
+        public=await self.request('GET','/api/spots/10')
+        self.assertIsNone(public['latitude'])
+        self.assertFalse(public['direct_navigation'])
+        await self.request('PUT',path+'/decision',dict(version=detail['version'],action='return',reason='资料需补充'),code=409)
+        detail=await self.request('GET',path)
+        payload=dict(version=detail['version'],action='publish',map_mode='grant',
+                     source=dict(kind='official',title='公开资料',url='https://example.org/source'),
+                     position=dict(accuracy='point',latitude=38,longitude=121,
+                                   expires_at=(datetime.now(timezone.utc)-timedelta(days=1)).isoformat()),
+                     fishing_status='confirmed_fishing')
+        await self.request('PUT',path+'/decision',payload,code=422)
+        unchanged=await self.request('GET',path)
+        self.assertEqual(unchanged['version'],detail['version'])
+        self.assertEqual(unchanged['sources'],[])
+        payload['position']['expires_at']=(datetime.now(timezone.utc)+timedelta(days=90)).isoformat()
+        await self.request('PUT',path+'/decision',payload)
+        public=await self.request('GET','/api/spots/10')
+        self.assertTrue(public['direct_navigation'])
+        detail=await self.request('GET',path)
+        await self.request('PUT',path+'/decision',dict(version=detail['version'],action='return',reason='补充资料'))
+        self.assertEqual(await self.request('GET','/api/spots'),[])
+        self.actor=self.owner
+        mine=await self.request('GET','/api/spots/mine')
+        self.assertEqual(mine[0]['review_return_reason'],'补充资料')
+        edited=await self.request('PUT','/api/spots/10',dict(name='湖泊修订',latitude=38,longitude=121,
+            coordinate_crs='WGS84',coordinate_source='manual_wgs84',water_type='lake'))
+        self.assertEqual(edited['publish_status'],'pending_review')
+
+    async def test_sea_review_requires_identity_and_rights_in_same_submission(self):
+        from app.models.sea import SeaSpotProfile
+        self.spot.publish_status='pending_review'
+        self.db.add(SeaSpotProfile(spot_id=10,role='fishing_spot'))
+        self.db.commit()
+        self.actor=self.admin
+        path='/api/admin/review/spots/10'
+        detail=await self.request('GET',path)
+        source=dict(kind='official',title='公开资料',url='https://example.org/source')
+        payload=dict(version=detail['version'],action='publish',source=source)
+        await self.request('PUT',path+'/decision',payload,code=422)
+        payload['rights_reviewed']=True
+        await self.request('PUT',path+'/decision',payload)
+        detail=await self.request('GET',path)
+        self.assertEqual(detail['publish_status'],'published')
+        self.assertEqual(len(detail['sources']),1)
+        self.assertEqual([(v['subject'],v['result']) for v in detail['verifications']],[('identity','verified')])
+
     async def test_comment_pages_preserve_counts_and_like_state(self):
         self.db.add(Post(id=1,user_id=1,title='test',content='text',tag='野钓',section='community'));self.db.flush()
         self.db.add_all([Comment(id=i,post_id=1,user_id=1,content='comment') for i in range(1,36)])

@@ -1,22 +1,22 @@
 {% extends 'base.html' %}
 {% from "_macros.html" import page_head %}
-{% block title %}内容与地图审核 · AnglrLog{% endblock %}
+{% block title %}钓点审核 · AnglrLog{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/pages/sea-admin.css?v=20261203-functional">
-<link rel="stylesheet" href="/static/css/pages/module-workspace.css?v=20261214-modules">
+<link rel="stylesheet" href="/static/css/pages/module-workspace.css?v=20261223-review">
 {% endblock %}
 {% block body_class %}module-workspace module-workspace--review{% endblock %}
 {% block content %}<div class="container-app sea-admin">
-{% call page_head('内容与地图审核', icon='fa-map-location-dot', sub='核对地点资料、公开位置和授权图片。', sub_id='reviewResultsSummary', compact=True) %}
+{% call page_head('钓点审核', icon='fa-map-location-dot', sub='待审核钓点、用户反馈和公开位置统一处理。', sub_id='reviewResultsSummary', compact=True) %}
     <a class="btn btn-secondary" href="/admin/post-reports">帖子举报审核</a>
     <a class="btn btn-secondary" href="/admin/sea">海钓资源管理</a>
-    <a class="btn btn-secondary" href="/admin/spot-catalog">地点资料审核</a>
+    <a class="btn btn-secondary" href="/admin/spot-catalog">资料导入与修订</a>
 {% endcall %}
 <p id="reviewStatus" role="status" tabindex="-1">正在核对权限…</p>
 <div id="reviewWorkspace" hidden>
+<section class="card card-body module-review-locations"><h2>钓点列表</h2><div class="module-review-split"><div><form id="reviewSearch" class="catalog-actions"><label>状态<select class="form-select" name="status"><option value="pending">待处理</option><option value="published">已公开</option><option value="unpublished">未公开</option><option value="all">全部</option></select></label><label>钓点名称<input class="form-control" name="q" type="search" maxlength="100"></label><button class="btn btn-secondary">搜索</button></form><div id="reviewSpots"></div><div class="catalog-actions"><button class="btn btn-secondary" id="reviewPrev">上一页</button><button class="btn btn-secondary" id="reviewNext">下一页</button></div></div><section id="positionEditor" aria-live="polite"></section></div></section>
 <details class="card card-body" id="sea-catch-review" data-root="/api/admin/review/catches"><summary>鱼获与照片审核（淡水及海钓）</summary><p role="status"></p><ul></ul><div><button class="btn btn-secondary" data-prev>上一页</button><button class="btn btn-secondary" data-next>下一页</button></div><article></article></details>
-<section class="card card-body module-review-locations"><h2>地点与公开位置</h2><div class="module-review-split"><div><form id="reviewSearch" class="catalog-actions"><label>地点名称<input class="form-control" name="q" type="search" maxlength="100"></label><button class="btn btn-secondary">搜索</button></form><div id="reviewSpots"></div><div class="catalog-actions"><button class="btn btn-secondary" id="reviewPrev">上一页</button><button class="btn btn-secondary" id="reviewNext">下一页</button></div></div><section id="positionEditor" aria-live="polite"></section></div></section>
-<section class="card card-body"><h2>已获授权的图片</h2><label>图片类型<select id="mediaKind" class="form-select"><option value="spots">钓点图片</option><option value="logs">鱼获图片</option><option value="fleet">船长图片</option></select></label><button class="btn btn-secondary" id="mediaLoad">查看图片</button><div id="reviewMedia" class="sea-fields"></div><div class="catalog-actions"><button class="btn btn-secondary" id="mediaPrev">上一页</button><button class="btn btn-secondary" id="mediaNext">下一页</button></div></section>
-<section class="card card-body"><h2>天气服务状态</h2><p id="weatherHealth" role="status"></p></section>
+<details class="card card-body"><summary>已获授权的图片</summary><label>图片类型<select id="mediaKind" class="form-select"><option value="spots">钓点图片</option><option value="logs">鱼获图片</option><option value="fleet">船长图片</option></select></label><button class="btn btn-secondary" id="mediaLoad">查看图片</button><div id="reviewMedia" class="sea-fields"></div><div class="catalog-actions"><button class="btn btn-secondary" id="mediaPrev">上一页</button><button class="btn btn-secondary" id="mediaNext">下一页</button></div></details>
+<details class="card card-body"><summary>天气服务状态</summary><p id="weatherHealth" role="status"></p></details>
 </div></div>{% endblock %}
-{% block extra_js %}<script src="/static/js/sea-catch-review.js?v=20261203-functional"></script><script src="/static/js/review.js?v=20261214-modules"></script>{% endblock %}
+{% block extra_js %}<script src="/static/js/sea-catch-review.js?v=20261203-functional"></script><script src="/static/js/review.js?v=20261223-review"></script>{% endblock %}

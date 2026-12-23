@@ -121,7 +121,22 @@
 .module-workspace--users .stat-tile__value { font-size: clamp(1.15rem,2vw,1.6rem); }
 .module-workspace--users .toolbar { margin-block: var(--sp-3); padding: var(--sp-3) 0; }
 .module-workspace--users .table-responsive { max-width: 100%; }
-.module-workspace--review #reviewSpots { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.module-workspace--review #reviewSpots { display: grid; gap: var(--sp-2); }
+.module-workspace--review .review-queue-item { display: grid; text-align: left; gap: .25rem; justify-items: start; width: 100%; }
+.module-workspace--review .review-queue-item small { color: var(--text-secondary); font-weight: normal; }
+.module-workspace--review .review-queue-item[aria-pressed="true"] { border-color: var(--accent, currentColor); outline: 1px solid currentColor; }
+.module-workspace--review .review-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem 1rem; }
+.module-workspace--review .review-facts dt { font-size: .85rem; color: var(--text-secondary); }
+.module-workspace--review .review-facts dd { margin: 0; white-space: pre-wrap; }
+.module-workspace--review .review-description { grid-column: 1 / -1; }
+.module-workspace--review .review-decision label { display: grid; gap: .35rem; }
+.module-workspace--review .review-decision { padding: var(--sp-3); }
+.module-workspace--review .review-decision h3 { margin-block: .25rem .5rem; }
+.module-workspace--review .review-decision textarea[name="reason"] { min-height: 60px; height: 64px; }
+.module-workspace--review .review-decision label:has(input[type="checkbox"]) { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; }
+.module-workspace--review .review-gallery { display: flex; gap: .5rem; flex-wrap: wrap; }
+.module-workspace--review .review-gallery img { width: 7rem; height: 6rem; object-fit: cover; border-radius: .5rem; }
+.module-workspace--review .review-actions { margin-block: .5rem 0; }
 .module-workspace--review .module-review-split { display: grid; gap: var(--sp-3); align-items: start; }
 .module-workspace--review .module-review-split > * { min-width: 0; }
 .module-workspace--review #positionEditor:empty { display: none; }
@@ -130,6 +145,7 @@
 .module-workspace--review #reviewMedia img { display: block; max-inline-size: 100%; height: auto; }
 
 @media (min-width: 768px) {
+    .module-workspace--review .review-facts { grid-template-columns: repeat(3,minmax(0,1fr)); }
     .module-workspace--species.page-catalog #speciesList { grid-template-columns: repeat(3,minmax(0,1fr)); }
     .module-workspace--growth .identity-card { grid-template-columns: auto minmax(12rem,1fr) minmax(16rem,1fr); }
     .module-workspace--growth .identity-card__progress { grid-column: 3; }

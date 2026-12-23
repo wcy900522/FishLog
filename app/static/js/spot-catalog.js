@@ -2,7 +2,7 @@
     'use strict';
     const types = {shore:['岸钓区域','fa-fish'],port:['渔港码头','fa-anchor'],island:['海岛','fa-mountain-sun'],marine_ranch:['海洋牧场','fa-water'],boat_area:['船钓海域','fa-ship'],fishing_service:['海钓服务','fa-compass']};
     const statuses = {confirmed_fishing:'可垂钓',conditional_fishing:'需许可或购票',prohibited:'禁钓',unknown:'待核实',restricted:'待核实',location_only:'待核实'};
-    const publish = {draft:'草稿',pending_review:'待审核',verified:'资料已核实',published:'已公开',outdated:'资料待更新',archived:'已归档'};
+    const publish = {draft:'未公开',pending_review:'待审核',verified:'资料已核实',published:'已公开',outdated:'资料待更新',archived:'已归档'};
     const sea = {bohai:'环渤海',northern_yellow_sea:'黄海北部'};
     const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     function matches(spot, {region='',type='',province='',city='',district='',confirmed=false,status=''}={}) {

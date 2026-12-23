@@ -14,6 +14,7 @@
 {% block content %}
 <div class="container-app container-app--wide">
     {% call page_head('发现钓点', icon='fa-map-location-dot', sub='正在加载…', sub_id='spotsSummary', compact=True) %}
+        <a class="btn btn-secondary" href="/admin/review" data-admin-only hidden>钓点审核</a>
         {% if sea_public_enabled is defined and sea_public_enabled() %}<a class="btn btn-secondary" href="/sea">海钓专区</a>{% endif %}
         <button class="btn btn-primary" id="addSpotBtn" type="button"><i class="fas fa-plus" aria-hidden="true"></i>新增钓点</button>
     {% endcall %}
@@ -195,7 +196,7 @@
 
 {% block extra_js %}
 {% include '_taxonomy_assets.html' %}
-<script src="/static/js/spot-catalog.js?v={{ theme_v }}"></script>
+<script src="/static/js/spot-catalog.js?v=20261223-review"></script>
 <script>
 const token = localStorage.getItem('token');
 const requestedSpotForm = new URLSearchParams(location.search).get('add');
@@ -1016,6 +1017,7 @@ function renderSpotCards(spots) {
                     </div>
                 </div>
                 ${SpotCatalog.summary(spot)}
+                ${spot.review_return_reason ? `<p class="spot-result__desc">退回原因：${escapeHTML(spot.review_return_reason)}。修改后保存即可重新送审。</p>` : ''}
                 <div class="spot-result__facts">
                     ${spot.target_species ? `<span><i class="fas fa-fish" aria-hidden="true"></i>${escapeHTML(spot.target_species)}</span>` : ''}
                     ${spot.best_season ? `<span><i class="fas fa-calendar-days" aria-hidden="true"></i>${escapeHTML(spot.best_season)}</span>` : ''}

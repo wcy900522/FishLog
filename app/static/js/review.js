@@ -1,58 +1,322 @@
 (() => {
- 'use strict';
- const $=id=>document.getElementById(id),root='/api/admin/review';let offset=0,mediaOffset=0,generation=0;
- const names={pending_review:'待审核',verified:'已核验',published:'已公开',archived:'已归档',unknown:'待核实',confirmed_fishing:'可作钓',conditional_fishing:'有条件开放',restricted:'限制开放',prohibited:'禁止作钓'};
- const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
- async function run(fn){try{await fn();}catch(e){$('reviewStatus').textContent=e.message;$('reviewStatus').focus();}}
- const button=(text,fn)=>{const b=node('button',text);b.type='button';b.className='btn btn-secondary';b.onclick=()=>run(async()=>{b.disabled=true;try{await fn();}finally{b.disabled=false;}});return b;};
- const req=(path,method='GET',body)=>apiFetch(root+path,{method,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
- function form(title,fields,submit){
-   const el=node('form');el.className='card card-body';el.append(node('h3',title));
-   for(const f of fields){const label=node('label',f.label),input=node(f.options?'select':f.type==='textarea'?'textarea':'input');input.className='form-control';input.name=f.name;
-     if(f.options){for(const [value,text] of f.options)input.append(new Option(text,value));}else input.type=f.type||'text';
-     input.required=!!f.required;if(f.step)input.step=f.step;if(f.value!=null)input.value=f.value;label.append(input);el.append(label);
-   }
-   const save=node('button','保存');save.className='btn btn-primary';el.append(save);el.onsubmit=e=>{e.preventDefault();run(async()=>{save.disabled=true;try{await submit(Object.fromEntries(new FormData(el)));$('reviewStatus').textContent='已保存';}finally{save.disabled=false;}});};return el;
- }
- async function spots(){const seq=++generation;const q=$('reviewSearch').elements.q.value.trim();const data=await req('/spots?'+new URLSearchParams({q,offset}));if(seq!==generation)return;
-   const summary=$('reviewResultsSummary');
-   if(summary)summary.textContent='本页 '+data.items.length+' 个地点 · '+data.items.filter(item=>item.status==='pending_review').length+' 项待审核';
-   $('reviewSpots').replaceChildren(...data.items.map(s=>button(s.name+' · '+(names[s.status]||s.status),()=>edit(s.id))));$('reviewPrev').disabled=!offset;$('reviewNext').disabled=!data.has_more;
- }
- async function edit(id){
-   const d=await req('/spots/'+id),box=$('positionEditor');box.replaceChildren(node('h2',d.name));
-   box.append(node('p','资料：'+(names[d.publish_status]||d.publish_status)+' · 准入：'+(names[d.fishing_status]||d.fishing_status)+' · 地图：'+(d.public_position?(d.public_position.accuracy==='point'?'点位授权':'区域参考授权')+'，到期 '+d.public_position.expires_at:'尚未授权')));
-   const manage=node('a','编辑资料与发布状态 →');manage.href=d.is_sea?'/admin/sea':'/admin/spot-catalog';box.append(manage);
-   if(d.public_position)box.append(button('撤回地图位置',async()=>{await req('/spots/'+id+'/public-position','DELETE');await edit(id);}));
-   if(d.publish_status==='archived'){box.append(node('p','归档地点保留历史资料，不再开放导航。'));return;}
-   box.append(form('1. 补充资料来源',[
-     {name:'kind',label:'来源类别',options:[['official','官方'],['operator','经营者'],['open_data','公开数据'],['community','钓友记录'],['unverified','未核实线索']]},
-     {name:'title',label:'来源名称',required:true},{name:'url',label:'来源链接',type:'url',required:true},{name:'notes',label:'说明',type:'textarea'}
-   ],async data=>{await req('/spots/'+id+'/sources','POST',data);await edit(id);}));
-   if(!d.sources.length){box.append(node('p','先添加真实来源，再核验位置和准入。'));return;}
-   const sources=d.sources.map(s=>[s.id,s.title+' · '+s.kind]);
-   const history=node('ul');for(const v of d.verifications)history.append(node('li',v.subject+' · '+v.result+' · '+v.notes));box.append(history);
-   box.append(form('2. 记录核验结论',[
-     {name:'source_id',label:'依据来源',options:sources},{name:'subject',label:'核验项目',options:[['identity','地点身份'],['position','坐标'],['access','准入'],['boarding','登船资格']]},
-     {name:'result',label:'结论',options:[['verified','已核验'],['unverified','未核实'],['restricted','限制开放'],['closed','已关闭']]},{name:'notes',label:'核验说明',type:'textarea',required:true}
-   ],async data=>{data.source_id=Number(data.source_id);await req('/spots/'+id+'/verifications','POST',data);await edit(id);}));
-   box.append(form('更新作钓准入状态',[{name:'fishing_status',label:'准入状态',options:[['unknown','待核实'],['confirmed_fishing','可作钓'],['conditional_fishing','有条件开放'],['restricted','限制开放'],['prohibited','禁止作钓']]},{name:'reason',label:'依据与说明',required:true,type:'textarea'}],async data=>{await req('/spots/'+id+'/access','PUT',data);await edit(id);}));
-   const pos=d.private_position||{};
-   const coords=[{name:'source_id',label:'坐标来源',options:sources},{name:'latitude',label:'纬度（WGS84）',type:'number',step:'any',required:true,value:pos.latitude??''},{name:'longitude',label:'经度（WGS84）',type:'number',step:'any',required:true,value:pos.longitude??''}];
-   box.append(form('3. 登记有来源的实际点位（内部）',coords,async data=>{await req('/spots/'+id+'/private-position','PUT',{...data,source_id:Number(data.source_id),coordinate_crs:'WGS84'});await edit(id);}));
-   box.append(form('4. 授权公开地图位置',[
-     ...coords,{name:'accuracy',label:'展示精度',options:[['area_reference','区域参考（不开放导航）'],['point','实际作钓点（须核验准入和坐标）']]},
-     {name:'expires_at',label:'授权到期时间',type:'datetime-local',required:true}
-   ],async data=>{await req('/spots/'+id+'/public-position','PUT',{...data,source_id:Number(data.source_id),expires_at:new Date(data.expires_at).toISOString()});await edit(id);}));
-   box.append(node('p','区域参考与实际点位分别审核。公开地图不等于地点已发布；过期、受限或撤回的位置不会开放导航。'));
- }
- async function media(){const kind=$('mediaKind').value,data=await req('/media?'+new URLSearchParams({kind,offset:mediaOffset}));
-   $('reviewMedia').replaceChildren(...data.items.map(item=>{const card=node('article'),a=node('a','查看授权原图');a.href=item.url;
-     const img=node('img');img.src=item.url;img.alt='待审核图片';img.style.cssText='max-width:180px;max-height:140px;object-fit:contain';a.prepend(img);
-     card.append(a,node('p',item.approved?'已审核':'待审核'),button(item.approved?'撤下图片':'核准图片',async()=>{await apiFetch('/api/media/'+item.key+'/review?approved='+(!item.approved),{method:'PUT'});await media();}));return card;}));
-   if(!data.items.length)$('reviewMedia').append(node('p','暂无已授权图片'));$('mediaPrev').disabled=!mediaOffset;$('mediaNext').disabled=!data.has_more;
- }
- $('reviewSearch').onsubmit=e=>{e.preventDefault();offset=0;run(spots);};$('reviewPrev').onclick=()=>{offset=Math.max(0,offset-24);run(spots);};$('reviewNext').onclick=()=>{offset+=24;run(spots);};
- $('mediaLoad').onclick=()=>{mediaOffset=0;run(media);};$('mediaPrev').onclick=()=>{mediaOffset=Math.max(0,mediaOffset-24);run(media);};$('mediaNext').onclick=()=>{mediaOffset+=24;run(media);};$('mediaKind').onchange=()=>{mediaOffset=0;run(media);};
- run(async()=>{const me=await apiFetch('/api/auth/me');if(!me.is_admin)throw Error('需要管理员权限');$('reviewWorkspace').hidden=false;$('reviewStatus').textContent='按资料、位置和图片分别审核。';await spots();const metrics=await req('/weather');$('weatherHealth').textContent=metrics.sample_count?'最近 '+metrics.sample_count+' 次请求：中位等待 '+metrics.p50_seconds+' 秒，95% 请求在 '+metrics.p95_seconds+' 秒内返回；正在刷新 '+metrics.active_requests+' 处天气。':'服务重启后尚无天气请求。';const id=new URLSearchParams(location.search).get('spot');if(id&&/^\d+$/.test(id))await edit(id);});
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const root = '/api/admin/review';
+    const names = {draft:'未公开',pending_review:'待审核',verified:'已核实，待公开',published:'已公开',outdated:'待复核',archived:'已归档',
+        unknown:'待核实',location_only:'仅地点资料',confirmed_fishing:'可作钓',conditional_fishing:'有条件开放',restricted:'限制开放',prohibited:'禁止作钓'};
+    const kinds = {official:'官方',operator:'经营者',open_data:'公开数据'};
+    const waterNames = {river:'河流',lake:'湖泊',reservoir:'水库',pond:'池塘',pay_pond:'黑坑',sea:'海水',brackish:'河口咸淡水',other:'其他'};
+    const coordinateNames = {manual_wgs84:'用户提供',browser_wgs84:'设备定位',tianditu_search:'天地图检索',tianditu_map:'地图选点',legacy_unverified:'历史坐标待核实'};
+    let offset = 0, mediaOffset = 0, activeId = null, busy = false;
+    const node = (tag, text) => {
+        const element = document.createElement(tag);
+        if (text !== undefined) element.textContent = text;
+        return element;
+    };
+    const status = text => $('reviewStatus').textContent = text;
+    async function run(action) {
+        if (busy) return;
+        busy = true;
+        $('reviewWorkspace').setAttribute('aria-busy','true');
+        try { await action(); }
+        catch (error) { status(error.message); $('reviewStatus').focus(); }
+        finally { busy = false; $('reviewWorkspace').removeAttribute('aria-busy'); }
+    }
+    const button = (text, action, style = 'secondary') => {
+        const b = node('button',text);
+        b.type = 'button';
+        b.className = 'btn btn-'+style;
+        b.onclick = () => run(async () => {
+            b.disabled = true;
+            try { await action(); } finally { b.disabled = false; }
+        });
+        return b;
+    };
+    const req = (path, method='GET', body) => apiFetch(root+path,{method,...(body?{
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+    function field(parent, name, label, options = {}) {
+        const wrapper = node('label',label);
+        const input = node(options.choices?'select':options.type==='textarea'?'textarea':'input');
+        input.className = options.type==='checkbox'?'form-check-input':options.choices?'form-select':'form-control';
+        input.name = name;
+        if (options.choices) {
+            for (const [value,text] of options.choices) input.append(new Option(text,value));
+        } else if (options.type !== 'textarea') input.type = options.type || 'text';
+        if (options.type==='checkbox') input.checked = !!options.value;
+        else input.value = options.value ?? '';
+        if (options.type==='number') input.step = 'any';
+        if (options.maxLength) input.maxLength = options.maxLength;
+        wrapper.append(input);
+        parent.append(wrapper);
+        return input;
+    }
+    function summary(data, showName=false) {
+        const list = node('dl');
+        list.className = 'review-facts';
+        const location=[...new Set([data.province,data.city,data.district].filter(Boolean))].join(' ');
+        const position=data.latitude!=null&&data.longitude!=null?data.latitude+', '+data.longitude+' ('+data.coordinate_crs+')':'';
+        const facts = [
+            ['钓点名称',showName?data.name:null],['所在地区',location],['水域类型',waterNames[data.water_type]||data.water_type],
+            ['提交坐标',position],['坐标来源',coordinateNames[data.coordinate_source]||data.coordinate_source],
+            ['目标鱼种',data.target_species],['适钓季节',data.best_season],['标签',data.tags],['地点介绍',data.description]
+        ];
+        for (const [label,value] of facts) {
+            if (value === null || value === undefined || value === '') continue;
+            const item = node('div');
+            if (label==='地点介绍') item.className='review-description';
+            item.append(node('dt',label),node('dd',String(value)));
+            list.append(item);
+        }
+        return list;
+    }
+    function link(text, href) {
+        const a = node('a',text);
+        a.href = href;
+        return a;
+    }
+    async function spots(autoOpen = true) {
+        const {q,status:filter} = $('reviewSearch').elements;
+        const data = await req('/spots?'+new URLSearchParams({q:q.value.trim(),status:filter.value,offset}));
+        $('reviewResultsSummary').textContent = '待处理 '+data.pending_count+' 个钓点';
+        $('reviewSpots').replaceChildren(...data.items.map(s => {
+            const b = button(s.name,()=>edit(s.id));
+            b.classList.add('review-queue-item');
+            b.dataset.spot = s.id;
+            b.append(node('small',[s.region,names[s.status]||s.status,s.feedback?s.feedback+' 条反馈':''].filter(Boolean).join(' · ')));
+            b.setAttribute('aria-pressed',String(s.id===activeId));
+            return b;
+        }));
+        $('reviewPrev').disabled = !offset;
+        $('reviewNext').disabled = !data.has_more;
+        if (!data.items.length) {
+            $('reviewSpots').append(node('p','当前没有符合条件的钓点。'));
+            if (autoOpen) $('positionEditor').replaceChildren();
+        } else if (autoOpen) await edit(data.items.some(s=>s.id===activeId)?activeId:data.items[0].id);
+    }
+    function localDate(value) {
+        const date = value?new Date(value):new Date(Date.now()+90*86400000);
+        return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    }
+    async function edit(id) {
+        activeId = Number(id);
+        const d = await req('/spots/'+id);
+        const box = $('positionEditor');
+        document.querySelectorAll('[data-spot]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.spot)===activeId)));
+        box.replaceChildren(node('h2',d.name));
+        const permit = d.public_position;
+        const activePermit = permit && new Date(permit.expires_at)>new Date();
+        box.append(node('p',[
+            names[d.publish_status]||d.publish_status,names[d.fishing_status]||d.fishing_status,
+            activePermit?(permit.accuracy==='point'?'实际钓位已授权':'区域位置已授权'):'地图位置未公开'
+        ].join(' · ')),summary(d));
+        const images = (d.image_url||'').split(',').filter(url=>/^\/media\/spots\/[a-f0-9]{32}$/.test(url));
+        if (images.length) {
+            const gallery = node('div');
+            gallery.className='review-gallery';
+            for (const url of images) {
+                const img=node('img');
+                img.src=url; img.alt='钓点提交图片'; img.loading='lazy';
+                gallery.append(img);
+            }
+            box.append(gallery);
+        }
+        if (d.feedback.length) {
+            const section = node('section');
+            section.className = 'card card-body';
+            section.append(node('h3','待处理反馈与修改'));
+            for (const r of d.feedback) {
+                const row = node('article');
+                row.append(node('p',r.reason));
+                if (r.proposal) row.append(summary(r.proposal,true),node('p','接受修改后，地图位置需要重新核对。'));
+                for (const accepted of [true,false]) {
+                    row.append(button(accepted?(r.proposal?'接受修改':'标记已核查'):'不采纳',async()=>{
+                        await apiFetch('/api/spot-catalog/corrections/'+r.id+'?accepted='+accepted,{method:'POST'});
+                        status('反馈已处理');
+                        await spots(false); await edit(id);
+                    }));
+                }
+                section.append(row);
+            }
+            box.append(section);
+        }
+        if (d.publish_status==='archived') {
+            box.append(node('p','该钓点已经归档。'));
+            return;
+        }
+        const form = node('form');
+        form.noValidate = true;
+        form.className='card card-body review-decision';
+        const isCatalog = d.catalog_key && !d.is_sea;
+        const catalog = d.catalog_data || {};
+        form.append(node('h3','审核决定'));
+        if (d.publication_errors.length) form.append(node('p','需要核对：'+d.publication_errors.join('；')));
+        if (d.is_sea || isCatalog) {
+            field(form,'rights','确认已核对资料公开授权',{type:'checkbox',value:isCatalog&&catalog.rights_cleared});
+        }
+        if (isCatalog) {
+            field(form,'rights_notes','使用授权说明',{type:'textarea',value:catalog.rights_notes,maxLength:2000});
+            field(form,'access_evidence','开放/进入条件依据',{type:'textarea',value:catalog.access_evidence,maxLength:2000});
+        }
+        const identity = d.verifications.filter(v=>v.subject==='identity').at(-1);
+        const identityNeeded = d.is_sea && identity?.result!=='verified';
+        const mode = field(form,'map_mode','地图展示方式',{choices:[
+            ['hidden','仅公开钓点资料（地图不显示坐标）'],...(activePermit&&d.publish_status==='published'?[['keep','保留已有地图授权']]:[]),
+            ['area_reference','公开区域参考位置'],['point','公开实际作钓点（可导航）']
+        ],value:activePermit&&d.publish_status==='published'?'keep':'hidden'});
+        const position = node('div');
+        position.className='sea-fields';
+        const areaReference = catalog.intake_area_reference;
+        const coords = permit || d.private_position || areaReference || d;
+        const trustedCoords = !!(permit || d.private_position || areaReference || d.coordinate_crs==='WGS84');
+        const latitude=field(position,'latitude','纬度（WGS84）',{type:'number',value:trustedCoords?coords.latitude:''});
+        const longitude=field(position,'longitude','经度（WGS84）',{type:'number',value:trustedCoords?coords.longitude:''});
+        const isAreaReference=coords.accuracy==='area_reference'||coords===areaReference||
+            (coords===d&&catalog.coordinate_accuracy==='area_reference');
+        field(position,'expires_at','授权截止时间',{type:'datetime-local',value:localDate(activePermit?permit.expires_at:null)});
+        const access = field(position,'fishing_status','实际作钓点准入',{choices:[
+            ['','请选择已核实的准入结论'],['confirmed_fishing','可作钓'],['conditional_fishing','有条件开放']
+        ],value:['confirmed_fishing','conditional_fishing'].includes(d.fishing_status)?d.fishing_status:''});
+        form.append(position);
+        const evidence = node('section');
+        evidence.className='review-evidence';
+        evidence.append(node('p','使用可靠来源确认地点身份、公开坐标或作钓准入。'));
+        const validSources = d.sources.filter(s=>Object.hasOwn(kinds,s.kind));
+        const catalogSources = (catalog.sources||[]).filter(s=>Object.hasOwn(kinds,s.source_type));
+        const source = field(evidence,'source_id','核验来源',{choices:[
+            ['','请选择来源'],...validSources.map(s=>[s.id,s.title+' · '+kinds[s.kind]]),
+            ...catalogSources.map((s,i)=>['catalog:'+i,s.title+' · 已导入来源']),['new','添加来源']
+        ],value:validSources.some(s=>s.id===coords.source_id)?coords.source_id:validSources.length?validSources[0].id:catalogSources.length?'catalog:0':'new'});
+        const sourceLink=node('a','查看来源网页');
+        sourceLink.target='_blank';
+        sourceLink.rel='noopener noreferrer';
+        evidence.append(sourceLink);
+        const newSource = node('div');
+        newSource.className='sea-fields';
+        field(newSource,'kind','来源类别',{choices:Object.entries(kinds),value:'official'});
+        field(newSource,'title','来源名称',{maxLength:100});
+        field(newSource,'url','公开来源网址',{type:'url'});
+        evidence.append(newSource);
+        form.append(evidence);
+        const reason = field(form,'reason','审核说明（退回时必填）',{type:'textarea',maxLength:500});
+        function sync() {
+            const grant = ['point','area_reference'].includes(mode.value);
+            position.hidden = !grant;
+            access.parentElement.hidden = mode.value!=='point';
+            evidence.hidden = !grant && !identityNeeded;
+            newSource.hidden = source.value!=='new';
+            const selected=source.value.startsWith('catalog:')?catalogSources[Number(source.value.split(':')[1])]:validSources.find(s=>String(s.id)===source.value);
+            sourceLink.hidden=true;
+            try {
+                const url=new URL(selected?.url);
+                if (['http:','https:'].includes(url.protocol)&&!url.username&&!url.password){
+                    sourceLink.href=url.href;sourceLink.hidden=false;
+                }
+            } catch (_) {}
+        }
+        mode.onchange = ()=>{
+            if (mode.value==='point'&&isAreaReference&&Number(latitude.value)===Number(coords.latitude)&&Number(longitude.value)===Number(coords.longitude)) {
+                latitude.value='';longitude.value='';
+            }
+            sync();
+        };
+        source.onchange = sync;
+        sync();
+        const actions = node('div');
+        actions.className='catalog-actions review-actions';
+        const approve = node('button',d.publish_status==='published'?'保存公开设置':'通过并公开');
+        approve.className='btn btn-primary';
+        approve.disabled=!!d.feedback.length;
+        actions.append(approve,button(d.publish_status==='published'?'撤下公开':'退回修改',async()=>{
+            if (!reason.value.trim()) { reason.focus(); throw Error('请填写退回原因'); }
+            if (d.publish_status==='published'&&!confirm('确认撤下此钓点的公开展示？')) return;
+            const result=await req('/spots/'+id+'/decision','PUT',{version:d.version,action:'return',reason:reason.value.trim()});
+            await afterDecision(result);
+        }));
+        form.append(actions);
+        form.onsubmit = event => {
+            event.preventDefault();
+            run(async()=>{
+                const value = name=>form.elements[name].value.trim();
+                const payload = {version:d.version,action:'publish',reason:value('reason'),rights_reviewed:!!form.elements.rights?.checked,
+                    map_mode:position.hidden?mode.value:'grant'};
+                if (isCatalog) Object.assign(payload,{rights_notes:value('rights_notes'),access_evidence:value('access_evidence')});
+                if (!evidence.hidden) {
+                    if (!source.value) throw Error('请选择可靠的核验来源');
+                    if (source.value==='new') payload.source={kind:value('kind'),title:value('title'),url:value('url')};
+                    else if (source.value.startsWith('catalog:')) {
+                        const selected=catalogSources[Number(source.value.split(':')[1])];
+                        payload.source={kind:selected.source_type,title:selected.title.slice(0,100),url:selected.url};
+                    }
+                    else payload.source_id=Number(source.value);
+                }
+                if (!position.hidden) {
+                    if (!value('latitude')||!value('longitude')||!value('expires_at')) throw Error('请填写公开坐标及授权截止时间');
+                    payload.position={accuracy:mode.value,latitude:value('latitude'),longitude:value('longitude'),expires_at:new Date(value('expires_at')).toISOString()};
+                    if (mode.value==='point') {
+                        if (!access.value) throw Error('请选择已核实的作钓准入结论');
+                        payload.fishing_status=access.value;
+                    }
+                }
+                approve.disabled=true;
+                try { await afterDecision(await req('/spots/'+id+'/decision','PUT',payload)); }
+                finally { approve.disabled=!!d.feedback.length; }
+            });
+        };
+        box.append(form);
+        const advanced = node('details');
+        advanced.append(node('summary','来源记录与资料修订'));
+        for (const s of d.sources) {
+            const p = node('p',s.title+' · '+s.kind+' · '+s.url);
+            advanced.append(p);
+        }
+        for (const s of catalogSources) {
+            const p=node('p',s.title+' · '+s.organization+' · '+s.url);
+            advanced.append(p);
+        }
+        for (const v of d.verifications) advanced.append(node('p',v.subject+' · '+v.result+' · '+v.notes));
+        if (d.catalog_key&&!d.is_sea) advanced.append(link('修订导入资料 →','/admin/spot-catalog?spot='+id));
+        if (d.is_sea) advanced.append(link('编辑海钓档案 →','/admin/sea?spot='+id));
+        advanced.append(button('归档钓点',async()=>{
+            if (!reason.value.trim()) { reason.focus(); throw Error('请在审核说明中填写归档原因'); }
+            if (!confirm('确认归档此钓点并撤下公开展示？')) return;
+            await afterDecision(await req('/spots/'+id+'/decision','PUT',{version:d.version,action:'archive',reason:reason.value.trim()}));
+        }));
+        box.append(advanced);
+    }
+    async function afterDecision(result) {
+        status(result.message);
+        activeId=null;
+        offset=0;
+        await spots();
+    }
+    async function media() {
+        const kind=$('mediaKind').value,data=await req('/media?'+new URLSearchParams({kind,offset:mediaOffset}));
+        $('reviewMedia').replaceChildren(...data.items.map(item=>{
+            const card=node('article'),img=node('img');
+            img.src=item.url;img.alt='待审核图片';img.style.cssText='max-width:180px;max-height:140px;object-fit:contain';
+            card.append(img,node('p',item.approved?'已审核':'待审核'),button(item.approved?'撤下图片':'核准图片',async()=>{
+                await apiFetch('/api/media/'+item.key+'/review?approved='+(!item.approved),{method:'PUT'});await media();
+            }));
+            return card;
+        }));
+        if(!data.items.length)$('reviewMedia').append(node('p','暂无已授权图片'));
+        $('mediaPrev').disabled=!mediaOffset;$('mediaNext').disabled=!data.has_more;
+    }
+    $('reviewSearch').onsubmit=e=>{e.preventDefault();run(async()=>{offset=0;activeId=null;await spots();});};
+    $('reviewSearch').elements.status.onchange=()=>run(async()=>{offset=0;activeId=null;await spots();});
+    $('reviewPrev').onclick=()=>run(async()=>{offset=Math.max(0,offset-24);await spots();});
+    $('reviewNext').onclick=()=>run(async()=>{offset+=24;await spots();});
+    $('mediaLoad').onclick=()=>run(async()=>{mediaOffset=0;await media();});
+    $('mediaPrev').onclick=()=>run(async()=>{mediaOffset=Math.max(0,mediaOffset-24);await media();});
+    $('mediaNext').onclick=()=>run(async()=>{mediaOffset+=24;await media();});
+    $('mediaKind').onchange=()=>run(async()=>{mediaOffset=0;await media();});
+    run(async()=>{
+        const me=await apiFetch('/api/auth/me');
+        if(!me.is_admin)throw Error('需要管理员权限');
+        $('reviewWorkspace').hidden=false;status('请选择钓点，核对资料后直接提交审核决定。');
+        const id=new URLSearchParams(location.search).get('spot');
+        if(id&&/^\d+$/.test(id)){await spots(false);await edit(id);}else await spots();
+        const metrics=await req('/weather');
+        $('weatherHealth').textContent=metrics.sample_count?'最近 '+metrics.sample_count+' 次请求，95% 请求在 '+metrics.p95_seconds+' 秒内返回。':'服务重启后尚无天气请求。';
+    });
 })();

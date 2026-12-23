@@ -294,6 +294,13 @@ async def approve_position(spot_id: int, payload: schema.Position, admin=Depends
     spot = await session.get(FishingSpot, spot_id, with_for_update=True)
     if not spot or spot.publish_status == "archived":
         raise HTTPException(409, "地点不存在或已归档")
+    row = await save_public_position(session, spot, payload, admin.id)
+    await session.commit()
+    return fields(row)
+
+
+async def save_public_position(session, spot, payload: schema.Position, reviewer_id: int):
+    spot_id = spot.id
     source = await matching_source(session, spot_id, payload.source_id)
     if source.kind in {"unverified", "community"} or payload.expires_at <= datetime.now(timezone.utc):
         raise HTTPException(422, "需要有效期和可核实的公开位置来源")
@@ -312,9 +319,7 @@ async def approve_position(spot_id: int, payload: schema.Position, admin=Depends
             latest = await session.scalar(query)
             if not latest or latest.result != "verified" or (subject == "position" and latest.source_id != source.id):
                 raise HTTPException(422, "缺少有效的坐标或准入核验")
-    row = await session.merge(db.PublicPosition(spot_id=spot_id, reviewer_id=admin.id, **payload.model_dump()))
-    await session.commit()
-    return fields(row)
+    return await session.merge(db.PublicPosition(spot_id=spot_id, reviewer_id=reviewer_id, **payload.model_dump()))
 
 
 @router.delete("/spots/{spot_id}/public-position")

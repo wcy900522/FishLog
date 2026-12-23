@@ -340,6 +340,7 @@ class FishingSpotCreate(BaseModel):
         return ",".join(values)
 
 class FishingSpotResponse(BaseModel):
+    review_return_reason: str | None = None
     ice_fishing: dict | None = None
     classification: list[dict] = Field(default_factory=list)
     water_environment: Optional[str] = None

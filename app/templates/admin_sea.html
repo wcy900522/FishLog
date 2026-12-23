@@ -9,8 +9,8 @@
 {% block content %}
 <div class="container-app sea-admin">
   {% call page_head('海钓资源管理', icon='fa-anchor', sub='管理海钓钓点、资源资料与审核。', compact=True) %}
-    <a class="btn btn-secondary" href="/admin/review">内容与地图审核</a>
-    <a class="btn btn-secondary" href="/admin/spot-catalog">地点资料审核</a>
+    <a class="btn btn-secondary" href="/admin/review">钓点审核</a>
+    <a class="btn btn-secondary" href="/admin/spot-catalog">资料导入与修订</a>
 {% endcall %}
   <p id="notice" role="status" tabindex="-1">正在核对管理权限…</p>
   <div id="workspace" hidden>
@@ -36,4 +36,4 @@
   </div>
 </div>
 {% endblock %}
-{% block extra_js %}<script src="/static/js/sea-admin.js?v=fleet-4"></script><script src="/static/js/sea-catch-review.js?v=5"></script>{% endblock %}
+{% block extra_js %}<script src="/static/js/sea-admin.js?v=20261223-review"></script><script src="/static/js/sea-catch-review.js?v=5"></script>{% endblock %}

@@ -1,6 +1,8 @@
 (function(){
     'use strict';
     let preview=null,file=null,offset=0,busy=false;
+    let selectedSpot=new URLSearchParams(location.search).get('spot');
+    if(!/^\d+$/.test(selectedSpot||''))selectedSpot=null;
     const el=id=>document.getElementById(id),esc=SpotCatalog.esc;
     const status=text=>el('catalogAdminStatus').textContent=text;
     async function run(action){if(busy)return;busy=true;try{await action();}catch(e){status(e.message);}finally{busy=false;}}
@@ -22,18 +24,17 @@
         return `<input type="hidden" data-candidate value="${esc(JSON.stringify(data))}"><div class="sea-fields">${base.map(v=>plain('base',...v)).join('')}${meta.map(v=>plain('meta',...v)).join('')}</div><label><input type="checkbox" data-field="meta.rights_cleared" ${data.catalog_data?.rights_cleared?'checked':''}>已核对资料使用授权</label><details><summary>原始来源与坐标资料</summary><pre>${esc(JSON.stringify({sources:data.catalog_data?.sources,latitude:data.latitude,longitude:data.longitude,coordinate_accuracy:data.catalog_data?.coordinate_accuracy},null,2))}</pre><p>变更来源或层级时使用导入预览校验；公开坐标使用地图审核。</p></details>`;
     }
     async function load(){
-        const rows=await apiFetch('/api/spot-catalog/queue?status='+encodeURIComponent(el('catalogStatusFilter').value)+'&offset='+offset);
-        el('catalogQueue').innerHTML=rows.length?rows.map((s,i)=>`<details data-row="${i}"><summary>${esc(s.name)} · ${esc(SpotCatalog.publish[s.publish_status])}</summary>${SpotCatalog.summary(s)}<p>${esc(s.publication_errors.join('；')||'基础校验通过，仍需人工核对证据')}</p><p>审核版本：${esc(s.review_hash.slice(0,12))}</p>${s.catalog_key?candidateEditor(s):`<p>用户提交坐标：${esc(s.latitude)}, ${esc(s.longitude)}；来源 ${esc(s.coordinate_source)}</p>`}<a href="/admin/review?spot=${s.id}">管理地图公开位置与核验 →</a><label>审核依据<textarea class="form-control" data-reason maxlength="2000"></textarea></label><div class="catalog-actions"><select class="form-select" data-state><option value="pending_review">保留待审核</option><option value="verified">核实资料</option><option value="published">公开展示</option><option value="outdated">待更新</option><option value="archived">归档</option></select><button class="btn btn-primary" data-save>保存审核结果</button></div></details>`).join(''):'<p>当前没有此状态的地点资料。</p>';
+        const query=new URLSearchParams({status:el('catalogStatusFilter').value,offset,catalog_only:true});
+        if(selectedSpot)query.set('spot_id',selectedSpot);
+        const rows=await apiFetch('/api/spot-catalog/queue?'+query);
+        el('catalogQueue').innerHTML=rows.length?rows.map((s,i)=>`<details data-row="${i}" ${selectedSpot?'open':''}><summary>${esc(s.name)} · ${esc(SpotCatalog.publish[s.publish_status])}</summary>${SpotCatalog.summary(s)}<p>${esc(s.publication_errors.join('；')||'基础校验通过')}</p>${candidateEditor(s)}<label>修改说明<textarea class="form-control" data-reason maxlength="2000"></textarea></label><div class="catalog-actions"><button class="btn btn-primary" data-save>保存资料并送审</button><a class="btn btn-secondary" href="/admin/review?spot=${s.id}">审核此钓点 →</a></div></details>`).join(''):'<p>当前没有此状态的导入资料。</p>';
         el('catalogNext').disabled=rows.length<100;
         el('catalogPrev').disabled=offset===0;
         el('catalogQueue').querySelectorAll('[data-save]').forEach(btn=>btn.addEventListener('click',()=>run(async()=>{
             const row=btn.closest('[data-row]'),s=rows[Number(row.dataset.row)],candidate=row.querySelector('[data-candidate]');
             if(candidate){const data=JSON.parse(candidate.value);row.querySelectorAll('[data-field]').forEach(input=>{const [group,key]=input.dataset.field.split('.');const target=group==='base'?data:data.catalog_data;target[key]=input.type==='checkbox'?input.checked:input.value.trim()||null;});candidate.value=JSON.stringify(data);}
-            await apiFetch(`/api/spot-catalog/${s.id}/review`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_hash:s.review_hash,reason:row.querySelector('[data-reason]').value,publish_status:row.querySelector('[data-state]').value,candidate:candidate?JSON.parse(candidate.value):null})});status('审核已保存');await load();
+            await apiFetch(`/api/spot-catalog/${s.id}/review`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_hash:s.review_hash,reason:row.querySelector('[data-reason]').value,publish_status:'pending_review',candidate:JSON.parse(candidate.value)})});status('资料已保存，进入钓点审核');window.location.href='/admin/review?spot='+s.id;
         })));
-        const reviews=await apiFetch('/api/spot-catalog/corrections');
-        el('catalogCorrections').innerHTML=reviews.map(r=>`<details><summary>地点 #${r.spot_id} · 反馈 #${r.id}</summary><p>${esc(r.reason)}</p>${r.proposal?`<pre>${esc(JSON.stringify(r.proposal,null,2))}</pre>`:''}<button class="btn btn-secondary" data-review="${r.id}" data-accept="true">${r.proposal?'接受修改':'标记已核查'}</button> <button class="btn btn-ghost" data-review="${r.id}" data-accept="false">不采纳</button></details>`).join('')||'<p>暂无待审核反馈。</p>';
-        el('catalogCorrections').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>run(async()=>{await apiFetch(`/api/spot-catalog/corrections/${b.dataset.review}?accepted=${b.dataset.accept}`,{method:'POST'});await load();}));
         const batches=await apiFetch('/api/spot-catalog/batches');
         el('catalogBatches').innerHTML=batches.map(b=>`<details><summary>${esc(b.created_at)} · ${esc(b.status)}</summary><p>${esc(b.id)}</p><pre>${esc(JSON.stringify(b.summary))}</pre>${b.status==='applied'?`<button class="btn btn-secondary" data-rollback="${esc(b.id)}">检查回滚</button><pre role="status"></pre>`:''}</details>`).join('')||'<p>暂无导入批次。</p>';
         el('catalogBatches').querySelectorAll('[data-rollback]').forEach(b=>b.onclick=()=>run(async()=>{
@@ -43,10 +44,10 @@
     }
     document.addEventListener('DOMContentLoaded',()=>run(async()=>{
         await apiFetch('/api/spot-catalog/batches');
-        ['catalogImport','catalogReviewPanel','catalogCorrectionsPanel','catalogBatchesPanel'].forEach(id=>el(id).hidden=false);
+        ['catalogImport','catalogReviewPanel','catalogBatchesPanel'].forEach(id=>el(id).hidden=false);
         el('catalogPreview').onclick=()=>run(()=>upload(true));el('catalogApply').onclick=()=>run(()=>upload(false));
         el('catalogFile').onchange=()=>{preview=null;el('catalogApply').disabled=true;};
-        el('catalogStatusFilter').onchange=()=>run(async()=>{offset=0;await load();});el('catalogNext').onclick=()=>run(async()=>{offset+=100;await load();});el('catalogPrev').onclick=()=>run(async()=>{offset=Math.max(0,offset-100);await load();});
+        el('catalogStatusFilter').onchange=()=>run(async()=>{selectedSpot=null;offset=0;await load();});el('catalogNext').onclick=()=>run(async()=>{offset+=100;await load();});el('catalogPrev').onclick=()=>run(async()=>{offset=Math.max(0,offset-100);await load();});
         status('管理权限已验证');await load();
     }));
 })();

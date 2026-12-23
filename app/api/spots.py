@@ -153,7 +153,16 @@ async def get_my_spots(request: Request, archived: bool = False, offset: int = Q
     spots = result.scalars().all()
 
     classifications = await taxonomy.for_owners(session, "fishing_spots", [spot.id for spot in spots])
-    return [dict(build_spot_response(spot), classification=classifications.get(spot.id, [])) for spot in spots]
+    returned_ids = [spot.id for spot in spots if spot.publish_status == 'draft']
+    reasons = {}
+    if returned_ids:
+        reviews = (await session.scalars(select(SpotReview).where(
+            SpotReview.spot_id.in_(returned_ids), SpotReview.reviewer_id.is_not(None),
+            SpotReview.proposal["publish_status"].as_string() == 'draft').order_by(SpotReview.id.desc()))).all()
+        for review in reviews:
+            reasons.setdefault(review.spot_id, review.reason)
+    return [dict(build_spot_response(spot), classification=classifications.get(spot.id, []),
+                 review_return_reason=reasons.get(spot.id)) for spot in spots]
 
 
 @router.get('/record-options')
@@ -262,6 +271,8 @@ async def update_spot(spot_id: int, spot_data: FishingSpotCreate, user = Depends
         await session.commit()
         return {**build_spot_response(spot), 'review_pending': True}
     await session.execute(delete(PublicPosition).where(PublicPosition.spot_id == spot.id))
+    if spot.publish_status == 'draft' and spot.user_id == user.id:
+        spot.publish_status = 'pending_review'
     updated_spot = await FishingSpotRepository.update_spot(session, spot, spot_data)
     return build_spot_response(updated_spot)
 

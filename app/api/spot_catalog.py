@@ -46,9 +46,13 @@ async def import_file(file: UploadFile = File(...), dry_run: bool = True, previe
 
 
 @router.get('/queue')
-async def queue(status: str = 'pending_review', offset: int = Query(0, ge=0), admin=Depends(require_admin_user), session: AsyncSession = Depends(get_db)):
-    spots = (await session.execute(select(FishingSpot).where(FishingSpot.publish_status == status, ~FishingSpot.id.in_(select(SeaSpotProfile.spot_id)))
-                                  .order_by(FishingSpot.id).offset(offset).limit(100))).scalars().all()
+async def queue(status: str = 'pending_review', offset: int = Query(0, ge=0), admin=Depends(require_admin_user),
+                session: AsyncSession = Depends(get_db), catalog_only: bool = False, spot_id: int | None = None):
+    query=select(FishingSpot).where(~FishingSpot.id.in_(select(SeaSpotProfile.spot_id)))
+    query=query.where(FishingSpot.id==spot_id) if spot_id else query.where(FishingSpot.publish_status==status)
+    if catalog_only:
+        query=query.where(FishingSpot.catalog_key.is_not(None))
+    spots=(await session.scalars(query.order_by(FishingSpot.id).offset(offset).limit(100))).all()
     return [{**build_spot_response(s), 'review_hash': digest(snapshot(s)), 'publication_errors': publication_errors(s)} for s in spots]
 
 

@@ -94,7 +94,7 @@
             <a href="/baits" data-nav="/baits" data-auth-only hidden><i class="fas fa-worm"></i>饵料库</a>
             <a href="/admin/users" data-nav="/admin" data-admin-only hidden><i class="fas fa-user-shield"></i>用户管理</a>
             <a href="/admin/post-reports" data-admin-only hidden><i class="fas fa-flag"></i>帖子举报审核</a>
-            <a href="/admin/review" data-admin-only hidden><i class="fas fa-clipboard-check"></i>内容与地图审核</a>
+            <a href="/admin/review" data-admin-only hidden><i class="fas fa-clipboard-check"></i>钓点审核</a>
             <a href="/admin/sea" data-admin-only hidden><i class="fas fa-water"></i>海钓资源管理</a>
             <a href="/about" data-nav="/about"><i class="fas fa-circle-info"></i>关于</a>
             <hr data-auth-only hidden>
@@ -363,7 +363,7 @@
                     <li><a class="dropdown-item" href="/species"><i class="fas fa-fish"></i>鱼种库</a></li>
                     <li><a class="dropdown-item" href="/baits"><i class="fas fa-worm"></i>饵料库</a></li>
                     <li><a class="dropdown-item" href="/about"><i class="fas fa-circle-info"></i>关于</a></li>
-                    ${user && user.is_admin ? '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="/admin/users"><i class="fas fa-user-shield"></i>用户管理</a></li><li><a class="dropdown-item" href="/admin/post-reports"><i class="fas fa-flag"></i>帖子举报审核</a></li><li><a class="dropdown-item" href="/admin/review"><i class="fas fa-clipboard-check"></i>内容与地图审核</a></li><li><a class="dropdown-item" href="/admin/sea"><i class="fas fa-water"></i>海钓资源管理</a></li>' : ''}
+                    ${user && user.is_admin ? '<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="/admin/users"><i class="fas fa-user-shield"></i>用户管理</a></li><li><a class="dropdown-item" href="/admin/post-reports"><i class="fas fa-flag"></i>帖子举报审核</a></li><li><a class="dropdown-item" href="/admin/review"><i class="fas fa-clipboard-check"></i>钓点审核</a></li><li><a class="dropdown-item" href="/admin/sea"><i class="fas fa-water"></i>海钓资源管理</a></li>' : ''}
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="#" onclick="logout(); return false;"><i class="fas fa-right-from-bracket"></i>退出登录</a></li>
                 </ul>

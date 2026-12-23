@@ -83,7 +83,7 @@ async def download(key: str, session: AsyncSession = Depends(get_db)):
 
 
 @router.get("/spots")
-async def spots(status: Literal["pending_review", "verified", "published", "archived"] | None = None, keyword: str = "",
+async def spots(status: Literal["draft", "pending_review", "verified", "published", "outdated", "archived"] | None = None, keyword: str = "",
                 offset: int = Query(0, ge=0), session: AsyncSession = Depends(get_db)):
     query = select(FishingSpot, db.SeaSpotProfile.role).join(db.SeaSpotProfile)
     if status:

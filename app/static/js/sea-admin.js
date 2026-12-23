@@ -13,13 +13,15 @@
     boats: '船舶',
     services: '船钓服务',
     sources: '资料来源',
-    reviews: '地点审核'
+    reviews: '钓点审核'
   };
   const statusNames = {
     preview: '已预览',
     invalid: '校验失败',
     applied: '已入库',
     rolled_back: '已回退',
+    draft: '未公开',
+    outdated: '待复核',
     pending_review: '待审核',
     verified: '已核验',
     published: '已公开',
@@ -565,16 +567,9 @@
       await openSpot(id);
       notice('核验已记录');
     });
-    const decision = form('审核地点', 'status reason rights_reviewed', {}, ['status', 'reason'], async data => {
-      await req('spots/' + id + '/decision', 'POST', {
-        ...data,
-        version: d.version
-      });
-      await load();
-      notice('审核决定已保存');
-    });
-    const link=node('a','核验坐标与公开地图位置 →');link.href='/admin/review?spot='+id;
-    editPanel(head, link, evidence, ...(d.status === 'archived' ? [] : [button('编辑地点', async () => editPanel(spotForm(d))), addSource, verify, decision]));
+    const link=node('a','前往此钓点审核 →');link.href='/admin/review?spot='+id;
+    const advanced=node('details');advanced.append(node('summary','来源与专项核验'),evidence,addSource,verify);
+    editPanel(head, link, ...(d.status === 'archived' ? [evidence] : [button('编辑地点', async () => editPanel(spotForm(d))), advanced]));
   }
   let filter = '';
   async function load() {
@@ -594,9 +589,11 @@
     if (isSpot) {
       const l = node('label', '资料状态'),
         s = select({
+          draft: '未公开',
           pending_review: '待审核',
           verified: '已核验',
           published: '已公开',
+          outdated: '待复核',
           archived: '已归档'
         });
       s.options[0].text = '全部';
@@ -662,6 +659,7 @@
     }
   }
   for (const [k, v] of Object.entries(modules)) $('modules').append(button(v, async () => {
+    if(k==='reviews'){location.href='/admin/review';return;}
     module = k;
     offset = 0;
     filter = k === 'reviews' ? 'pending_review' : '';
@@ -672,6 +670,13 @@
   act(async () => {
     await history();
     $('workspace').hidden = false;
+    const spotId = new URLSearchParams(location.search).get('spot');
+    if (spotId && /^\d+$/.test(spotId)) {
+      module='spots';offset=0;filter='';
+      await load();
+      await openSpot(Number(spotId));
+      return;
+    }
     $('modules').firstChild.setAttribute('aria-current', 'page');
     notice('请选择文件或管理模块');
   });

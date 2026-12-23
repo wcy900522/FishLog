@@ -298,6 +298,8 @@ class SeaFoundationTest(unittest.IsolatedAsyncioTestCase):
         for subject in ("position","access"):
             await self.post(f"spots/{key}/verifications",{"source_id":source["id"],"subject":subject,
                             "result":"verified","notes":"受控点级资料"})
+        await self.request("PUT",f"/api/admin/review/spots/{key}/access",{
+            "fishing_status":"confirmed_fishing","reason":"核实作钓准入"})
         await self.request("PUT",f"/api/admin/sea/spots/{key}/public-position",grant)
         detail=await self.request("GET",f"/api/spots/{key}")
         self.assertTrue(detail["direct_navigation"])
