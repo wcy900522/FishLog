@@ -5,11 +5,11 @@
   'nav-home','nav-sea','nav-guides','nav-community','hero-marine','hero-guides','hero-tide','hero-sea-spots',
   'spot-explore','spot-marker','place-river','place-lake','place-reservoir','place-pond','place-pay_pond',
   'place-sea','place-shore','place-brackish','place-harbor','place-island','place-raft','place-boat','place-service','place-other']);
- const source='/static/svg/anglr-icons.svg?v=20261221-hero-3d-icons#';
+ const source='/static/svg/anglr-icons.svg?v=20261230-icons2#';
  function icon(name,size='feature') {
   const safe=names.has(name)?name:'unknown';
   const scale=['hero','feature','action','dense','channel','terrain','marker-art','spot-heading','nav','hero-link'].includes(size)?size:'feature';
-  return `<svg class="brand-icon brand-icon--${scale}" data-icon="${safe}" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="${source}${safe}"></use></svg>`;
+  return `<svg class="brand-icon brand-icon--${scale}" data-icon="${safe}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="${source}${safe}"></use></svg>`;
  }
  function weatherName(description, daylight) {
   const text=String(description||'');

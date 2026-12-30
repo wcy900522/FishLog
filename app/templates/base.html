@@ -1,7 +1,7 @@
 {% from '_brand_icons.html' import brand_icon %}
 {% set asset_v = '20261204-homebalance' %}
 {% set visual_v = '20261207-shore' %}
-{% set icon_v = '20261221-hero-3d-icons' %}
+{% set icon_v = '20261230-icons2' %}
 {% set scene_blend_v = '20261209-split-visuals' %}
 {% set theme_v = '20261221-hero-3d-v1' %}
 {% macro theme_switch(placement) -%}
@@ -38,6 +38,7 @@
     {% if needs_map %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v={{ asset_v }}">{% endif %}
     {% block extra_css %}{% endblock %}
     <link rel="stylesheet" href="/static/css/field-theme.css?v={{ theme_v }}">
+    <link rel="stylesheet" href="/static/css/icons-3d.css?v={{ icon_v }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
     {% if request.headers.get('x-anglr-review') == 'old-compliance-preview' %}<div class="review-notice" role="status">旧机验收版 · 数据与正式站点独立 <a href="https://www.anglrlog.com/_review_exit">退出验收，返回正式站</a></div>{% endif %}
