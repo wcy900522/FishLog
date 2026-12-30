@@ -1,0 +1,524 @@
+/* Local 4 × 4 WebP sheets. The same markup uses SVG and font glyphs in
+   forced colors and print, without a second set of network requests for light mode. */
+@media screen and (forced-colors: none) {
+    :root {
+        --sheet-anglr: url("../images/icons/anglr-3d.webp");
+        --sheet-terrain: url("../images/icons/terrain-3d.webp");
+        --sheet-forecast: url("../images/icons/forecast-3d.webp");
+        --sheet-instruments: url("../images/icons/instruments-3d.webp");
+        --sheet-actions: url("../images/icons/actions-3d.webp");
+        --sheet-community: url("../images/icons/community-3d.webp");
+
+        /* Dark Ocean — lift blue edges off the navy surface. */
+        --art-light: brightness(1.09) saturate(.94) drop-shadow(0 1px 1px #00131eab) drop-shadow(0 0 2px #56dcff36);
+        --art-selected: brightness(1.14) saturate(1.06) drop-shadow(0 1px 1px #0015258c) drop-shadow(0 0 3px #31deff70);
+        --art-quiet: saturate(.76) brightness(1.04) drop-shadow(0 1px 1px #0006);
+        --art-tile: linear-gradient(145deg, #184960, #092536);
+        --art-rim: #4c8698;
+        --metal-highlight: 28%;
+        --metal-shade: 17%;
+        --metal-shadow: #00121fb0;
+    }
+
+    :root[data-bs-theme="light"] {
+        /* Sunny Coast — hold pale highlights against paper and light blue. */
+        --art-light: brightness(.97) saturate(1.07) drop-shadow(0 1px .55px #00416d59);
+        --art-selected: saturate(1.18) drop-shadow(0 1px .6px #00355370) drop-shadow(0 2px 2px #00779f38);
+        --art-quiet: saturate(.84) brightness(.93) drop-shadow(0 1px .6px #13436538);
+        --art-tile: linear-gradient(145deg, #fff, #c5ecf6);
+        --art-rim: #91c6d7;
+        --metal-highlight: 13%;
+        --metal-shade: 25%;
+        --metal-shadow: #00345442;
+    }
+
+    .brand-icon {
+        background: var(--icon-art);
+        filter: var(--art-light);
+    }
+    .brand-icon > use { visibility: hidden; }
+
+    /* Keep small controls and safety marks legible in the surrounding ink. */
+    @supports (color: color-mix(in srgb, black, white)) {
+        :is(.fas, .far, .fa-solid)::before {
+            --icon-metal: linear-gradient(155deg,
+                color-mix(in srgb, currentColor, white var(--metal-highlight)) 16%,
+                currentColor 49%, color-mix(in srgb, currentColor, #002d48 var(--metal-shade)) 86%);
+        }
+    }
+    .forecast-advice__result svg,
+    :is(.fa-arrow-left, .fa-arrow-right, .fa-arrow-right-arrow-left, .fa-arrow-up-right-from-square,
+        .fa-arrows-left-right, .fa-ban, .fa-bars, .fa-calendar-check, .fa-check, .fa-chevron-down,
+        .fa-chevron-left, .fa-chevron-right, .fa-circle-check, .fa-circle-dot, .fa-circle-exclamation,
+        .fa-circle-info, .fa-circle-xmark, .fa-clock-rotate-left, .fa-comment-slash, .fa-eye, .fa-eye-slash,
+        .fa-grip-lines, .fa-list, .fa-location-crosshairs, .fa-plus, .fa-right-from-bracket, .fa-right-to-bracket,
+        .fa-rotate, .fa-rotate-right, .fa-route, .fa-signature, .fa-sitemap, .fa-sliders, .fa-trash,
+        .fa-triangle-exclamation, .fa-xmark, .fa-reply) {
+        filter: drop-shadow(0 .045em .015em var(--metal-shadow));
+    }
+    .forecast-advice__result svg { stroke-width: 2.2; }
+
+    .topnav__brand .fa-fish {
+        font-size: 29px;
+        background: var(--art-tile);
+        border-color: var(--art-rim);
+        box-shadow: inset 0 1px 1px #ffffff40, 0 2px 3px var(--metal-shadow);
+    }
+    .site-footer__brand .fa-fish { font-size: 1.45em; }
+    :root[data-bs-theme] :is(.topnav__link, .topnav__mobile > a, .tabbar__item) > .brand-icon--nav {
+        width: 24px;
+        height: 24px;
+        filter: var(--art-quiet);
+    }
+    :root[data-bs-theme] :is(.topnav__link, .topnav__mobile > a, .tabbar__item):is(:hover, :focus-visible, [aria-current]) > .brand-icon--nav {
+        filter: var(--art-selected);
+    }
+    .tabbar__item--cta i {
+        box-shadow: inset 0 2px 2px #ffffff70, inset 0 -3px 3px #0036544d, var(--sh-2);
+    }
+    .topnav [data-theme-toggle] i { font-size: 21px; }
+    .btn :is(.fa-location-dot, .fa-map, .fa-map-location-dot, .fa-cloud-sun, .fa-pen, .fa-camera)::before {
+        /* Small buttons keep their original footprint. */
+        transform: scale(1.17);
+    }
+    .forecast-switch button i { font-size: 19px; }
+    .home-environment .environment-instrument-grid .environment-instrument-tile dt i { font-size: 17px; }
+    .environment-temperature .brand-icon, .environment-wave .brand-icon,
+    :root[data-bs-theme] .home-hero .home-hero__features a .hero-icon {
+        filter: var(--art-light);
+    }
+    :root[data-bs-theme] .home-hero .home-hero__features a:is(:hover, :focus-visible) .hero-icon,
+    .home-methods__grid a:is(:hover, :focus-visible) .brand-icon {
+        filter: var(--art-selected);
+    }
+    [aria-pressed="false"] .fa-heart::before { filter: grayscale(1) var(--art-light); }
+    :is(:disabled, [aria-disabled="true"]):not([aria-pressed="true"]) :is(.brand-icon, i) {
+        filter: saturate(.28);
+    }
+
+    /* anglr */
+    .brand-icon[data-icon="nav-home"], .fa-house {
+        --icon-art: var(--sheet-anglr) 0 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="spot-marker"], .fa-location-dot, .fa-map-pin {
+        --icon-art: var(--sheet-anglr) 33.333333% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="nav-sea"], .fa-ship {
+        --icon-art: var(--sheet-anglr) 66.666667% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="nav-guides"], .brand-icon[data-icon="hero-guides"], .fa-book-open {
+        --icon-art: var(--sheet-anglr) 100% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="community"], .brand-icon[data-icon="nav-community"], .fa-comment, .fa-comments, .fa-comment-dots {
+        --icon-art: var(--sheet-anglr) 0 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="profile"], .fa-user-circle, .fa-user {
+        --icon-art: var(--sheet-anglr) 33.333333% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="journal"], .fa-clipboard-list {
+        --icon-art: var(--sheet-anglr) 66.666667% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="compass"], .fa-compass {
+        --icon-art: var(--sheet-anglr) 100% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="spot-explore"], .brand-icon[data-icon="pin"], .fa-map-location-dot {
+        --icon-art: var(--sheet-anglr) 0 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="hero-marine"], .brand-icon[data-icon="waves"], .fa-water {
+        --icon-art: var(--sheet-anglr) 33.333333% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="hero-tide"] {
+        --icon-art: var(--sheet-anglr) 66.666667% 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="hero-sea-spots"] {
+        --icon-art: var(--sheet-anglr) 100% 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="fish"], .fa-fish, .fa-fish-fins {
+        --icon-art: var(--sheet-anglr) 0 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="trophy"], .fa-trophy, .fa-ranking-star {
+        --icon-art: var(--sheet-anglr) 33.333333% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="tools"], .fa-toolbox {
+        --icon-art: var(--sheet-anglr) 66.666667% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="catch"] {
+        --icon-art: var(--sheet-anglr) 100% 100% / 400% 400% no-repeat;
+    }
+
+    /* terrain */
+    .brand-icon[data-icon="place-river"], .brand-icon[data-icon="river"] {
+        --icon-art: var(--sheet-terrain) 0 0 / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-lake"], .brand-icon[data-icon="wild"] {
+        --icon-art: var(--sheet-terrain) 33.333333% 0 / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-reservoir"] {
+        --icon-art: var(--sheet-terrain) 66.666667% 0 / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-pond"], .brand-icon[data-icon="pond"] {
+        --icon-art: var(--sheet-terrain) 100% 0 / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-pay_pond"], .brand-icon[data-icon="pay_pond"] {
+        --icon-art: var(--sheet-terrain) 0 33.333333% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-sea"] {
+        --icon-art: var(--sheet-terrain) 33.333333% 33.333333% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-shore"] {
+        --icon-art: var(--sheet-terrain) 66.666667% 33.333333% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-brackish"] {
+        --icon-art: var(--sheet-terrain) 100% 33.333333% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-harbor"] {
+        --icon-art: var(--sheet-terrain) 0 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-island"] {
+        --icon-art: var(--sheet-terrain) 33.333333% 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-raft"] {
+        --icon-art: var(--sheet-terrain) 66.666667% 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-boat"] {
+        --icon-art: var(--sheet-terrain) 100% 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-service"] {
+        --icon-art: var(--sheet-terrain) 0 100% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="place-other"], .fa-mountain {
+        --icon-art: var(--sheet-terrain) 33.333333% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-bridge-water {
+        --icon-art: var(--sheet-terrain) 66.666667% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+
+    /* forecast */
+    .brand-icon[data-icon="lure"] {
+        --icon-art: var(--sheet-forecast) 0 0 / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="float"] {
+        --icon-art: var(--sheet-forecast) 33.333333% 0 / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="sea-fishing"], .fa-anchor {
+        --icon-art: var(--sheet-forecast) 66.666667% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="traditional"] {
+        --icon-art: var(--sheet-forecast) 100% 0 / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="sun"], .fa-sun {
+        --icon-art: var(--sheet-forecast) 0 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="moon"], .fa-moon {
+        --icon-art: var(--sheet-forecast) 33.333333% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="cloudy"], .fa-cloud-sun {
+        --icon-art: var(--sheet-forecast) 66.666667% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="night-cloudy"] {
+        --icon-art: var(--sheet-forecast) 100% 33.333333% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="overcast"] {
+        --icon-art: var(--sheet-forecast) 0 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="rain-light"] {
+        --icon-art: var(--sheet-forecast) 33.333333% 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="rain"], .fa-cloud-rain {
+        --icon-art: var(--sheet-forecast) 66.666667% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="rain-heavy"] {
+        --icon-art: var(--sheet-forecast) 100% 66.666667% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="thunder"] {
+        --icon-art: var(--sheet-forecast) 0 100% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="snow"] {
+        --icon-art: var(--sheet-forecast) 33.333333% 100% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="fog"] {
+        --icon-art: var(--sheet-forecast) 66.666667% 100% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="wind"], .fa-wind {
+        --icon-art: var(--sheet-forecast) 100% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+
+    /* instruments */
+    .fa-gauge, .fa-gauge-high {
+        --icon-art: var(--sheet-instruments) 0 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .environment-instrument-tile .fa-flag {
+        --icon-art: var(--sheet-instruments) 33.333333% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-droplet {
+        --icon-art: var(--sheet-instruments) 66.666667% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-temperature-half {
+        --icon-art: var(--sheet-instruments) 100% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .environment-instrument-tile .fa-eye {
+        --icon-art: var(--sheet-instruments) 0 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-mountain-sun {
+        --icon-art: var(--sheet-instruments) 33.333333% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-wave-square {
+        --icon-art: var(--sheet-instruments) 66.666667% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-chart-simple, .fa-chart-line, .fa-chart-area {
+        --icon-art: var(--sheet-instruments) 100% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-vest {
+        --icon-art: var(--sheet-instruments) 0 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-worm {
+        --icon-art: var(--sheet-instruments) 33.333333% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-weight-hanging {
+        --icon-art: var(--sheet-instruments) 66.666667% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-umbrella-beach {
+        --icon-art: var(--sheet-instruments) 100% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .brand-icon[data-icon="unknown"] {
+        --icon-art: var(--sheet-instruments) 0 100% / 400% 400% no-repeat;
+    }
+    .brand-icon[data-icon="neutral"] {
+        --icon-art: var(--sheet-instruments) 33.333333% 100% / 400% 400% no-repeat;
+    }
+    .fa-map {
+        --icon-art: var(--sheet-instruments) 100% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+
+    /* actions */
+    .fa-star {
+        --icon-art: var(--sheet-actions) 0 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-heart {
+        --icon-art: var(--sheet-actions) 33.333333% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-fire {
+        --icon-art: var(--sheet-actions) 66.666667% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-medal, .fa-award {
+        --icon-art: var(--sheet-actions) 100% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-pen, .fa-pen-to-square, .fa-edit {
+        --icon-art: var(--sheet-actions) 0 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-camera {
+        --icon-art: var(--sheet-actions) 33.333333% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-image {
+        --icon-art: var(--sheet-actions) 66.666667% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-magnifying-glass, .fa-search {
+        --icon-art: var(--sheet-actions) 100% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-lock {
+        --icon-art: var(--sheet-actions) 0 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-key {
+        --icon-art: var(--sheet-actions) 33.333333% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-envelope {
+        --icon-art: var(--sheet-actions) 66.666667% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-calendar, .fa-calendar-days {
+        --icon-art: var(--sheet-actions) 100% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-shield-halved {
+        --icon-art: var(--sheet-actions) 0 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-clipboard-check {
+        --icon-art: var(--sheet-actions) 33.333333% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-thumbtack {
+        --icon-art: var(--sheet-actions) 66.666667% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-clock {
+        --icon-art: var(--sheet-actions) 100% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+
+    /* community */
+    .fa-crown {
+        --icon-art: var(--sheet-community) 0 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-pen-nib {
+        --icon-art: var(--sheet-community) 33.333333% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-user-group, .fa-users {
+        --icon-art: var(--sheet-community) 66.666667% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-user-plus {
+        --icon-art: var(--sheet-community) 100% 0 / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-id-card {
+        --icon-art: var(--sheet-community) 0 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-user-shield {
+        --icon-art: var(--sheet-community) 33.333333% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-flag {
+        --icon-art: var(--sheet-community) 66.666667% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-paper-plane {
+        --icon-art: var(--sheet-community) 100% 33.333333% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-tag {
+        --icon-art: var(--sheet-community) 0 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-save {
+        --icon-art: var(--sheet-community) 33.333333% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-link {
+        --icon-art: var(--sheet-community) 66.666667% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-inbox {
+        --icon-art: var(--sheet-community) 100% 66.666667% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-list-check {
+        --icon-art: var(--sheet-community) 0 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-location-arrow {
+        --icon-art: var(--sheet-community) 33.333333% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-bolt {
+        --icon-art: var(--sheet-community) 66.666667% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+    .fa-cloud-arrow-up {
+        --icon-art: var(--sheet-community) 100% 100% / 400% 400% no-repeat;
+        --icon-mask: none;
+        --icon-light: var(--art-light);
+    }
+}

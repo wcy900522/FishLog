@@ -1,4 +1,4 @@
-{# All artwork is shared in one cached SVG sprite; no repeated paths per page. #}
+{# The screen artwork and high contrast SVG share the same icon name. #}
 {% macro brand_icon(name, size='feature', extra_class='') -%}
-<svg class="brand-icon brand-icon--{{ size }}{% if extra_class %} {{ extra_class }}{% endif %}" data-icon="{{ name }}" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/static/svg/anglr-icons.svg?v=20261221-hero-3d-icons#{{ name }}"></use></svg>
+<svg class="brand-icon brand-icon--{{ size }}{% if extra_class %} {{ extra_class }}{% endif %}" data-icon="{{ name }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/static/svg/anglr-icons.svg?v=20261230-icons2#{{ name }}"></use></svg>
 {%- endmacro %}
