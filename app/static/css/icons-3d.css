@@ -223,6 +223,66 @@
         --icon-light: var(--art-light);
     }
 
+    /* Keep the original border space and the artwork's theme shadow. */
+    .home-spots .home-spot__visual:has(> svg.brand-icon--terrain),
+    .page-explore .spot-result__media:has(> svg.brand-icon--terrain) {
+        background: none;
+        border-color: transparent;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+    .home-spots .home-spot__visual > svg.brand-icon--terrain,
+    .page-explore .spot-result__media > svg.brand-icon--terrain {
+        width: var(--spot-art-size, 100%);
+        height: var(--spot-art-size, 100%);
+        min-width: 0;
+        min-height: 0;
+        place-self: center;
+        pointer-events: none;
+    }
+
+    /* Keep square artwork out of the result's 4:3 grid sizing. */
+    .page-explore .spot-result__media > svg.brand-icon--terrain {
+        position: absolute;
+        --spot-art-size: 52px;
+    }
+    @media (min-width: 768px) {
+        /* Allow for the different transparent margins around peaks and masts. */
+        .page-explore .spot-result__media > svg.brand-icon--terrain {
+            --spot-art-size: var(--spot-art-wide, 74px);
+        }
+        .page-explore .spot-result__media > svg.brand-icon--terrain:is(
+            [data-icon="place-lake"], [data-icon="place-brackish"], [data-icon="place-harbor"],
+            [data-icon="place-raft"], [data-icon="place-service"]
+        ) {
+            --spot-art-size: var(--spot-art-mid, 68px);
+        }
+        .page-explore .spot-result__media > svg.brand-icon--terrain:is(
+            [data-icon="place-island"], [data-icon="place-boat"], [data-icon="place-other"]
+        ) {
+            --spot-art-size: var(--spot-art-tall, 64px);
+        }
+    }
+    @media (min-width: 1440px) {
+        .page-explore .spot-result__media > svg.brand-icon--terrain {
+            --spot-art-wide: 88px;
+            --spot-art-mid: 80px;
+            --spot-art-tall: 76px;
+        }
+    }
+    /* Use 192px cells where the 128px sheet would be enlarged. */
+    @media (min-resolution: 2.25dppx) {
+        .home-spots .home-spot__visual > svg.brand-icon--terrain {
+            --sheet-terrain: url("../images/icons/terrain-hd-3d.webp");
+        }
+    }
+    @media (min-resolution: 2.5dppx), (min-width: 768px) and (min-resolution: 1.5dppx) {
+        .page-explore .spot-result__media > svg.brand-icon--terrain {
+            --sheet-terrain: url("../images/icons/terrain-hd-3d.webp");
+        }
+    }
+
     /* forecast */
     .brand-icon[data-icon="lure"] {
         --icon-art: var(--sheet-forecast) 0 0 / 400% 400% no-repeat;
