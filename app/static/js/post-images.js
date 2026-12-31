@@ -69,19 +69,47 @@
  }
  function thumbnails(urls){const all=(urls||[]).filter(x=>safe(x));return all.length?`<div class="post-thumbnails">${all.slice(0,3).map((url,i)=>`<span><img src="${esc(safe(url))}" alt="帖子照片 ${i+1}" loading="lazy" decoding="async" width="132" height="99">${i===2&&all.length>3?`<b>+${all.length-3}</b>`:''}</span>`).join('')}</div>`:'';}
  let viewer;
- function view(urls,index=0){
+ // Post bodies are escaped plain text. Only ordered attachments form a gallery.
+ function gallery(urls){
+  const result=new Set();
+  for(const raw of Array.isArray(urls)?urls:[]){
+   if(typeof raw!=='string'||!raw.trim()||!safe(raw))continue;
+   const url=new URL(safe(raw));
+   if(!['http:','https:'].includes(url.protocol)||url.username||url.password)continue;
+   if(url.origin===location.origin){
+    const local=url.pathname.match(/^\/(?:api\/forum\/thumbnails|static\/uploads\/forum)\/(\d+_[a-f0-9]{32}\.(?:jpg|png|webp))$/);
+    if(!local)continue;
+    url.pathname='/static/uploads/forum/'+local[1];url.search='';
+   }else if(!/\.(?:jpe?g|webp|png|gif|avif)$/i.test(url.pathname))continue;
+   url.hash='';result.add(url.href);
+  }
+  return [...result];
+ }
+ function view(urls,index=0,detail=''){
   urls=urls.filter(x=>safe(x));if(!urls.length)return;
   if(viewer){viewer.close();viewer.cleanup();}
   const dialog=document.createElement('dialog');viewer=dialog;dialog.className='post-image-viewer';dialog.setAttribute('aria-label','帖子照片预览');
   dialog.innerHTML='<button type="button" data-close aria-label="关闭预览">×</button><img alt=""><footer><button type="button" data-prev aria-label="上一张">←</button><span role="status"></span><button type="button" data-next aria-label="下一张">→</button></footer>';
+  const photo=dialog.querySelector('img');
+  const fallback=document.createElement('a');
+  fallback.textContent=detail?'图片加载失败，查看帖子详情':'图片加载失败';
+  if(detail)fallback.href=detail;
+  fallback.hidden=true;photo.after(fallback);
+  photo.onerror=()=>{photo.style.display='none';fallback.hidden=false;};
+  if(urls.length===1) for(const button of dialog.querySelectorAll('[data-prev],[data-next]'))button.hidden=true;
   const y=scrollY,focus=document.activeElement,overflow=document.body.style.overflow;
   document.body.append(dialog);document.body.style.overflow='hidden';
-  const show=()=>{index=(index+urls.length)%urls.length;dialog.querySelector('img').src=safe(urls[index]);dialog.querySelector('img').alt=`照片 ${index+1} / ${urls.length}`;dialog.querySelector('span').textContent=`${index+1} / ${urls.length}`;};
+  const show=()=>{
+   index=(index+urls.length)%urls.length;
+   photo.style.display='';fallback.hidden=true;
+   photo.src=safe(urls[index]);photo.alt=`照片 ${index+1} / ${urls.length}`;
+   dialog.querySelector('span').textContent=`${index+1} / ${urls.length}`;
+  };
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.querySelector('[data-prev]').onclick=()=>{index--;show();};dialog.querySelector('[data-next]').onclick=()=>{index++;show();};
   dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){index--;show();}if(e.key==='ArrowRight'){index++;show();}});
   let start;dialog.addEventListener('touchstart',e=>{start=e.touches[0].clientX;},{passive:true});dialog.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-start;if(Math.abs(d)>50){index+=d<0?1:-1;show();}},{passive:true});
   let cleaned=false;dialog.cleanup=()=>{if(cleaned)return;cleaned=true;document.body.style.overflow=overflow;dialog.remove();if(viewer===dialog)viewer=null;focus?.focus({preventScroll:true});window.scrollTo(0,y);};dialog.addEventListener('close',dialog.cleanup,{once:true});show();dialog.showModal();
  }
  document.addEventListener('click',e=>{const a=e.target.closest('[data-post-image]');if(!a)return;e.preventDefault();const links=[...a.closest('.post-gallery').querySelectorAll('[data-post-image]')];view(links.map(x=>x.href),links.indexOf(a));});
- window.AnglrPostImages={ImageManager,thumbnails,view,safe};
+ window.AnglrPostImages={ImageManager,thumbnails,view,safe,gallery};
 })();

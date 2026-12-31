@@ -23,7 +23,9 @@ class CatchTest(unittest.IsolatedAsyncioTestCase):
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
         self.db.add(db.SeaRegion(id=1, code="reg", name="样例地区", kind="administrative"))
         self.db.add(FishSpecies(id=2, name="第二种"))
-        self.db.add(FishingSpot(id=11, name="海域样例", water_type="sea"))
+        self.db.add(FishingSpot(id=11, name="海域样例", water_type="sea",
+                                fishing_status="confirmed_fishing", fishing_status_source="样本公开依据",
+                                last_verified_at=datetime.utcnow()))
         self.db.flush()
         self.db.add(db.SeaSpotProfile(spot_id=11, role="fishing_spot", region_id=1))
         self.db.commit()

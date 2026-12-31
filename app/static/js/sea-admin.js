@@ -618,7 +618,25 @@
     const size = module === 'species' ? data.length : 50;
     for (const item of data) {
       const actions = [];
-      if (isSpot) actions.push(button('查看与审核', () => openSpot(item.id)));else if (module !== 'sources') {
+      if (isSpot) {
+        actions.push(button('查看与审核', () => openSpot(item.id)));
+        if (item.status !== 'archived') {
+          const del = button('删除', async () => {
+            if (await AnglrConfirm({
+              title: '删除钓点',
+              body: `确认删除“${item.name}”？删除后将归档并从公开列表及海况列表移除，已有记录会保留。`,
+              okText: '确认删除',
+              danger: true
+            })) {
+              await req('/api/spots/' + item.id, 'DELETE');
+              await load();
+              notice('钓点已删除');
+            }
+          });
+          del.classList.add('text-danger');
+          actions.push(del);
+        }
+      } else if (module !== 'sources') {
         actions.push(button('编辑', async () => {
           let record = item;
           if (module === 'services') record = await req('services/' + item.id);

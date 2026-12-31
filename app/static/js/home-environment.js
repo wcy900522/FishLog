@@ -55,7 +55,7 @@
   const timer=setTimeout(abort,15000);
   try{const headers={};
    // Private pending spots are visible only to their owner/admin. Never send tokens to providers.
-   if(/^\/api\/spots(?:\/|$)/.test(url)){const token=storage.get('token');if(token)headers.Authorization='Bearer '+token;}
+   if(/^\/api\/(spots|weather\/marine\/spots)(?:\/|$)/.test(url)){const token=storage.get('token');if(token)headers.Authorization='Bearer '+token;}
    const response=await fetch(url,{signal:controller.signal,headers});if(!response.ok)throw Error('request failed');return await response.json();}
   finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
  }
@@ -63,8 +63,8 @@
  let recoveryTimer=0,recoveryAttempt=0;
  let homeWeather=null,homeRenderedSample=null;
  let spotRequest=null,pendingSpotId=null;
- let marineLocation=null,marineSummary=null,isDefaultRegion=false;
- let region='',regions=[],regionsRequest=null,marineRequest=null,marineRevision=0,marineIntent=0,searchRequest=null,searchRevision=0;
+ let marineLocation=null,marineSummary=null,isDefaultRegion=false,marineAdviceTimer;
+ let region='',regions=[],regionsRequest=null,coastalSpots=[],coastalSpotsLoaded=false,coastalSpotsRequest=null,marineRequest=null,marineRevision=0,marineIntent=0,searchRequest=null,searchRevision=0;
  function updateAdvice(){
   if(marineSummary) evaluateMarineRow(marineSummary,Date.now()-marineSummary.fetched>FRESH);
   if(window.AnglrHomeWeatherView){
@@ -133,6 +133,7 @@
    const retrying=state==='loading'&&!$('environmentWeatherRetry').hidden;
    homeWeatherState({status:state==='loading'?'loading':'error',sample:null,lastRequestFailed:state!=='loading'||retrying,inFlight:state==='loading',retrying,message});
    // Place lookup failures are distinct from weather-provider failures.
+   window.AnglrHomeWeatherView?.renderAssessment({}, {loading:state==='loading',locationMessage:message});
    text('environmentWeatherStatus',message);
    text('environmentWeatherErrorTitle','');
    return;
@@ -307,7 +308,13 @@
  function renderQuickRegions(){
   const bar=$('environmentMarineQuickRegions');
   if(!bar||!regions.length)return;
-  const ordered=[...regions].sort((a,b)=>(a.id===DEFAULT_REGION?-1:b.id===DEFAULT_REGION?1:0));
+  const featured=regions.filter(r=>r.featured);
+  let visible=(featured.length?featured:regions).slice(0,9);
+  if(region&&!visible.some(r=>r.id===region)){
+   const active=regions.find(r=>r.id===region);
+   if(active)visible=[active,...visible.slice(0,8)];
+  }
+  const ordered=[...visible].sort((a,b)=>(a.id===DEFAULT_REGION?-1:b.id===DEFAULT_REGION?1:0));
   quickChipButtons=[];
   const nodes=ordered.map(item=>{
    const btn=document.createElement('button');
@@ -319,32 +326,55 @@
    btn.classList.toggle('is-active',active);
    btn.addEventListener('click',()=>{
     ++marineIntent;marineLocation=null;isDefaultRegion=false;region=item.id;
-    storage.set(REGION_KEY,region);syncQuickRegions();void loadMarine();
+    storage.set(REGION_KEY,region);renderQuickRegions();void loadMarine();
    });
    quickChipButtons.push({id:item.id,btn});
    return btn;
   });
   bar.replaceChildren(...nodes);
  }
- function setMarineAssessment(state,label,basis){
+ function setMarineAssessment(state,label,summary,detail=''){
+  if(window.AnglrHomeWeatherView){
+   window.AnglrHomeWeatherView.renderAdvice('environmentMarineAssessment',state,label,summary,detail);
+   return;
+  }
   const box=$('environmentMarineAssessment'),badge=$('environmentWaveLevel');
   if(box)box.dataset.assessment=state;
   if(badge)badge.dataset.statusBadge=state;
   text('environmentWaveLevel',label);
-  text('environmentWaveBasis',basis);
+  text('environmentWaveBasis',summary);
  }
  function evaluateMarineRow(row,outdated){
   const wave=numeric(row.wave_height)?Number(row.wave_height):null, wind=numeric(row.wind_speed_10m)?Number(row.wind_speed_10m)*3.6:null, gust=numeric(row.wind_gusts_10m)?Number(row.wind_gusts_10m)*3.6:null, swell=numeric(row.swell_wave_height)?Number(row.swell_wave_height):null;
   const basis=[wave===null?'浪高待补充':'有效波高 '+wave.toFixed(1)+' m',wind===null?'风速待补充':'海风 '+wind.toFixed(1)+' km/h',gust===null?'阵风待补充':'阵风 '+gust.toFixed(1)+' km/h'].join(' · ');
   const sameSpot=marineLocation&&current&&marineLocation.spot_id&&marineLocation.spot_id===current.spot_id;
   const landState=sameSpot?sample?.data?.assistant?.assessment?.state:null;
-  const severe=wave!==null&&wave>=1.3||wind!==null&&wind>=50||gust!==null&&gust>=60||swell!==null&&swell>=1.1;
-  const cautious=wave!==null&&wave>=.6||wind!==null&&wind>=29||gust!==null&&gust>=35||swell!==null&&swell>=.6;
+  // Keep the original thresholds and precedence, retaining the triggering readings for display.
+  const readings=[
+   {name:'浪高',value:wave,unit:'m',severe:1.3,caution:.6},
+   {name:'海风',value:wind,unit:'km/h',severe:50,caution:29},
+   {name:'阵风',value:gust,unit:'km/h',severe:60,caution:35},
+   {name:'涌浪',value:swell,unit:'m',severe:1.1,caution:.6}
+  ];
+  const risks=readings.filter(item=>item.value!==null&&item.value>=item.caution);
+  const severe=risks.some(item=>item.value>=item.severe);
+  const cautious=risks.length>0;
   const incomplete=[wave===null,wind===null,gust===null].some(Boolean);
   const state=severe||landState==='avoid'?'avoid':cautious||outdated||landState==='caution'?'caution':incomplete?'unknown':'good';
   const labels={avoid:'不建议出钓',caution:'谨慎出钓',good:'适宜出钓',unknown:'暂无法评估'};
   const explanation=sameSpot&&['avoid','caution'].includes(landState)?' · 同地点气象评估也提示风险，采用更谨慎结论。':' · 海况按该时段风浪判断，气温、降水及未来天气风险以气象卡为准。';
-  setMarineAssessment(state,labels[state],basis+(outdated?' · 缓存数据':'')+explanation);
+  const detail=basis+(outdated?' · 缓存数据':'');
+  if(!window.AnglrHomeWeatherView){setMarineAssessment(state,labels[state],detail+explanation);return;}
+  const notes=[];
+  if(outdated)notes.push('预报获取时间较早');
+  if(cautious)notes.push(risks.map(item=>item.name+' '+item.value.toFixed(1)+'\u00a0'+item.unit).join('、'));
+  if(landState==='avoid'||landState==='caution')notes.push('同钓点天气提示风险');
+  if(incomplete)notes.push('缺少'+readings.slice(0,3).filter(item=>item.value===null).map(item=>item.name).join('、')+'数据');
+  if(!notes.length)notes.push('仅依据风浪');
+  notes.push(outdated?'请核对最新预报':'请另查当地天气预警');
+  const scope='仅供所选地点该时段参考，网格预报并非岸边实测，不作为出海安全许可。';
+  const localNote=sameSpot?explanation:' · 气温、降水及未来天气风险请另查该海域当地预报。';
+  setMarineAssessment(state,labels[state],notes.join('，')+'。',detail+localNote+scope);
  }
  function buildMarineTip(row){
   const wh=Number(row.wave_height),cur=Number(row.ocean_current_velocity),sst=Number(row.sea_surface_temperature);
@@ -388,25 +418,28 @@
   return payloadRegion||regions.find(r=>r.id===region)||null;
  }
  async function loadMarine(){
+  clearTimeout(marineAdviceTimer);
   marineRequest?.abort();marineSummary=null;updateAdvice();marineRequest=new AbortController();const own=++marineRevision;
   syncQuickRegions();
   text('environmentMarineTime','');
-  $('environmentMarineLink').href=marineLocation?'/marine?'+new URLSearchParams(marineLocation.spot_id?{spot:marineLocation.spot_id}:{latitude:marineLocation.lat,longitude:marineLocation.lng,name:marineLocation.name}):region?'/marine?'+new URLSearchParams({region}):'/marine';
+  const useCoords=marineLocation&&numeric(marineLocation.lat)&&numeric(marineLocation.lng);
+  const queryRegion=marineLocation?.fallback_region||region;
+  $('environmentMarineLink').href=marineLocation?'/marine?'+new URLSearchParams(marineLocation.spot_id?{spot:marineLocation.spot_id}:useCoords?{latitude:marineLocation.lat,longitude:marineLocation.lng,name:marineLocation.name}:{region:queryRegion}):region?'/marine?'+new URLSearchParams({region}):'/marine';
   const meta=activeRegionMeta();
   text('environmentSea',marineLocation?.name||(region?(meta?.name||seaLabel()):'未选择海域'));
-  text('environmentSeaBasin',marineLocation?'钓点近岸坐标':region?[isDefaultRegion?'默认海域':'',meta?.province,meta?.sea||'近岸海域'].filter(Boolean).join(' · '):'沿岸预报');
-  text('environmentTide',region||marineLocation?'海况页支持查询高低潮时刻、潮差曲线与 72 小时风浪趋势':'支持有效波高、海温、涌浪、海流与潮汐曲线');
-  if(!region&&!marineLocation){$('environmentMarineMetrics').hidden=true;marineState('unselected','选择海域查看实时与预报海况');return;}
+  text('environmentSeaBasin',marineLocation?(marineLocation.fallback_region?'同步钓点 · 参考 '+(marineLocation.fallback_name||meta?.name||''):'钓点近岸坐标'):region?[isDefaultRegion?'默认海域':'',meta?.province,meta?.sea||'近岸海域'].filter(Boolean).join(' · '):'沿岸预报');
+  text('environmentTide',queryRegion||useCoords?'海况页支持查询高低潮时刻、潮差曲线与 72 小时风浪趋势':'支持有效波高、海温、涌浪、海流与潮汐曲线');
+  if(!queryRegion&&!useCoords){$('environmentMarineMetrics').hidden=true;marineState('unselected','选择海域查看实时与预报海况');return;}
   $('environmentMarineMetrics').hidden=false;
   marineState('loading','正在读取所选海域预报…');
   try{
-   const data=await json(marineLocation?'/api/weather/marine/position?'+new URLSearchParams({latitude:marineLocation.lat,longitude:marineLocation.lng,days:1}):'/api/weather/marine/forecast?'+new URLSearchParams({region,days:1}),marineRequest.signal);if(own!==marineRevision)return;
+   const data=await json(useCoords?'/api/weather/marine/position?'+new URLSearchParams({latitude:marineLocation.lat,longitude:marineLocation.lng,days:1}):'/api/weather/marine/forecast?'+new URLSearchParams({region:queryRegion,days:1}),marineRequest.signal);if(own!==marineRevision)return;
    const now=Date.now()/1000,rows=(Array.isArray(data.hourly)?data.hourly:[]).filter(r=>numeric(r.time)&&Number(r.time)>=now-3600&&Number(r.time)<=now+10800).sort((a,b)=>Math.abs(a.time-now)-Math.abs(b.time-now));
    const row=rows[0];
    if(data.marine_available!==true||['grid_too_far','unknown_grid','unavailable'].includes(data.marine_coverage)||!row||!['wave_height','sea_surface_temperature','ocean_current_velocity'].some(k=>numeric(row[k]))){$('environmentMarineMetrics').hidden=true;marineState('empty','所选海域当前暂无可用预报，可切换海域或稍后重试。');return;}
    const resolvedMeta=activeRegionMeta(data.region);
    text('environmentSea',marineLocation?.name||resolvedMeta?.name||seaLabel());
-   text('environmentSeaBasin',marineLocation?'钓点近岸坐标':[isDefaultRegion?'默认海域':'',resolvedMeta?.province,resolvedMeta?.sea||'近岸海域'].filter(Boolean).join(' · '));
+   text('environmentSeaBasin',marineLocation?(marineLocation.fallback_region?'同步钓点 · 参考 '+(marineLocation.fallback_name||resolvedMeta?.name||''):'钓点近岸坐标'):[isDefaultRegion?'默认海域':'',resolvedMeta?.province,resolvedMeta?.sea||'近岸海域'].filter(Boolean).join(' · '));
    marineReading('environmentWaveHeight',row.wave_height,'m',1);
    text('environmentWaveNote',numeric(row.wind_wave_height)?'风浪 '+Number(row.wind_wave_height).toFixed(1)+' m':'近岸有效波高');
    marineReading('environmentMarineWind',numeric(row.wind_speed_10m)?Number(row.wind_speed_10m)*3.6:null,'km/h',1);
@@ -440,10 +473,39 @@
    const fetched=Date.parse(data.retrieved_at),outdated=Number.isFinite(fetched)&&Date.now()-fetched>FRESH;
    evaluateMarineRow(row,outdated);
    marineState(outdated?'stale':'ready',(outdated?'预报获取时间较早 · ':'')+time(row.time*1000)+' 北京时间预报');
+   // Reuse the existing freshness rule even if the weather panel never re-renders.
+   if(window.AnglrHomeWeatherView && Number.isFinite(fetched) && !outdated){
+    marineAdviceTimer=setTimeout(()=>{
+     if(own===marineRevision && marineSummary)updateAdvice();
+    },Math.max(0,fetched+FRESH-Date.now()+20));
+   }
    $('environmentMarineRetry').hidden=!outdated;
    if(Number.isFinite(fetched)){text('environmentMarineTime','更新于 '+time(fetched)+' 北京时间');$('environmentMarineTime').dateTime=new Date(fetched).toISOString();}
    pulse($('environmentMarine'));
   }catch{if(own===marineRevision){$('environmentMarineMetrics').hidden=true;marineState('error','海况获取失败或超时，可重试或前往海况页。');}}
+ }
+ function coastalSpotTarget(spot){
+  if(!spot)return null;
+  if(spot.coordinate_crs==='WGS84'&&spot.coordinates_verified===true&&numeric(spot.latitude)&&numeric(spot.longitude)){
+   return {name:spot.name,lat:Number(spot.latitude),lng:Number(spot.longitude),spot_id:spot.id};
+  }
+  if(spot.location_accuracy==='area_reference'&&spot.area_reference&&numeric(spot.area_reference.latitude)&&numeric(spot.area_reference.longitude)){
+   return {name:spot.name,lat:Number(spot.area_reference.latitude),lng:Number(spot.area_reference.longitude),spot_id:spot.id};
+  }
+  if(spot.fallback_region_id){
+   return {name:spot.name,spot_id:spot.id,fallback_region:spot.fallback_region_id,fallback_name:spot.fallback_region_name};
+  }
+  return null;
+ }
+ async function loadCoastalSpots(force=false){
+  if(coastalSpotsLoaded&&!force)return coastalSpots;
+  if(coastalSpotsRequest)return coastalSpotsRequest;
+  coastalSpotsRequest=json('/api/weather/marine/spots').then(data=>{
+   coastalSpots=Array.isArray(data?.spots)?data.spots:[];
+   coastalSpotsLoaded=true;
+   return coastalSpots;
+  }).catch(()=>coastalSpots).finally(()=>{coastalSpotsRequest=null;});
+  return coastalSpotsRequest;
  }
  async function loadRegions(){
   if(regions.length)return regions;
@@ -456,8 +518,40 @@
   }).finally(()=>{regionsRequest=null;});return regionsRequest;
  }
  async function regionOptions(){
-  const select=$('environmentRegionSelect'),apply=$('environmentRegionApply');select.disabled=true;apply.disabled=true;$('environmentRegionRetry').hidden=true;text('environmentRegionStatus','正在读取海域…');
-  try{const list=await loadRegions();select.replaceChildren(new Option('请选择海域',''),...list.map(r=>new Option([r.province,r.name].filter(Boolean).join(' · '),r.id)));select.value=region;select.disabled=false;apply.disabled=false;text('environmentRegionStatus','选择后将记住此海域，首页与海况页共用。');}
+  const select=$('environmentRegionSelect'),apply=$('environmentRegionApply');select.disabled=true;apply.disabled=true;$('environmentRegionRetry').hidden=true;text('environmentRegionStatus','正在读取海域与海钓钓点…');
+  try{
+   const [list,spots]=await Promise.all([loadRegions(),loadCoastalSpots(true)]);
+   const nodes=[new Option('请选择海域或海钓钓点','')];
+   const readySpots=spots.filter(s=>coastalSpotTarget(s));
+   if(readySpots.length){
+    const group=document.createElement('optgroup');
+    group.label=`海钓钓点 · 已同步 ${readySpots.length} 个`;
+    for(const s of readySpots){
+     const city=s.city&&!s.name.includes(s.city.replace(/市$/,''))?' · '+s.city:'';
+     group.append(new Option(s.name+city,'spot:'+s.id));
+    }
+    nodes.push(group);
+   }
+   const bySea=new Map();
+   for(const r of list){
+    const seaName=r.sea||'沿海参考';
+    if(!bySea.has(seaName))bySea.set(seaName,[]);
+    bySea.get(seaName).push(r);
+   }
+   for(const [seaName,items] of bySea){
+    const group=document.createElement('optgroup');
+    group.label='沿海城市参考 · '+seaName;
+    for(const r of items){
+     const label=r.province&&!r.name.startsWith(r.province)?r.province+' · '+r.name:r.name;
+     group.append(new Option(label,r.id));
+    }
+    nodes.push(group);
+   }
+   select.replaceChildren(...nodes);
+   select.value=marineLocation?.spot_id?'spot:'+marineLocation.spot_id:region;
+   select.disabled=false;apply.disabled=false;
+   text('environmentRegionStatus',`已同步 ${readySpots.length} 个海钓钓点与 ${list.length} 个沿海城市，首页与海况页共用。`);
+  }
   catch{text('environmentRegionStatus','海域列表暂不可用，请重新加载。');$('environmentRegionRetry').hidden=false;}
  }
  async function startMarine(){
@@ -469,8 +563,18 @@
   marineState('loading',remembered?'正在恢复上次选择的海域…':'正在加载默认海域海况…');
   try{
    const list=await loadRegions();if(own!==marineIntent)return;
+   if(preferred.startsWith('spot:')){
+    const spots=await loadCoastalSpots();if(own!==marineIntent)return;
+    const match=spots.find(s=>'spot:'+s.id===preferred);
+    const target=coastalSpotTarget(match);
+    if(target){
+     marineLocation=target;region=target.fallback_region||'';
+     renderQuickRegions();await loadMarine();return;
+    }
+   }
+   marineLocation=null;
    region=list.some(r=>r.id===preferred)?preferred:(list[0]?.id||'');
-   syncQuickRegions();
+   renderQuickRegions();
    await loadMarine();
   }catch{if(own===marineIntent){$('environmentMarineMetrics').hidden=true;marineState('error','无法读取海域，请重试或重新选择。');}}
  }
@@ -564,7 +668,21 @@
   PRESETS.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='btn btn-secondary';b.textContent=item.name;b.addEventListener('click',()=>chooseCity(item));$('environmentCityPresets').append(b);});
   $('environmentRegionOpen').addEventListener('click',()=>{openDialog('environmentRegionDialog');void regionOptions();});
   $('environmentRegionRetry').addEventListener('click',regionOptions);
-  $('environmentRegionForm').addEventListener('submit',e=>{e.preventDefault();const chosen=$('environmentRegionSelect').value;if(!regions.some(r=>r.id===chosen))return;++marineIntent;marineLocation=null;isDefaultRegion=false;region=chosen;storage.set(REGION_KEY,region);syncQuickRegions();$('environmentRegionDialog').close();void loadMarine();});
+  $('environmentRegionForm').addEventListener('submit',e=>{
+   e.preventDefault();
+   const chosen=$('environmentRegionSelect').value;
+   if(chosen.startsWith('spot:')){
+    const match=coastalSpots.find(s=>'spot:'+s.id===chosen);
+    const target=coastalSpotTarget(match);
+    if(!target)return;
+    ++marineIntent;marineLocation=target;isDefaultRegion=false;region=target.fallback_region||'';
+    storage.set(REGION_KEY,chosen);renderQuickRegions();$('environmentRegionDialog').close();void loadMarine();
+    return;
+   }
+   if(!regions.some(r=>r.id===chosen))return;
+   ++marineIntent;marineLocation=null;isDefaultRegion=false;region=chosen;
+   storage.set(REGION_KEY,region);renderQuickRegions();$('environmentRegionDialog').close();void loadMarine();
+  });
   $('environmentMarineRetry').addEventListener('click',()=>region||marineLocation?loadMarine():startMarine());
   document.querySelectorAll('[data-environment-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   const resumeWeather=()=>{if(document.hidden)return;if(getHomeWeather()){if(!pendingSpotId&&!referenceSpot&&!$('environmentLocate').disabled)homeWeather.resume();return;}checkAge();if(['error','empty'].includes($('environmentWeather').dataset.state))void retryWeather();};

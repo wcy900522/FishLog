@@ -1,14 +1,16 @@
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from app.services import fishing_taxonomy as taxonomy
 from app.models.taxonomy import IceFishingEvidence
 from fastapi import APIRouter, Request, Depends, File, Form, HTTPException, UploadFile, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import case, inspect as sa_inspect, select, delete, or_, and_
-from app.models.sea import PublicPosition
+from app.models.sea import PrivatePosition, PublicPosition, SpotSource, SpotVerification
 from sqlalchemy.orm import selectinload, undefer
 from app.schemas.sea import Environment
 from app.services.spot_location import compact
 from typing import List
-from app.core.config import get_db
+from app.core.config import get_db, settings
 from app.core.spot_water import WATER_TYPE_BY_COASTAL_ENVIRONMENT, spot_water_type
 from app.core.deps import can_manage_user_content, get_current_user, is_admin_user, is_root_admin_user, get_optional_user
 from app.schemas import FishingSpotResponse, FishingSpotCreate, SpotLocationRequest
@@ -124,6 +126,7 @@ async def get_all_spots(
     term: list[str] = Query(default=[]),
     offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100),
     session: AsyncSession = Depends(get_db),
+    user=Depends(get_optional_user),
 ):
     query = (
         select(FishingSpot).where(*public_conditions(include_prohibited=True))
@@ -138,7 +141,8 @@ async def get_all_spots(
     media = await spot_media.allowed_urls(session, (spot.image_url for spot in spots), "spots")
     classifications = await taxonomy.for_owners(session, "fishing_spots", [spot.id for spot in spots])
     return [dict(public_spot(spot, public_user_nickname(spot.user), media),
-                 classification=classifications.get(spot.id, [])) for spot in spots]
+                 classification=classifications.get(spot.id, []),
+                 can_manage=bool(user and can_manage_user_content(user, spot.user_id))) for spot in spots]
 
 @router.get("/mine", response_model=List[FishingSpotResponse])
 async def get_my_spots(request: Request, archived: bool = False, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), user = Depends(get_current_user), session: AsyncSession = Depends(get_db)):
@@ -162,7 +166,7 @@ async def get_my_spots(request: Request, archived: bool = False, offset: int = Q
         for review in reviews:
             reasons.setdefault(review.spot_id, review.reason)
     return [dict(build_spot_response(spot), classification=classifications.get(spot.id, []),
-                 review_return_reason=reasons.get(spot.id)) for spot in spots]
+                 review_return_reason=reasons.get(spot.id), can_manage=True) for spot in spots]
 
 
 @router.get('/record-options')
@@ -199,7 +203,7 @@ async def edit_data(spot_id: int, user=Depends(get_current_user), session: Async
     if not spot or not can_manage_user_content(user, spot.user_id):
         raise HTTPException(404, "地点不存在")
     classification = (await taxonomy.for_owners(session, "fishing_spots", [spot_id])).get(spot_id, [])
-    return dict(build_spot_response(spot), classification=classification)
+    return dict(build_spot_response(spot), classification=classification, can_manage=True)
 
 
 @router.get("/{spot_id}", response_model=FishingSpotResponse)
@@ -218,7 +222,58 @@ async def get_spot(spot_id: int, session: AsyncSession = Depends(get_db), user=D
     ice = (dict(status=evidence.status, source_url=evidence.source_url, verified_on=evidence.verified_on)
            if evidence else dict(status="unverified"))
     return dict(public_spot(spot, public_user_nickname(spot.user), media),
-                classification=classification, ice_fishing=ice)
+                classification=classification, ice_fishing=ice,
+                can_manage=bool(user and can_manage_user_content(user, spot.user_id)))
+
+async def _publish_spot_for_admin(session: AsyncSession, spot: FishingSpot, admin, accuracy: str | None = None) -> None:
+    now = datetime.now(timezone.utc)
+    now_naive = now.replace(tzinfo=None)
+    spot.publish_status = "published"
+    if verified(spot):
+        grant_accuracy = "area_reference" if accuracy == "area_reference" else "point"
+        source = SpotSource(
+            spot_id=spot.id,
+            kind="operator",
+            title="管理员定位发布",
+            url=f"https://www.anglrlog.com/spots/{spot.id}",
+            notes="管理员通过地图搜索、点选或当前位置直接发布",
+        )
+        session.add(source)
+        await session.flush()
+        lat = Decimal(f"{float(spot.latitude):.6f}")
+        lon = Decimal(f"{float(spot.longitude):.6f}")
+        spot.fishing_status = "confirmed_fishing"
+        spot.fishing_status_source = f"{source.title} · {source.url}"
+        spot.last_verified_at = now_naive
+        for subject in ("identity", "access", "position"):
+            session.add(SpotVerification(
+                spot_id=spot.id,
+                source_id=source.id,
+                reviewer_id=admin.id,
+                subject=subject,
+                result="verified",
+                notes="管理员定位发布",
+                verified_at=now,
+            ))
+        await session.merge(PrivatePosition(
+            spot_id=spot.id,
+            source_id=source.id,
+            latitude=lat,
+            longitude=lon,
+            coordinate_crs="WGS84",
+        ))
+        await session.merge(PublicPosition(
+            spot_id=spot.id,
+            source_id=source.id,
+            reviewer_id=admin.id,
+            accuracy=grant_accuracy,
+            latitude=lat,
+            longitude=lon,
+            expires_at=now + timedelta(days=3650),
+        ))
+    await session.commit()
+    await session.refresh(spot)
+
 
 @router.post("", response_model=FishingSpotResponse)
 async def create_spot(spot_data: FishingSpotCreate, user = Depends(get_current_user),
@@ -227,8 +282,10 @@ async def create_spot(spot_data: FishingSpotCreate, user = Depends(get_current_u
     await spot_media.check_ownership(session, spot_data.image_url, "spots", user.id)
     await prepare_location(spot_data)
     spot = await FishingSpotRepository.create_spot(session, user.id, spot_data)
+    if settings.SPOT_QUICK_PUBLISH_ENABLED and spot_data.publish_immediately and is_admin_user(user):
+        await _publish_spot_for_admin(session, spot, user, spot_data.location_accuracy)
     spot.user = user
-    return build_spot_response(spot)
+    return dict(build_spot_response(spot), can_manage=True)
 
 
 @router.post("/image")
@@ -285,15 +342,16 @@ async def delete_spot(spot_id: int, user = Depends(get_current_user), session: A
     if not can_manage_user_content(user, spot.user_id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to delete this spot")
 
-    if spot.catalog_key:
+    if spot.catalog_key and not is_admin_user(user):
         raise HTTPException(409, '资料库地点请归档，不能删除历史关联')
     if spot.publish_status != "archived":
         before = snapshot(spot)
         spot.publish_status = "archived"
+        await session.execute(delete(PublicPosition).where(PublicPosition.spot_id == spot.id))
         session.add(SpotReview(spot_id=spot.id, user_id=user.id, status="accepted",
-                               reason="归档钓点", before_snapshot=before, proposal={"publish_status": "archived"}))
+                               reason="删除并归档钓点", before_snapshot=before, proposal={"publish_status": "archived"}))
         await session.commit()
-    return {"message": "钓点已归档", "archived": True}
+    return {"message": "钓点已删除", "archived": True}
 
 
 @router.post('/{spot_id}/restore')

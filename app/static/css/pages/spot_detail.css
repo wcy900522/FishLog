@@ -1,212 +1,206 @@
-/* 钓点详情 */
-.spot-map { height: 420px; }
-
-/* 图片：1 张横幅，2-3 张并排 */
-.spot-gallery {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--sp-2);
-}
-
-.spot-gallery[hidden] { display: none; }
-
-.spot-gallery img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: var(--r-md);
-    background: var(--s-muted);
-}
-
-.spot-gallery--1 { grid-template-columns: 1fr; }
-.spot-gallery--1 img { aspect-ratio: 21 / 9; }
-.spot-gallery--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-/* 基础信息 */
-.spot-facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: var(--sp-4);
-    margin: 0;
-}
-
-.spot-facts > div { min-width: 0; }
-
-.spot-facts dt {
-    color: var(--t-3);
-    font-size: var(--fs-xs);
-    font-weight: 600;
-}
-
-.spot-facts dd {
-    margin: 2px 0 0;
-    color: var(--t-1);
-    font-weight: 600;
+/* Spot overview */
+.spot-page {
+    --spot-gap: 20px;
+    --spot-pad: 22px;
+    --spot-line: 1px solid var(--border-subtle);
     overflow-wrap: anywhere;
 }
-
-.spot-facts dd i {
-    margin-right: var(--sp-1);
-    color: var(--c-accent);
+.spot-page [hidden] { display: none !important; }
+.spot-page .breadcrumb-app { margin-bottom: 14px; }
+#crumb-spot { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spot-heading, .spot-identity, .spot-actions, .spot-title-line, .spot-section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
-
-.spot-desc {
+.spot-heading { justify-content: space-between; margin: 0 0 var(--spot-gap); }
+.spot-identity, .spot-identity > div { min-width: 0; }
+.spot-head-mark .brand-icon { width: 64px; height: 64px; }
+.spot-title-line { flex-wrap: wrap; row-gap: 5px; }
+#spot-name { margin: 0; font-size: clamp(25px, 2.3vw, 34px); line-height: 1.28; letter-spacing: .01em; }
+#spot-status .catalog-state { margin: 0; line-height: 1.7; font-size: 14px; }
+#spot-status [data-status-badge] { display: inline-block; padding: 2px 9px; font-size: 13px; vertical-align: middle; }
+#spot-sub { margin: 6px 0 0; color: var(--text-body-secondary); font-size: 14px; }
+.spot-actions { flex: none; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 50%; }
+.spot-actions .btn { min-height: 44px; }
+.spot-gallery { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: var(--spot-gap); }
+.spot-gallery--1 { grid-template-columns: minmax(0,1fr); }
+.spot-gallery--2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.spot-gallery img { width: 100%; height: clamp(120px, 21vw, 320px); object-fit: cover; border-radius: var(--r-md); background: var(--surface-section); }
+.spot-detail-layout { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--spot-gap); }
+.spot-detail-layout > * { min-width: 0; }
+.spot-panel {
+    background: var(--surface-card) var(--surface-sheen);
+    border: 1px solid var(--border-card);
+    box-shadow: var(--surface-lip), var(--sh-1);
+    border-radius: var(--radius-panel);
+    padding: 0 var(--spot-pad) var(--spot-pad);
+}
+.spot-section-head { min-height: 62px; justify-content: space-between; }
+.spot-section-head h2, .spot-page .environment-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0;
-    color: var(--t-2);
-    line-height: 1.8;
-    white-space: pre-line;
+    font-size: 20px;
+    line-height: 1.4;
+}
+.spot-section-head h2 i { font-size: 17px; color: var(--icon-color-primary); }
+.spot-text-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--action-primary);
+    background: transparent;
+    border: 0;
+    padding: 0;
+    min-height: 44px;
+    font-size: 14px;
+    text-decoration: none;
+}
+.spot-text-action:hover { text-decoration: underline; }
+.spot-notice {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--status-caution) 10%, transparent);
+    color: var(--status-caution);
+    font-size: 14px;
+}
+.spot-notice i { margin-right: 8px; }
+.spot-desc { color: var(--text-primary); font-size: 16px; line-height: 1.8; margin: 0 0 14px; white-space: pre-line; }
+.spot-facts { margin: 0; }
+.spot-facts > div {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0,1fr);
+    align-items: baseline;
+    gap: 12px;
+    padding-block: 10px;
+    border-top: var(--spot-line);
+    font-size: 15px;
+    line-height: 1.6;
+}
+.spot-facts dt { color: var(--text-secondary); font-weight: 500; font-size: 14px; }
+.spot-facts dd { margin: 0; min-width: 0; color: var(--text-primary); }
+#spot-target { word-break: keep-all; }
+#spot-classification { display: flex; flex-wrap: wrap; gap: 6px; }
+#spot-classification .badge { white-space: normal; text-align: left; max-width: 100%; }
+#catalogDetail .spot-facts dd, #spot-ice { font-size: 14px; color: var(--text-body-secondary); }
+#catalogDetail .catalog-sources { margin: 0; font-size: 14px; }
+#spotCorrection { padding-top: 14px; border-top: var(--spot-line); }
+#spotCorrection textarea { resize: vertical; margin-block: 8px; scroll-margin-top: 100px; }
+#spotCorrection p { margin: 0; }
+
+/* A map only occupies space when there is a point or an area to display. */
+.spot-location { display: flex; flex-direction: column; padding-bottom: 14px; }
+.spot-page .spot-map {
+    height: clamp(220px, 50vw, 340px);
+    flex: auto;
+    border: var(--spot-line);
+    border-radius: var(--r-md);
+    isolation: isolate;
+    scroll-margin-top: 96px;
+    overflow-wrap: normal;
+}
+.spot-location-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+.spot-location-meta .tabular { color: var(--text-body-secondary); }
+.spot-location-meta :is(.tabular, #spotMapStatus):empty { display: none; }
+#spotMapStatus:not(:empty) { width: 100%; }
+.spot-page #fishingEnvironment { scroll-margin-top: 90px; }
+.spot-page .environment-heading { margin-bottom: 12px; }
+.spot-page .environment-grid:has(#environmentMarine[hidden]) { grid-template-columns: minmax(0,1fr); }
+.spot-page .environment-advice { padding: 6px 16px; }
+.spot-page .environment-grid { row-gap: 10px; }
+.spot-page .environment-actions { margin-top: 0; }
+.spot-page .environment-card__head { flex-wrap: wrap; }
+.spot-page .environment-city h3 { overflow-wrap: anywhere; }
+@media (min-width: 960px) {
+    .spot-detail-layout { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
+    .spot-page .spot-map { height: 280px; }
+    .spot-environment { grid-column: 1/-1; }
+    .spot-detail-layout:has(.spot-location[hidden]) .spot-info { grid-column: 1/-1; }
+    .spot-detail-layout:has(.spot-location[hidden]):has(#environmentMarine[hidden]) > :is(.spot-info,.spot-environment) {
+        grid-column: auto;
+    }
+    .spot-detail-layout:has(.spot-location[hidden]):has(#environmentMarine[hidden]) .environment-heading {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .spot-detail-layout:has(.spot-location[hidden]) .environment-card { gap: 10px; padding: 16px 20px; }
+    .spot-detail-layout:has(.spot-location[hidden]):has(details[open]) .spot-info { align-self: start; }
+    .spot-page .environment-grid:has(#environmentMarine[hidden]) .environment-summary {
+        flex: 1 1 280px;
+        padding: 0 0 0 18px;
+        border-top: 0;
+        border-left: var(--spot-line);
+    }
+    .spot-page .environment-grid:has(#environmentMarine[hidden]) .environment-temperature { flex: 1 1 155px; }
+    .spot-page .environment-grid:has(#environmentMarine[hidden]) .environment-weather__foot {
+        display: flex;
+        gap: 12px;
+        align-items: start;
+        flex-wrap: wrap;
+        border-top: var(--spot-line);
+        padding-top: 8px;
+    }
+    .spot-page .environment-grid:has(#environmentMarine[hidden]) .weather-details { flex: 1; border-top: 0; margin-top: 0; }
+    .spot-page .environment-weather__foot .weather-details[open] { flex-basis: 100%; min-width: 0; }
 }
 
-/* 钓友记录行 */
-.spot-log__weather {
+/* Public catch records */
+.spot-catches { margin-top: var(--spot-gap); }
+#spot-stats, #stat-species-wrap, .spot-species, .spot-species li, .spot-log__weather, .spot-log__photos {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--sp-1) var(--sp-3);
-    color: var(--t-3);
-    font-size: var(--fs-xs);
-    white-space: nowrap;
-}
-
-.spot-log__weather span {
-    display: inline-flex;
     align-items: center;
-    gap: var(--sp-1);
+    gap: 6px 16px;
 }
-
-.spot-log__note {
-    margin: var(--sp-2) 0 0;
-    color: var(--t-2);
-    font-size: var(--fs-sm);
-}
-
-.spot-log__photos {
-    display: flex;
-    gap: var(--sp-2);
-    margin-top: var(--sp-2);
-}
-
-.spot-log__photos img {
-    width: 72px;
-    height: 54px;
-    object-fit: cover;
-    border-radius: var(--r-sm);
-    background: var(--s-muted);
-}
-
-.section-count {
-    margin-left: var(--sp-1);
-    color: var(--t-3);
-    font-size: var(--fs-sm);
-    font-weight: 500;
-}
-
-/* 侧栏：天气 */
-.spot-weather .stat-grid { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
-
-.spot-weather__status {
-    margin: 0;
-    color: var(--t-inverse-2);
-    font-size: var(--fs-sm);
-}
-
-.spot-weather__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--sp-3);
-    margin-bottom: var(--sp-4);
-}
-
-.spot-weather__head h2 {
-    margin: 0 0 var(--sp-1);
-    color: var(--text-primary);
-    font-size: var(--fs-lg);
-}
-
-.spot-weather__icon {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--surface-hover);
-    color: var(--action-primary);
-    font-size: 1.2rem;
-}
-
-/* 侧栏：统计 */
-.spot-species {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.spot-species li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-3);
-    font-size: var(--fs-sm);
-    color: var(--t-2);
-}
-
-.spot-species li span { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-.spot-species li span i { color: var(--c-accent); }
-.spot-species li strong { color: var(--t-1); font-variant-numeric: tabular-nums; }
-
-.spot-cta p {
-    margin: var(--sp-3) 0 0;
-    color: var(--t-3);
-    font-size: var(--fs-xs);
-}
-
+#spot-stats { padding: 12px 16px; background: var(--surface-section); border-radius: var(--r-md); margin-bottom: 14px; }
+#spot-stats, #log-count, .spot-empty { font-size: 14px; color: var(--text-body-secondary); }
+#spot-stats strong { color: var(--text-heading); font-variant-numeric: tabular-nums; }
+#spot-stats > span strong { font-size: 19px; padding-inline: 3px; }
+.spot-species { list-style: none; margin: 0; padding: 0; }
+.spot-species li { gap: 6px; }
+.spot-species li i { color: var(--icon-color-primary); margin-right: 5px; }
+.spot-empty { margin: 0; padding: 8px 0 0; border-top: var(--spot-line); }
+.spot-page .row-list { gap: 0; }
+.spot-page .row-item { padding: 16px 0; border: none; border-top: var(--spot-line); border-radius: 0; box-shadow: none; background: transparent; }
+.spot-log__weather { color: var(--text-secondary); font-size: 13px; }
+.spot-log__weather i { margin-right: 5px; }
+.spot-log__details summary { min-height: 44px; padding-block: 10px; cursor: pointer; color: var(--action-primary); font-size: 14px; }
+.spot-log__note { font-size: 15px; line-height: 1.75; white-space: pre-wrap; }
+.spot-log__photos { margin-top: 8px; gap: 8px; }
+.spot-log__photos img { width: min(80px, 29%); aspect-ratio: 4/3; object-fit: cover; border-radius: var(--r-sm); }
+.spot-catches .catalog-actions { display: flex; gap: 10px; justify-content: center; padding-top: 12px; }
 @media (max-width: 767.98px) {
-    .spot-map { height: 280px; }
-    .spot-log__weather { justify-content: flex-start; }
+    .spot-page { --spot-gap: 14px; --spot-pad: 15px; }
+    .spot-head-mark .brand-icon { width: 46px; height: 46px; }
+    .spot-identity { gap: 9px; }
+    .spot-heading { display: grid; grid-template-columns: minmax(0,1fr); }
+    .spot-actions { max-width: none; gap: 8px; }
+    .spot-actions .btn { flex: 1 1 auto; padding-inline: 9px; font-size: 14px; }
+    .spot-section-head { min-height: 54px; }
+    .spot-section-head h2, .spot-page .environment-heading h2 { font-size: 18px; }
+    .spot-facts > div { grid-template-columns: 4.8em minmax(0,1fr); gap: 10px; padding-block: 9px; }
+    .spot-facts dt { font-size: 13px; }
+    .spot-gallery { gap: 6px; }
+    .spot-gallery--1 img { height: clamp(160px,50vw,260px); }
+    .spot-page .environment-heading { gap: 5px; }
+    .spot-page .environment-heading p { font-size: 13px; }
+    .spot-page .row-item { grid-template-columns: minmax(0,1fr); gap: 8px; }
+    .spot-page .row-item__lead { display: none; }
+    .spot-page .row-item__side:has(> span:empty) { display: none; }
+    .spot-page .row-item__stats span { min-width: 0; }
 }
-.spot-detail-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); grid-template-areas:"gallery gallery" "info map" "logs stats"; gap:24px; align-items:start; }
-.spot-detail-layout > .spot-gallery { grid-area:gallery; }
-.spot-info { grid-area:info; }
-.spot-weather { grid-area:weather; }
-.spot-location { grid-area:map; min-width:0; }
-.spot-statistics { grid-area:stats; }
-.spot-catches { grid-area:logs; min-width:0; }
-.page-spot-detail .spot-map { height:420px; }
-.page-spot-detail .spot-info { background:transparent; border:0; box-shadow:none; }
-.page-spot-detail .spot-info :is(.card-header,.card-body) { padding-inline:0; }
-.page-spot-detail .spot-desc { font-size:16px; line-height:1.8; }
-.page-spot-detail .spot-facts dd { font-size:16px; overflow-wrap:anywhere; }
-.page-spot-detail .spot-facts dt { font-size:14px; }
-.page-spot-detail .spot-weather .stat-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; }
-.page-spot-detail .spot-weather .stat-tile { background:transparent; border:0; border-radius:0; padding:12px 8px; }
-.page-spot-detail .spot-weather .stat-tile__value { font-size:24px; }
-.page-spot-detail .spot-weather .stat-tile small { font-size:13px; }
-.page-spot-detail .spot-weather__head h2 { font-size:18px; }
-.page-spot-detail .spot-log__note { font-size:16px; line-height:1.75; }
-.spot-log__details summary { min-height:44px; padding:10px 0; cursor:pointer; color:var(--c-accent); font-size:14px; }
-@media (max-width:767.98px) {
-    .spot-detail-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"gallery" "info" "weather" "map" "stats" "logs"; gap:20px; }
-    .page-spot-detail .spot-map { height:280px; }
-    .page-spot-detail .spot-weather .card-body { padding:16px; }
-}
-.spot-detail-layout:has(> .spot-gallery[hidden]) { grid-template-areas:"info map" "logs stats"; }
-@media (max-width:767.98px) {
-    .spot-detail-layout:has(> .spot-gallery[hidden]) { grid-template-areas:"info" "weather" "map" "stats" "logs"; }
-}
-
-@media (min-width: 1024px) {
- .spot-detail-layout { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:24px 32px; }
- .spot-gallery img { max-height:360px; }
- .page-spot-detail .spot-map { height:460px; }
- .spot-desc,.spot-log__note { max-width:760px; }
-}
-@media (min-width: 1920px) {
- .page-spot-detail .spot-map { height:500px; }
-}
-#spot-water-type .water-icon { width:36px; height:36px; margin-right:6px; vertical-align:middle; }

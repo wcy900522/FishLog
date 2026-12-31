@@ -3,7 +3,7 @@ from io import BytesIO
 from fastapi import APIRouter, Query, Depends, File, Header, HTTPException, Response, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, update, text
+from sqlalchemy import case, select, func, update, text
 from datetime import datetime, timedelta
 from typing import List, Optional, Literal
 from pathlib import Path
@@ -11,25 +11,18 @@ from uuid import uuid4, UUID
 from app.services import post_images, fishing_taxonomy as taxonomy
 from app.services.spot_media import image_processing, process_image
 from app.core.config import get_db
-from app.core.deps import can_manage_user_content, get_current_user, get_optional_user, is_root_admin_user, require_admin_user, require_can_post_user
+from app.core.deps import can_manage_user_content, get_current_user, get_optional_user, is_root_admin_user, is_super_admin_user, require_admin_user, require_can_post_user
 from app.schemas import PostResponse, PostCreate, PostUpdate, CommentResponse, CommentCreate, CommentUpdate, PostDetailResponse, PostTag
 from app.repositories import LikeRepository, PostRepository, CommentRepository
 from app.services import BadgeService, ExperienceService
+from app.schemas import CommentPage, CommentResult
+from app.services.forum_comments import PUBLISHER_DISPLAY_NAME, public_user_nickname, comment_page, records, totals
 from app.models import CommentLike, Post, PostLike, Comment, User
 
 router = APIRouter(prefix="/api/forum", tags=["forum"])
-PUBLISHER_DISPLAY_NAME = "管理员发布"
 ALLOWED_POST_IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 MAX_POST_IMAGE_SIZE = 5 * 1024 * 1024
 POST_READING = text((Path(__file__).resolve().parents[1] / 'services/post_reading.sql').read_text(encoding='utf-8'))
-
-
-def public_user_nickname(user: User | None) -> str:
-    if not user:
-        return "未知用户"
-    if is_root_admin_user(user):
-        return PUBLISHER_DISPLAY_NAME
-    return user.nickname
 
 
 def build_post_response(post: Post, user: User, comment_count: int, like_count: int = 0, classification=None) -> dict:
@@ -50,68 +43,107 @@ def build_post_response(post: Post, user: User, comment_count: int, like_count: 
         "user_title": user.title,
         "comment_count": comment_count,
         "like_count": like_count,
+        "is_pinned": post.pinned_at is not None,
         "is_featured": post.is_featured,
     }
 
-@router.get("/posts", response_model=List[PostResponse])
-async def get_posts(skip: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100), tag: Optional[PostTag] = None, sort: Optional[str] = None, section: Literal["community", "guide"] = "community", term: list[str] = Query(default=[]), session: AsyncSession = Depends(get_db)):
-    comment_count_expr = func.count(func.distinct(Comment.id))
-    like_count_expr = func.count(func.distinct(PostLike.id))
-    query = (
-        select(Post, User, comment_count_expr.label("comment_count"), like_count_expr.label("like_count"))
-        .join(User, User.id == Post.user_id)
-        .outerjoin(Comment, Comment.post_id == Post.id)
-        .outerjoin(PostLike, PostLike.post_id == Post.id)
-        .group_by(Post.id, User.id)
-    )
-    query = query.where(Post.section == section, Post.is_hidden.is_(False))
-    if tag:
-        query = query.where(Post.tag == tag)
-    query = await taxonomy.apply_filters(session, query, "posts", Post.id, term)
-    if sort == "hot":
-        query = query.order_by(comment_count_expr.desc(), Post.created_at.desc())
-    else:
-        query = query.order_by(Post.created_at.desc())
-    result = await session.execute(
-        query
-        .offset(skip)
-        .limit(limit)
-    )
-    rows = result.all()
-    classifications = await taxonomy.for_owners(session, "posts", [post.id for post, *_ in rows])
-    return [
-        build_post_response(post, user, comment_count or 0, like_count or 0, classifications.get(post.id))
-        for post, user, comment_count, like_count in rows
-    ]
+PostSort = Literal['latest', 'active', 'hot']
 
-@router.get("/posts/search", response_model=List[PostResponse])
-async def search_posts(keyword: str = Query(max_length=100), skip: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100), tag: Optional[PostTag] = None, section: Literal["community", "guide"] = "community", term: list[str] = Query(default=[]), session: AsyncSession = Depends(get_db)):
-    query = (
-        select(Post, User, func.count(func.distinct(Comment.id)).label("comment_count"), func.count(func.distinct(PostLike.id)).label("like_count"))
-        .join(User, User.id == Post.user_id)
-        .outerjoin(Comment, Comment.post_id == Post.id)
-        .outerjoin(PostLike, PostLike.post_id == Post.id)
-        .group_by(Post.id, User.id)
-    )
-    matches = await taxonomy.keyword_keys(session, keyword)
-    text_matches = Post.title.icontains(keyword, autoescape=True) | Post.content.icontains(keyword, autoescape=True)
-    if matches:
-        text_matches = text_matches | taxonomy.match_any("posts", Post.id, matches)
-    query = query.where(Post.section == section, text_matches, Post.is_hidden.is_(False))
+
+@router.get('/posts', response_model=List[PostResponse])
+async def get_posts(
+    skip: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100),
+    tag: Optional[PostTag] = None, sort: PostSort = 'latest',
+    section: Literal['community', 'guide'] = 'community', term: list[str] = Query(default=[]),
+    session: AsyncSession = Depends(get_db),
+):
+    return await _post_feed(session, section, tag, term, skip, limit, sort)
+
+
+@router.get('/posts/search', response_model=List[PostResponse])
+async def search_posts(
+    keyword: str = Query(max_length=100), skip: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100),
+    tag: Optional[PostTag] = None, sort: PostSort = 'latest',
+    section: Literal['community', 'guide'] = 'community', term: list[str] = Query(default=[]),
+    session: AsyncSession = Depends(get_db),
+):
+    return await _post_feed(session, section, tag, term, skip, limit, sort, keyword)
+
+
+async def _feed_people(session, ids):
+    if not ids:
+        return {}
+    # Rank distinct repliers only after limiting to the current page. The author
+    # is already present in the main query and never consumes a reply slot.
+    latest = func.max(Comment.created_at)
+    ranked = (select(Comment.post_id, Comment.user_id, latest.label('replied'),
+                     func.row_number().over(partition_by=Comment.post_id,
+                         order_by=(latest.desc(), Comment.user_id)).label('position'))
+              .join(Post, Post.id == Comment.post_id)
+              .where(Comment.post_id.in_(ids), Comment.user_id != Post.user_id)
+              .group_by(Comment.post_id, Comment.user_id).subquery())
+    rows = await session.execute(select(ranked.c.post_id, User)
+        .join(User, User.id == ranked.c.user_id).where(ranked.c.position <= 4)
+        .order_by(ranked.c.post_id, ranked.c.position))
+    result = {}
+    for post_id, user in rows:
+        result.setdefault(post_id, []).append(dict(user_id=user.id, nickname=public_user_nickname(user),
+            avatar=None if is_root_admin_user(user) else user.avatar))
+    return result
+
+
+async def _post_feed(session, section, tag, term, skip, limit, sort, keyword=None):
+    query = select(Post, User).join(User, User.id == Post.user_id).where(
+        Post.section == section, Post.is_hidden.is_(False)
+    ).order_by(Post.pinned_at.desc().nulls_last())
+    if keyword:
+        matches = await taxonomy.keyword_keys(session, keyword)
+        text_matches = Post.title.icontains(keyword, autoescape=True) | Post.content.icontains(keyword, autoescape=True)
+        if matches:
+            text_matches = text_matches | taxonomy.match_any('posts', Post.id, matches)
+        query = query.where(text_matches)
     if tag:
         query = query.where(Post.tag == tag)
     query = await taxonomy.apply_filters(session, query, "posts", Post.id, term)
+    # Never use posts.updated_at for activity: even a page view can change it.
+    activity = Post.created_at
+    if sort != 'latest':
+        replies = select(
+            Comment.post_id, func.max(Comment.created_at).label('last_reply'),
+            func.count().label('reply_count'),
+        )
+        if sort == 'hot':
+            replies = replies.where(Comment.created_at >= datetime.utcnow() - timedelta(days=7))
+        stats = replies.group_by(Comment.post_id).subquery()
+        query = query.outerjoin(stats, stats.c.post_id == Post.id)
+        activity = case((stats.c.last_reply > Post.created_at, stats.c.last_reply), else_=Post.created_at)
+        if sort == 'hot':
+            query = query.order_by(stats.c.reply_count.desc().nulls_last())
+        query = query.order_by(activity.desc())
+        if sort == 'active':
+            query = query.order_by(stats.c.reply_count.desc().nulls_last())
+
+    # Count separately so comments and likes don't multiply one another on busy posts.
+    query = query.add_columns(
+        select(func.max(Comment.created_at)).where(Comment.post_id == Post.id).scalar_subquery(),
+        select(func.count()).where(Comment.post_id == Post.id).scalar_subquery(),
+        select(func.count()).where(PostLike.post_id == Post.id).scalar_subquery(),
+    )
     result = await session.execute(
         query
-        .order_by(Post.created_at.desc())
+        .order_by(Post.created_at.desc(), Post.id.desc())
         .offset(skip)
         .limit(limit)
     )
     rows = result.all()
-    classifications = await taxonomy.for_owners(session, "posts", [post.id for post, *_ in rows])
+    ids = [post.id for post, *_ in rows]
+    classifications = await taxonomy.for_owners(session, "posts", ids)
+    people = await _feed_people(session, ids)
     return [
-        build_post_response(post, user, comment_count or 0, like_count or 0, classifications.get(post.id))
-        for post, user, comment_count, like_count in rows
+        dict(build_post_response(post, user, comment_count, like_count, classifications.get(post.id)),
+             activity_at=last_reply or post.created_at, participants=people.get(post.id, []),
+             user_avatar=None if is_root_admin_user(user) else user.avatar)
+        for post, user, last_reply, comment_count, like_count in rows
     ]
 
 @lru_cache(maxsize=32)
@@ -170,8 +202,21 @@ async def get_post_reading(post_id: int, session: AsyncSession = Depends(get_db)
     return result
 
 
+@router.get("/posts/{post_id}/comments", response_model=CommentPage)
+async def list_comments(post_id: int, offset: int = Query(0, ge=0), limit: int = Query(30, ge=1, le=100),
+                        sort: Literal["oldest", "latest"] = "oldest", root_id: int | None = Query(None, gt=0),
+                        after: int | None = Query(None, gt=0), focus: int | None = Query(None, gt=0),
+                        user=Depends(get_optional_user), session: AsyncSession = Depends(get_db)):
+    if not await session.scalar(select(Post.id).where(Post.id == post_id, Post.is_hidden.is_(False))):
+        raise HTTPException(404, "帖子不可见")
+    return await comment_page(session, post_id, user, offset, limit, sort, root_id=root_id, after=after, focus=focus)
+
+
 @router.get("/posts/{post_id}", response_model=PostDetailResponse)
-async def get_post_detail(post_id: int, comment_offset: int = Query(0, ge=0), comment_limit: int = Query(30, ge=1, le=100), user=Depends(get_optional_user), session: AsyncSession = Depends(get_db)):
+async def get_post_detail(post_id: int, comment_offset: int = Query(0, ge=0),
+                          comment_limit: int = Query(30, ge=1, le=100),
+                          comment_sort: Literal["oldest", "latest"] = "oldest",
+                          user=Depends(get_optional_user), session: AsyncSession = Depends(get_db)):
     from sqlalchemy.orm import selectinload
     result = await session.execute(
         select(Post)
@@ -189,15 +234,7 @@ async def get_post_detail(post_id: int, comment_offset: int = Query(0, ge=0), co
 
     like_count = await session.scalar(select(func.count(PostLike.id)).where(PostLike.post_id == post_id))
     liked = bool(user and await session.scalar(select(PostLike.id).where(PostLike.post_id == post_id, PostLike.user_id == user.id).limit(1)))
-    comment_count = await session.scalar(select(func.count(Comment.id)).where(Comment.post_id == post_id))
-    comments = (await session.scalars(select(Comment).where(Comment.post_id == post_id)
-        .options(selectinload(Comment.user)).order_by(Comment.created_at, Comment.id).offset(comment_offset).limit(comment_limit))).all()
-    ids = [c.id for c in comments]
-    counts = dict((await session.execute(select(CommentLike.comment_id, func.count(CommentLike.id)).where(CommentLike.comment_id.in_(ids)).group_by(CommentLike.comment_id))).all())
-    mine = set((await session.scalars(select(CommentLike.comment_id).where(CommentLike.comment_id.in_(ids), CommentLike.user_id == user.id))).all()) if user else set()
-    comments_data = [dict(id=c.id, post_id=c.post_id, user_id=c.user_id, content=c.content, created_at=c.created_at,
-        user_nickname=public_user_nickname(c.user), user_level=c.user.level if c.user else 1,
-        user_title=c.user.title if c.user else '初学钓手', like_count=counts.get(c.id,0), liked=c.id in mine) for c in comments]
+    discussion = await comment_page(session, post_id, user, comment_offset, comment_limit, comment_sort)
 
     return {
         "id": post.id,
@@ -214,11 +251,12 @@ async def get_post_detail(post_id: int, comment_offset: int = Query(0, ge=0), co
         "user_nickname": public_user_nickname(post.user),
         "user_level": post.user.level if post.user else 1,
         "user_title": post.user.title if post.user else "初学钓手",
-        "like_count": like_count or 0, "liked": liked, "comment_count": comment_count,
-        "comments_more": comment_offset + len(comments) < comment_count,
+        "like_count": like_count or 0, "liked": liked,
+        "is_pinned": post.pinned_at is not None,
+        "can_pin": bool(user and is_super_admin_user(user)),
         "is_featured": post.is_featured,
         "related_spot_id": await taxonomy.public_post_spot(session, post_id),
-        "comments": comments_data
+        **discussion
     }
 
 @router.post("/posts", response_model=PostResponse)
@@ -248,6 +286,7 @@ async def create_post(post_data: PostCreate, user = Depends(require_can_post_use
         comment_count=0,
         like_count=0,
         is_featured=post.is_featured,
+        is_pinned=post.pinned_at is not None,
     )
 
 
@@ -303,26 +342,38 @@ async def delete_post(post_id: int, user = Depends(get_current_user), session: A
     await PostRepository.delete_post(session, post)
     return {"message": "Post deleted successfully"}
 
-@router.post("/posts/{post_id}/comments", response_model=CommentResponse)
-async def create_comment(post_id: int, comment_data: CommentCreate, user = Depends(require_can_post_user), session: AsyncSession = Depends(get_db)):
-    post = await PostRepository.get_post_by_id(session, post_id)
-    if not post or post.is_hidden:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+@router.post("/posts/{post_id}/comments", response_model=CommentResult)
+async def create_comment(post_id: int, comment_data: CommentCreate, user=Depends(require_can_post_user),
+                         session: AsyncSession = Depends(get_db)):
+    if not await session.scalar(select(Post.id).where(
+            Post.id == post_id, Post.is_hidden.is_(False)).with_for_update(read=True)):
+        raise HTTPException(404, "帖子不可见，无法发表评论")
 
-    comment = await CommentRepository.create_comment(session, post_id, user.id, comment_data)
-    user = (await session.execute(select(User).where(User.id == user.id).with_for_update().execution_options(populate_existing=True))).scalar_one()
-    await ExperienceService.award_comment(session, user, comment)
-    return CommentResponse(
-        id=comment.id,
-        post_id=comment.post_id,
-        user_id=comment.user_id,
-        content=comment.content,
-        created_at=comment.created_at,
-        user_nickname=public_user_nickname(user),
-        user_level=user.level,
-        user_title=user.title,
-        like_count=0,
-    )
+    # Serialize per-author retries before testing the key and awarding XP.
+    user = (await session.execute(select(User).where(User.id == user.id)
+            .with_for_update().execution_options(populate_existing=True))).scalar_one()
+    comment = None
+    if comment_data.request_key:
+        comment = await session.scalar(select(Comment).where(
+            Comment.user_id == user.id, Comment.request_key == str(comment_data.request_key)))
+        if comment and (comment.post_id != post_id or comment.content != comment_data.content
+                        or comment.parent_id != comment_data.parent_id):
+            raise HTTPException(409, "该请求已提交，请检查评论列表")
+    if not comment:
+        parent = None
+        if comment_data.parent_id is not None:
+            parent = await session.scalar(select(Comment).where(
+                Comment.id == comment_data.parent_id, Comment.post_id == post_id).with_for_update(read=True))
+            if not parent:
+                raise HTTPException(409, "回复目标已删除或不可见，请重新选择")
+        comment = await CommentRepository.create_comment(session, post_id, user.id, comment_data, parent)
+        await ExperienceService.award_comment(session, user, comment)
+        await session.commit()  # also persist when the daily XP cap was reached
+    data = await records(session, post_id, [comment.id], user)
+    if comment.id not in data:
+        raise HTTPException(409, "评论已被删除")
+    return dict(data[comment.id], **await totals(session, post_id, comment.root_id))
+
 
 @router.put("/comments/{comment_id}", response_model=CommentResponse)
 async def update_comment(comment_id: int, comment_data: CommentUpdate, user = Depends(require_can_post_user), session: AsyncSession = Depends(get_db)):
@@ -333,17 +384,8 @@ async def update_comment(comment_id: int, comment_data: CommentUpdate, user = De
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update this comment")
 
     updated_comment = await CommentRepository.update_comment(session, comment, comment_data)
-    return CommentResponse(
-        id=updated_comment.id,
-        post_id=updated_comment.post_id,
-        user_id=updated_comment.user_id,
-        content=updated_comment.content,
-        created_at=updated_comment.created_at,
-        user_nickname=public_user_nickname(user),
-        user_level=user.level,
-        user_title=user.title,
-        like_count=0,
-    )
+    return (await records(session, comment.post_id, [updated_comment.id], user))[updated_comment.id]
+
 
 @router.delete("/comments/{comment_id}")
 async def delete_comment(comment_id: int, user = Depends(get_current_user), session: AsyncSession = Depends(get_db)):
@@ -353,8 +395,9 @@ async def delete_comment(comment_id: int, user = Depends(get_current_user), sess
     if not can_manage_user_content(user, comment.user_id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to delete this comment")
 
+    post_id, thread = comment.post_id, comment.root_id or comment.id
     await CommentRepository.delete_comment(session, comment)
-    return {"message": "Comment deleted successfully"}
+    return {"message": "Comment deleted successfully", **await totals(session, post_id, thread)}
 
 
 @router.post("/posts/{post_id}/likes")
@@ -397,6 +440,21 @@ async def like_comment(comment_id: int, user = Depends(get_current_user), sessio
     return {"message": "Liked successfully", "liked": True}
 
 
+@router.put('/posts/{post_id}/pin')
+async def set_post_pin(post_id: int, pinned: bool, admin=Depends(require_admin_user), session: AsyncSession = Depends(get_db)):
+    if not is_super_admin_user(admin):
+        raise HTTPException(status_code=403, detail='仅超级管理员可设置置顶')
+    post = (await session.execute(
+        select(Post).where(Post.id == post_id, Post.is_hidden.is_(False)).with_for_update()
+    )).scalar_one_or_none()
+    if post is None:
+        raise HTTPException(status_code=404, detail='帖子不存在')
+    if pinned != (post.pinned_at is not None):
+        post.pinned_at = datetime.utcnow() if pinned else None
+    await session.commit()
+    return {'is_pinned': pinned}
+
+
 @router.post("/posts/{post_id}/feature", response_model=PostResponse)
 async def feature_post(post_id: int, admin = Depends(require_admin_user), session: AsyncSession = Depends(get_db)):
     post = await PostRepository.get_post_by_id(session, post_id)
@@ -431,4 +489,5 @@ async def feature_post(post_id: int, admin = Depends(require_admin_user), sessio
         comment_count=comment_result.scalar() or 0,
         like_count=like_result.scalar() or 0,
         is_featured=post.is_featured,
+        is_pinned=post.pinned_at is not None,
     )

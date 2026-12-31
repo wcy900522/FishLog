@@ -1,0 +1,224 @@
+/* The scrolling element stays the document. The sticky containing block ends before readingContinue. */
+.page-post :where(#comments,.comment-dock,.comment-notice) button:not(.btn) {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    transition: color .15s;
+}
+.page-post :is(#comments,.comment-dock,.comment-notice) button:not(.btn):disabled { cursor: default; }
+.page-post :is(#comments,.comment-dock,.comment-notice) button:not(.btn):is(:hover:not(:disabled),[aria-pressed=true]) {
+    color: var(--c-accent);
+}
+.page-post :is(#comments,.comment-dock) [hidden], .comment-notice[hidden] { display: none; }
+.discussion-head, .discussion-head h2, .dock-summary, .dock-controls, .thread-options {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.discussion-head {
+    height: 56px;
+    border-bottom: 1px solid var(--b-1);
+    color: var(--t-2);
+    font-size: 14px;
+}
+.discussion-head h2 {
+    color: var(--t-1);
+    margin: 0 auto 0 0;
+    font-size: 18px;
+    gap: 8px;
+}
+.discussion-head h2 i, .discussion-head [aria-pressed=true], .thread-options, .comment__head b,
+.comment__main [data-action=read], .discussion-page, .dock-quote strong { color: var(--c-accent); }
+.discussion-head [data-sort] { height: 100%; position: relative; }
+.discussion-head [aria-pressed=true]::after {
+    content: ''; position: absolute; inset: auto 15% 0; height: 2px; background: currentColor;
+}
+.discussion-head .btn { height: 36px; min-height: 36px; font-size: 14px; padding: 0 12px; }
+.page-post #comments .discussion-page {
+    color: var(--c-accent); width: 100%; height: 52px; font-size: 14px; scroll-margin-bottom: 80px;
+}
+.discussion-empty, .removed-comment { margin: 0; padding: 24px 0; color: var(--t-3); font-size: 14px; }
+.comment-thread { border-bottom: 1px solid var(--b-1); }
+.page-post #comments .comment {
+    padding: 16px 0 10px;
+    border: none;
+    gap: 12px;
+    font-size: 15px;
+    scroll-margin-block: 84px;
+}
+.page-post :is(.comment,.comment-dock) .avatar {
+    flex: none;
+    position: relative;
+    width: 38px; height: 38px;
+    overflow: hidden;
+}
+.page-post :is(.comment,.comment-dock) .avatar img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.comment__head { color: var(--t-3); overflow-wrap: anywhere; }
+.comment__head strong { font-size: 15px; }
+.comment__head b { font-weight: 500; }
+.comment__content { font-size: inherit; font-weight: 400; }
+.comment__content.clipped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.comment__actions { gap: 20px; color: var(--t-3); font-size: 13px; margin: 2px 0 0; }
+.comment__actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.comment__actions i { font-size: 13px; }
+.comment__actions button { scroll-margin-block: 90px; }
+.page-post .comment__actions button[data-action=reply] { color: var(--t-2); }
+.page-post .comment__actions button[data-action=delete]:hover { color: var(--status-danger-text); }
+.comment__head .post-level { font-weight: 500; color: var(--t-2); }
+.thread-replies {
+    border-left: 2px solid var(--b-1);
+    margin: 0 0 16px 36px; padding-left: 12px;
+}
+.page-post #comments .thread-replies .comment { padding: 6px 0; gap: 10px; font-size: 14px; }
+.page-post .thread-replies .comment .avatar { width: 28px; height: 28px; font-size: 13px; }
+.thread-replies .comment__head strong { font-size: 14px; }
+.thread-options { font-size: 13px; margin-left: 38px; }
+.thread-options button { min-height: 34px; }
+.comment-dock {
+    position: sticky;
+    z-index: 10;
+    bottom: var(--keyboard, 0px);
+    padding: 9px 14px;
+    background: var(--surface-section);
+    border: 1px solid var(--b-1);
+    border-radius: var(--r-lg);
+    box-shadow: 0 -4px 14px rgb(0 0 0 / 6%);
+    color: var(--t-2);
+    font-size: 14px;
+    transition: opacity .16s ease-out;
+}
+@media (min-width:768px) {
+    .comment-dock.short:not(.open) { position: static; }
+    .comment-dock:not(.in-range,.short,.open) { opacity: 0; pointer-events: none; visibility: hidden; }
+    .dock-mobile { display: none; }
+}
+.page-post .comment-dock .avatar { width: 34px; height: 34px; }
+.page-post .comment-dock .btn {
+    flex: none; height: 40px; min-height: 40px; padding: 0 16px; font-size: 14px;
+}
+.page-post .comment-dock button.dock-prompt, .dock-editor textarea {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    background: var(--surface-input);
+    border: 1px solid var(--b-1);
+    border-radius: var(--r-sm);
+    text-align: left;
+    line-height: 1.55;
+    padding: 8px 12px;
+    font-size: 15px;
+}
+.page-post .comment-dock button.dock-prompt {
+    color: var(--t-3); flex: 1; height: 40px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+}
+.dock-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(var(--editor-limit, 300px) - 20px);
+}
+.dock-editor textarea {
+    min-height: 40px;
+    flex: 1 1 auto;
+    padding-block: 12px;
+    color: var(--t-1);
+    resize: none;
+    font-family: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.page-post .comment-dock button.dock-prompt {
+    background: color-mix(in srgb, var(--surface-input) 75%, var(--surface-page));
+    border-color: var(--border-card);
+}
+.page-post .comment-dock button.dock-prompt:is(:hover,:focus-visible) { border-color: var(--c-accent); }
+.page-post .comment-dock button.dock-mobile { color: var(--t-2); }
+.page-post .comment__main button[data-action=read] { color: var(--c-accent); font-size: 13px; }
+.dock-editor textarea:focus { outline: none; border-color: var(--c-accent); }
+.dock-editor textarea::placeholder { color: var(--t-3); }
+.dock-controls { justify-content: end; flex: none; }
+.dock-controls output { margin-right: auto; color: var(--t-3); font-size: 13px; }
+.dock-controls [data-action=collapse] { width: 32px; height: 36px; }
+.dock-quote {
+    flex: none;
+    font-size: 13px;
+    background: var(--surface-elevated);
+    border-left: 3px solid var(--c-accent);
+    padding: 5px 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.dock-quote button { float: right; width: 30px; height: 30px; }
+.dock-quote strong, .dock-quote span {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden;
+}
+.dock-quote span { -webkit-line-clamp: 2; }
+.comment-dock.compact .dock-quote span { display: none; }
+.comment-dock.compact .dock-quote button { height: 20px; }
+.comment-dock.compact .dock-editor { gap: 4px; }
+.comment-notice {
+    position: fixed;
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 18px;
+    border-radius: var(--r-lg);
+    box-shadow: var(--sh-1);
+    background: var(--surface-elevated);
+    color: var(--t-1);
+    white-space: nowrap;
+    z-index: var(--z-nav);
+    font-size: 14px;
+}
+.page-post .comment-notice button:not(.btn) { color: var(--c-accent); }
+@media (max-width:767.98px) {
+    .page-post.comment-writing .toast-stack {
+        top: calc(var(--comment-visible-top, 0px) + 8px);
+        bottom: auto;
+    }
+    .page-post.reading-discussion #tabbar { display: none; }
+    .page-post.reading-discussion.has-tabbar :is(.site-main,footer) { padding-bottom: var(--sp-5); }
+    .discussion-head { font-size: 13px; gap: 10px; height: 52px; }
+    .discussion-head h2 { font-size: 16px; gap: 5px; }
+    .discussion-head [data-sort] span, .discussion-head .btn i { display: none; }
+    .discussion-head .btn { font-size: 13px; padding: 0 8px; }
+    .page-post #comments .comment { gap: 9px; }
+    .comment__head { gap: 2px 6px; }
+    .comment__actions { gap: 18px; font-size: 14px; }
+    .comment__actions button { min-height: 36px; }
+    .thread-replies { margin-left: 14px; padding-left: 8px; }
+    .thread-options { margin-left: 38px; }
+    .comment__head time { font-size: 12px; }
+    .dock-quote span { -webkit-line-clamp: 1; }
+    .dock-quote button { min-height: 34px; }
+    .comment-dock {
+        padding: 7px 10px calc(7px + env(safe-area-inset-bottom,0px));
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+    }
+    .comment-dock.keyboard-open { padding-bottom: 7px; }
+    .comment-dock.open { max-height: 100dvh; }
+    .dock-summary > :is(.avatar,.btn) { display: none; }
+    .dock-summary, .dock-controls { gap: 8px; }
+    .dock-mobile {
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        color: var(--t-2); min-width: 42px; height: 40px; text-decoration: none;
+    }
+    .page-post .comment-dock button.dock-prompt { border-radius: 20px; font-size: 14px; }
+    .dock-editor textarea { font-size: 16px; }
+    .page-post .comment-dock .btn { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+    .dock-editor { animation: comment-rise .2s ease-out; }
+    .dock-summary, .dock-quote { animation: comment-rise .16s ease-out; }
+    .comment.just-sent { animation: comment-sent 1.6s ease-out; }
+    @keyframes comment-rise { from { opacity: .55; transform: translateY(6px); } }
+    @keyframes comment-sent { from { background: var(--surface-selected); } }
+}
+@media (prefers-reduced-motion:reduce) {
+    .comment-dock, .page-post :is(#comments,.comment-dock) button { transition: none !important; }
+}

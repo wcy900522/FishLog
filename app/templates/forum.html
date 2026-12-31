@@ -6,7 +6,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/post-images.css?v={{ theme_v }}">
-<link rel="stylesheet" href="/static/css/pages/forum.css?v={{ asset_v }}-post-layout">
+<link rel="stylesheet" href="/static/css/pages/forum.css?v={{ asset_v }}-topics3">
 <link rel="stylesheet" href="/static/css/pages/post-typography.css?v={{ asset_v }}-post-layout">
 {% endblock %}
 
@@ -26,11 +26,16 @@
     <div class="toolbar reveal">
         <div class="toolbar__search">
             <i class="fas fa-magnifying-glass"></i>
-            <input type="text" class="form-control" id="searchInput" placeholder="搜索帖子标题或内容" aria-label="搜索帖子">
+            <input type="search" maxlength="100" class="form-control" id="searchInput" placeholder="搜索帖子标题或内容" aria-label="搜索帖子">
         </div>
         <button class="btn btn-secondary" type="button" onclick="searchPosts()">搜索</button>
         <div class="toolbar__chips" id="tagFilter" role="group" aria-label="标签筛选">
             <button type="button" class="chip chip--active" data-tag="" onclick="selectTag('')">全部</button>
+            {% if not is_guide %}
+            {% for key, label in [('discussion','钓友交流'),('catch','鱼获分享'),('field','出钓实战'),('question','技术问答'),('spot','钓点分享'),('equipment','装备交流'),('experience','经验心得'),('event','活动交流')] %}
+            <button type="button" class="chip" data-term="content_type:{{ key }}">{{ label }}</button>
+            {% endfor %}
+            {% endif %}
             {% for code, name, icon, description in fishing_channels %}
             <button type="button" class="chip" data-tag="{{ name }}" data-channel="channel:{{ code }}" onclick="selectTag(this.dataset.tag)">{{ brand_icon(icon, 'dense') }}{{ name }}</button>
             {% endfor %}
@@ -38,21 +43,30 @@
     </div>
 
     {% include '_taxonomy_assets.html' %}
+    <div class="post-list-head">
+        <div class="post-sort" role="group" aria-label="帖子排序">
+            <button type="button" data-sort="latest" aria-pressed="true">最新发布</button>
+            <button type="button" data-sort="active" aria-pressed="false">最近活跃</button>
+            <button type="button" data-sort="hot" aria-pressed="false">近 7 天热门</button>
+        </div>
+        <div class="post-tools">
+            <p id="postsStatus" class="results-status" role="status"></p>
+            <button id="clearFilters" type="button" onclick="clearPostFilters()" hidden>清除条件</button>
+            {% if is_guide %}<button type="button" aria-controls="knowledgeDirectory" aria-expanded="false"><i class="fas fa-book-open"></i> 知识目录</button>{% endif %}
+            <button type="button" aria-controls="classificationFilters" aria-expanded="false"><i class="fas fa-sliders"></i> 高级筛选</button>
+        </div>
+    </div>
     <nav id="classificationTopics" class="taxonomy-topics" aria-label="专题" hidden></nav>
     <p id="classificationTopicNotice" class="form-hint" hidden></p>
     {% if is_guide %}
-    <details class="taxonomy-panel" id="knowledgeDirectory">
-        <summary>知识目录</summary>
+    <div class="taxonomy-panel" id="knowledgeDirectory" hidden>
         <nav id="classificationKnowledge" class="taxonomy-topics" aria-label="知识主题"></nav>
-    </details>
+    </div>
     {% endif %}
 
-    <details class="taxonomy-panel" id="classificationFilters">
-        <summary>高级筛选</summary>
+    <div class="taxonomy-panel" id="classificationFilters" hidden>
         <div id="classificationFilterFields"></div>
         <button type="button" class="btn btn-ghost" onclick="clearPostFilters()">清除条件</button>
-    </details>
-    {% if is_guide %}<h2 class="guide-results-title" id="guideResults" tabindex="-1">全部攻略</h2>{% endif %}
     {% if not is_guide %}
     <details class="taxonomy-panel" id="classificationSuggestion" data-auth-only hidden>
         <summary>建议新增分类</summary>
@@ -67,7 +81,11 @@
     </details>
     <script src="/static/js/classification-suggestions.js?v=20261216-2"></script>
     {% endif %}
-    <p id="postsStatus" class="results-status" role="status"></p>
+    </div>
+    {% if is_guide %}<h2 class="visually-hidden" id="guideResults" tabindex="-1">全部攻略</h2>{% endif %}
+    <div class="topic-header" aria-hidden="true">
+        <span>话题</span><span>参与钓友</span><span>回复</span><span>浏览</span><span>最后活跃</span>
+    </div>
     <div id="postsContainer" class="row-list results-region"></div>
     <div class="text-center mt-4" id="loadMoreWrap" hidden>
         <button class="btn btn-secondary" type="button" id="loadMoreBtn" onclick="loadMore()">加载更多</button>
@@ -75,7 +93,8 @@
     <p class="post-section-note">{% if is_guide %}<a href="/forum">日常交流与求助去社区 ↗</a>{% else %}<a href="/guides">浏览钓鱼攻略 ↗</a>{% endif %}</p>
 </div>
 
-<script src="/static/js/post-images.js?v={{ asset_v }}"></script>
+<script src="/static/js/post-images.js?v={{ asset_v }}-gallery2"></script>
+<script src="/static/js/forum-list.js?v={{ asset_v }}-feed-v3"></script>
 <script>
     const postSection = {{ ("guide" if is_guide else "community") | tojson }};
     let listRevision = 0;
@@ -86,81 +105,63 @@
     const selectedChannel = () => selectedTerms.find(term => term.startsWith('channel:')) || '';
     const selectedTopic = () => selectedTerms.find(term => term.startsWith('topic:')) || '';
     const filterFields = ['topic', 'method', 'water_type', 'scene', 'target_species', 'content_type' {% if is_guide %}, 'knowledge_topic'{% endif %}];
-    let currentKeyword = '';
-    const postsPerPage = 10;
-
-    function formatDate(dateString) {
-        const date = new Date(dateString);
-        if (Number.isNaN(date.getTime())) return '';
-        const now = new Date();
-        const sameYear = date.getFullYear() === now.getFullYear();
-        return date.toLocaleString('zh-CN', sameYear
-            ? { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
-            : { year: 'numeric', month: 'numeric', day: 'numeric' });
+    let currentKeyword = new URLSearchParams(location.search).get('keyword')?.slice(0,100) || '';
+    document.getElementById('searchInput').value = currentKeyword;
+    history.scrollRestoration = 'manual';
+    let restore = history.state?.feed;
+    let pendingFeed;
+    const toggles = [...document.querySelectorAll('.post-tools [aria-controls]')];
+    function expand(button, open) {
+        document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
     }
-
-    function escapeHTML(value) {
-        return String(value ?? '').replace(/[&<>"']/g, function(char) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[char];
+    for (const button of toggles) {
+        expand(button, !!restore?.panels.includes(button.getAttribute('aria-controls')));
+        button.addEventListener('click', () => expand(button, button.getAttribute('aria-expanded') !== 'true'));
+    }
+    window.addEventListener('pagehide', () => {
+        history.replaceState({feed:{page:currentPage, y:scrollY, x:document.getElementById('tagFilter').scrollLeft,
+            panels:toggles.filter(b => b.getAttribute('aria-expanded') === 'true').map(b => b.getAttribute('aria-controls'))}}, '');
+    });
+    const postsPerPage = 30;
+    const shownPosts = new Set();
+    const sortButtons = [...document.querySelectorAll('.post-sort button')];
+    const requestedSort = new URLSearchParams(location.search).get('sort');
+    let currentSort = sortButtons.find(button => button.dataset.sort === requestedSort)?.dataset.sort || 'latest';
+    for (const button of sortButtons) {
+        button.setAttribute('aria-pressed', String(button.dataset.sort === currentSort));
+        button.addEventListener('click', () => {
+            if (button.dataset.sort === currentSort) return;
+            currentSort = button.dataset.sort;
+            sortButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+            updateDiscovery();
         });
-    }
-
-    function truncateContent(content, length = 120) {
-        const text = String(content ?? '').replace(/\s+/g, ' ').trim();
-        if (text.length > length) {
-            return text.substring(0, length) + '…';
-        }
-        return text;
-    }
-
-    function renderPost(post) {
-        const images = Array.isArray(post.image_urls) ? post.image_urls.slice(0, 3) : [];
-        const initial = String(post.user_nickname || '匿').trim().charAt(0).toUpperCase();
-        return `
-            <a href="/forum/posts/${post.id}" class="row-item row-item--link post-row">
-                <span class="avatar" aria-hidden="true">${escapeHTML(initial)}</span>
-                <div class="row-item__main">
-                    <div class="post-row__tags">
-                        <span class="badge badge-info">${escapeHTML(post.classification?.[0]?.label || post.tag || '钓友交流')}</span>
-                        ${post.is_featured ? '<span class="badge badge-featured"><i class="fas fa-star"></i>精华</span>' : ''}
-                    </div>
-                    <h3 class="row-item__title post-preview-title clamp-2">${escapeHTML(post.title)}</h3>
-                    <p class="post-row__excerpt clamp-2">${escapeHTML(truncateContent(post.content))}</p>
-                    ${AnglrPostImages.thumbnails(post.image_urls)}
-                    <div class="row-item__stats post-row__meta">
-                        <span><strong>${escapeHTML(post.user_nickname || '未知用户')}</strong><span class="post-row__level">Lv${post.user_level || 1} · ${escapeHTML(post.user_title || '初学钓手')}</span></span>
-                        <span><i class="fas fa-clock"></i>${formatDate(post.created_at)}</span>
-                    </div>
-                </div>
-                <div class="row-item__side post-row__side">
-                    <span><i class="fas fa-eye" aria-hidden="true"></i>${post.view_count || 0} 浏览</span>
-                    <span><i class="fas fa-comment" aria-hidden="true"></i>${post.comment_count || 0} 评论</span>
-                    <span><i class="fas fa-heart" aria-hidden="true"></i>${post.like_count || 0} 赞</span>
-                </div>
-            </a>
-        `;
     }
 
     async function loadPosts(page = 0, keyword = '', append = false) {
         const own = ++listRevision;
+        pendingFeed?.abort();
+        pendingFeed = new AbortController();
+        const saved = restore;
+        restore = null;
         const container = document.getElementById('postsContainer');
         const moreWrap = document.getElementById('loadMoreWrap');
         const moreBtn = document.getElementById('loadMoreBtn');
         const status = document.getElementById('postsStatus');
         container.setAttribute('aria-busy', 'true');
         status.textContent = '正在加载…';
-        if (!append) container.innerHTML = AnglrSkeleton('row', 4);
+        if (!append) {
+            currentPage = 0;
+            moreWrap.hidden = true;
+            shownPosts.clear();
+            container.innerHTML = AnglrSkeleton('row', 4);
+        }
         moreBtn.disabled = true;
         try {
             const params = new URLSearchParams({
                 skip: page * postsPerPage,
-                limit: postsPerPage,
+                limit: postsPerPage + 1,
+                sort: currentSort,
                 section: postSection
             });
             if (currentTag && !selectedChannel()) params.append('tag', currentTag);
@@ -171,41 +172,55 @@
                 ? `/api/forum/posts/search?${params.toString()}`
                 : `/api/forum/posts?${params.toString()}`;
 
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('帖子没加载出来');
+            let hasMore;
+            do {
+                const request = new URL(url, location.origin);
+                request.searchParams.set('skip', page * postsPerPage);
+                const response = await fetch(request, {signal:pendingFeed.signal});
+                if (!response.ok) throw new Error('帖子没加载出来');
+                const posts = await response.json();
+                if (own !== listRevision) return;
+                const rows = document.createDocumentFragment();
+                for (const post of posts.slice(0,postsPerPage)) {
+                    if (shownPosts.has(post.id)) continue;
+                    rows.append(ForumList.row(post));
+                    shownPosts.add(post.id);
+                }
+                if (!page) container.replaceChildren(rows);
+                else container.append(rows);
+                hasMore = posts.length > postsPerPage;
+                currentPage = page++;
+            } while (hasMore && page <= saved?.page);
+            status.textContent = hasMore ? `已显示 ${shownPosts.size} 篇` : `共 ${shownPosts.size} 篇`;
+            moreWrap.hidden = !hasMore;
+            if (saved) {
+                document.getElementById('tagFilter').scrollLeft = saved.x;
+                window.scrollTo({top:saved.y,behavior:'instant'});
+            }
 
-            const posts = await response.json();
-            if (own !== listRevision) return;
-            status.textContent = `${currentTag || '全部'}${keyword ? ` · 搜索“${keyword}”` : ''} · ${posts.length ? `已显示 ${page * postsPerPage + posts.length} 篇` : '暂无内容'}`;
-
-            if (!append && posts.length === 0) {
+            if (!shownPosts.size) {
+                const filtered = keyword || currentTag || selectedTerms.length;
                 container.innerHTML = AnglrState({
-                    title: keyword || currentTag ? '没找到相关帖子' : postSection === 'guide' ? '还没有攻略' : '还没有社区动态',
-                    text: keyword || currentTag ? '换个关键词或标签再找找。' : postSection === 'guide' ? '可发布钓法教程或装备评测。' : '可发帖提问或分享鱼获。',
+                    title: filtered ? '没找到相关帖子' : postSection === 'guide' ? '还没有攻略' : '还没有社区动态',
+                    text: filtered ? '换个关键词或标签再找找。' : postSection === 'guide' ? '可发布钓法教程或装备评测。' : '可发帖提问或分享鱼获。',
                     icon: postSection === 'guide' ? 'fa-compass' : 'fa-comments'
                 });
                 moreWrap.hidden = true;
-                if (keyword || currentTag) container.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-secondary" onclick="clearPostFilters()">清除筛选</button>');
+                if (filtered) container.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-secondary" onclick="clearPostFilters()">清除筛选</button>');
                 return;
             }
 
-            const html = posts.map(renderPost).join('');
-            if (append) {
-                container.insertAdjacentHTML('beforeend', html);
-            } else {
-                container.innerHTML = html;
-            }
-            currentPage = page;
-            moreWrap.hidden = posts.length < postsPerPage;
         } catch (error) {
             if (own !== listRevision) return;
-            console.error('Error loading posts:', error);
             status.textContent = '加载失败，可以重试';
-            if (!append) {
+            if (!shownPosts.size) {
                 moreWrap.hidden = true;
                 container.innerHTML = AnglrState({ type: 'error', title: '帖子没加载出来', text: error.message }) + '<button type="button" class="btn btn-secondary" onclick="loadPosts(0, currentKeyword)">重新加载内容</button>';
             }
-            else AnglrToast.error(error.message);
+            else {
+                moreWrap.hidden = false;
+                AnglrToast.error('加载失败，请重试');
+            }
         } finally {
             if (own === listRevision) {
                 moreBtn.disabled = false;
@@ -215,8 +230,24 @@
     }
 
     function loadMore() {
+        if (document.getElementById('loadMoreWrap').hidden || document.getElementById('loadMoreBtn').disabled) return;
         loadPosts(currentPage + 1, currentKeyword, true);
     }
+
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) loadMore();
+        }, { rootMargin: '0px 0px 320px' });
+        observer.observe(document.getElementById('loadMoreWrap'));
+    }
+
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            restore = history.state?.feed;
+            loadPosts(0, currentKeyword);
+        }
+        sessionStorage.removeItem('forum:pinChanged');
+    });
 
     function clearPostFilters() {
         currentKeyword = '';
@@ -228,8 +259,24 @@
 
     function searchPosts() {
         currentKeyword = document.getElementById('searchInput').value.trim();
-        loadPosts(0, currentKeyword);
+        updateDiscovery();
     }
+
+    function selectTerm(key) {
+        const dimension = key.split(':')[0] + ':';
+        const selected = selectedTerms.includes(key);
+        selectedTerms = selectedTerms.filter(term => !term.startsWith(dimension));
+        if (!selected) selectedTerms.push(key);
+        currentTag = '';
+        updateDiscovery();
+    }
+    document.querySelector('.page-forum .site-main').addEventListener('click', event => {
+        const target = event.target.closest('#tagFilter [data-term], .topic-meta button, .taxonomy-topics a');
+        if (!target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (target.hasAttribute('data-tag')) selectTag(target.dataset.tag);
+        else selectTerm(target.dataset.term || new URL(target.href).searchParams.getAll('term').at(-1));
+    });
 
     function updateDiscovery() {
         const channel = selectedChannel();
@@ -238,11 +285,20 @@
         const url = new URL(location.href);
         url.searchParams.delete('term');
         url.searchParams.delete('tag');
+        if (currentSort === 'latest') url.searchParams.delete('sort');
+        else url.searchParams.set('sort',currentSort);
+        if (currentKeyword) url.searchParams.set('keyword',currentKeyword);
+        else url.searchParams.delete('keyword');
+        document.getElementById('clearFilters').hidden = !(currentKeyword || currentTag || selectedTerms.length);
+        for (const option of document.querySelectorAll('#classificationFilterFields option')) {
+            option.selected = selectedTerms.includes(option.value);
+        }
         if (currentTag && !channel) url.searchParams.set('tag', currentTag);
         selectedTerms.forEach(term => url.searchParams.append('term', term));
         history.replaceState(null, '', url);
         document.querySelectorAll('#tagFilter .chip').forEach(button => {
-            const active = (button.dataset.channel || '') === channel;
+            const value = button.dataset.channel || button.dataset.term;
+            const active = value ? selectedTerms.includes(value) : !currentTag && !selectedTerms.length;
             button.classList.toggle('chip--active', active);
             button.setAttribute('aria-pressed', active);
         });
@@ -252,7 +308,11 @@
         notice.hidden = topic !== 'topic:ice_fishing' && !topic.startsWith('topic:ice_');
         notice.textContent = notice.hidden ? '' : '上冰条件需单独核实，天气和钓点分类不能作为上冰许可。';
         const topics = document.getElementById('classificationTopics');
-        AnglrTaxonomy.subsection(topics, channel, {guide:postSection === 'guide', topic}).catch(() => { topics.hidden = true; });
+        AnglrTaxonomy.subsection(topics, channel, {guide:postSection === 'guide', topic}).then(() => {
+            for (const link of topics.querySelectorAll('a')) {
+                link.classList.toggle('chip--active', selectedTerms.includes(new URL(link.href).searchParams.getAll('term').at(-1)));
+            }
+        }).catch(() => { topics.hidden = true; });
         AnglrTaxonomy.dictionary().then(data => {
             const title = document.getElementById('guideResults');
             const names = [channel, topic].map(key => data.terms.find(term => term.key === key)?.label).filter(Boolean);
@@ -267,7 +327,7 @@
                     const url = new URL('/guides', location.origin);
                     for (const key of [channel, topic, term.key].filter(Boolean)) url.searchParams.append('term', key);
                     link.href = url.pathname + url.search + '#guideResults';
-                    link.className = 'chip';
+                    link.className = selectedTerms.includes(term.key) ? 'chip chip--active' : 'chip';
                     link.textContent = term.label;
                     return link;
                 }));
@@ -277,9 +337,9 @@
     }
 
     function selectTag(tag) {
-        currentTag = tag;
-        const channel = [...document.querySelectorAll('[data-channel]')].find(button => button.dataset.tag === tag)?.dataset.channel;
-        selectedTerms = selectedTerms.filter(term => !term.startsWith('channel:'));
+        const channel = [...document.querySelectorAll('#tagFilter [data-channel]')].find(button => button.dataset.tag === tag)?.dataset.channel;
+        currentTag = channel ? '' : tag;
+        selectedTerms = tag ? selectedTerms.filter(term => !term.startsWith('channel:')) : [];
         if (channel) selectedTerms.unshift(channel);
         updateDiscovery();
     }
@@ -307,7 +367,6 @@
                     updateDiscovery();
                 }}
             );
-            if (selectedTerms.some(term => !term.startsWith('channel:'))) document.getElementById('classificationFilters').open = true;
         } catch { document.getElementById('classificationFilterFields').textContent = '暂时无法加载分类'; }
         updateDiscovery();
     });

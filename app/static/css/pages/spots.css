@@ -22,7 +22,7 @@
 .spots-map-caption > span { min-width:0; }
 .spots-map-caption .btn { flex:none; }
 .spots-layout #mySpots { display:grid; gap:0; margin:0; border-top:1px solid var(--b-1); }
-.spot-result { min-width:0; padding:20px; margin:0; width:100%; border-bottom:1px solid var(--b-1); border-left:3px solid transparent; background:var(--surface-card); transition:background-color var(--motion-state),border-color var(--motion-state); }
+.spot-result { position:relative; isolation:isolate; min-width:0; padding:20px; margin:0; width:100%; border-bottom:1px solid var(--b-1); border-left:3px solid transparent; background:var(--surface-card); transition:background-color var(--motion-state),border-color var(--motion-state); }
 .spot-result:hover { background:var(--surface-hover); }
 .spot-result.is-selected { border-left-color:var(--action-primary); background:var(--surface-selected); }
 .spot-result__head { display:flex; gap:14px; align-items:center; margin-bottom:12px; }
@@ -45,6 +45,9 @@
 .spot-result__facts i { margin-right:6px; }
 .spot-result__desc { font-size:15px; line-height:1.7; color:var(--text-body-secondary); margin:10px 0; }
 .spot-result__actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
+/* 操作按钮位于整卡链接上方，禁用时也要拦住点击。 */
+.spot-result__actions > .btn { z-index:2; }
+.spot-result__actions > .btn:disabled { pointer-events:auto; cursor:not-allowed; }
 .spot-result__actions [aria-pressed=true] { border-color:var(--c-accent); color:var(--c-accent); }
 .spots-layout__list > .results-status { margin-top:0; min-height:44px; display:flex; align-items:center; }
 .page-explore .toolbar { padding:12px 0; background:transparent; border-inline:0; border-radius:0; }

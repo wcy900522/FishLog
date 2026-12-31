@@ -1,10 +1,10 @@
 """Unified operations desk. Accessible independently of the sea feature switch."""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, or_, delete, func
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from sqlalchemy.orm import selectinload
-from app.core.config import get_db
+from app.core.config import get_db, settings
 from app.core.deps import require_admin_user
 from app.models import CatchLog, FishingSpot, FishSpecies, SpotReview, sea as db
 from pydantic import BaseModel, Field, AwareDatetime, model_validator
@@ -109,7 +109,7 @@ class MapGrant(schema.Input):
     accuracy: Literal['point','area_reference']
     latitude: Decimal = Field(ge=-90,le=90,decimal_places=6)
     longitude: Decimal = Field(ge=-180,le=180,decimal_places=6)
-    expires_at: AwareDatetime
+    expires_at: AwareDatetime | None = None
 
 
 class SpotDecision(schema.Input):
@@ -174,6 +174,13 @@ async def decide_spot(key:int, body:SpotDecision, admin=Depends(require_admin_us
             source=await sea.add(session,db.SpotSource,{**body.source.model_dump(),'url':str(body.source.url),'spot_id':key})
         if source and source.kind in {'community','unverified'}:
             raise HTTPException(422,'请选择官方、经营者或可核实的公开数据来源')
+        async def operator_source():
+            if not settings.SPOT_QUICK_PUBLISH_ENABLED:
+                raise HTTPException(422,'请提供可靠的地点核验来源')
+            return await sea.add(session,db.SpotSource,dict(
+                spot_id=key,kind='operator',title='管理员审核确认',
+                url=f'https://www.anglrlog.com/spots/{key}',notes=reason))
+
         async def record_verification(subject):
             await sea.add(session,db.SpotVerification,dict(spot_id=key,source_id=source.id,
                 reviewer_id=admin.id,subject=subject,result='verified',notes=reason,verified_at=now))
@@ -183,19 +190,24 @@ async def decide_spot(key:int, body:SpotDecision, admin=Depends(require_admin_us
             identity=next((v for v in reversed(detail['verifications']) if v['subject']=='identity'),None)
             if not identity or identity['result']!='verified':
                 if not source:
-                    raise HTTPException(422,'请提供可靠来源并确认地点身份')
+                    source=await operator_source()
                 await record_verification('identity')
         spot.publish_status='published'
         if body.map_mode=='hidden':
             await session.execute(delete(db.PublicPosition).where(db.PublicPosition.spot_id==key))
         elif body.map_mode=='grant':
-            if not source:
-                raise HTTPException(422,'公开位置需要可核实的来源')
             grant=body.position
-            if grant.accuracy=='point':
-                if not body.fishing_status:
+            if not settings.SPOT_QUICK_PUBLISH_ENABLED:
+                if not grant.expires_at:
+                    raise HTTPException(422,'请填写授权截止时间')
+                if grant.accuracy=='point' and not body.fishing_status:
                     raise HTTPException(422,'实际钓位需要确认可作钓或有条件开放')
-                spot.fishing_status=body.fishing_status
+            expires_at=grant.expires_at or (now + timedelta(days=3650))
+            if not source:
+                source=await operator_source()
+            if grant.accuracy=='point':
+                fishing_status=body.fishing_status or 'confirmed_fishing'
+                spot.fishing_status=fishing_status
                 spot.fishing_status_source=source.title+' · '+source.url
                 spot.last_verified_at=now.replace(tzinfo=None)
                 await record_verification('access')
@@ -203,7 +215,9 @@ async def decide_spot(key:int, body:SpotDecision, admin=Depends(require_admin_us
                 await session.merge(db.PrivatePosition(spot_id=key,source_id=source.id,
                     latitude=grant.latitude,longitude=grant.longitude,coordinate_crs='WGS84'))
                 await session.flush()
-            await sea.save_public_position(session,spot,schema.Position(source_id=source.id,**grant.model_dump()),admin.id)
+            await sea.save_public_position(session,spot,schema.Position(
+                source_id=source.id,accuracy=grant.accuracy,latitude=grant.latitude,
+                longitude=grant.longitude,expires_at=expires_at),admin.id)
         if not published(spot):
             raise HTTPException(422,'该地点存在准入限制、敏感信息、关闭或资料过期，暂不能公开')
     session.add(SpotReview(spot_id=key,user_id=admin.id,reviewer_id=admin.id,status='accepted',

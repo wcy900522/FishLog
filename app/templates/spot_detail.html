@@ -7,103 +7,101 @@
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/pages/spot-catalog.css?v={{ theme_v }}">
 <link rel="stylesheet" href="/static/css/pages/home-environment.css?v={{ theme_v }}">
-<link rel="stylesheet" href="/static/css/pages/spot_detail.css?v={{ theme_v }}-water">
+<link rel="stylesheet" href="/static/css/pages/spot_detail.css?v={{ theme_v }}-detail2">
 {% endblock %}
 
 {% block body_class %}page-explore page-spot-detail{% endblock %}
 
 {% block content %}
-<div class="container-app">
+<div class="container-app spot-page">
     <ol class="breadcrumb-app" aria-label="面包屑">
         <li><a href="/">首页</a></li>
         <li><a href="/spots">钓点</a></li>
         <li id="crumb-spot">钓点详情</li>
     </ol>
-
-    <header class="page-head reveal">
-        <div class="page-head__text">
-            <p class="page-head__eyebrow">钓点档案</p>
-            <h1 class="page-head__title"><span class="spot-head-mark" id="spot-head-mark">{{ brand_icon('spot-explore', 'spot-heading') }}</span><span id="spot-name">加载中…</span></h1>
-            <p class="page-head__sub" id="spot-sub">正在加载钓点…</p>
-            <div class="chip-row mt-3" id="spot-chips" hidden></div>
+    <header class="spot-heading">
+        <div class="spot-identity">
+            <span class="spot-head-mark" id="spot-head-mark">{{ brand_icon('spot-explore', 'spot-heading') }}</span>
+            <div>
+                <div class="spot-title-line">
+                    <h1 id="spot-name">加载中…</h1>
+                    <div id="spot-status"></div>
+                </div>
+                <p id="spot-sub">正在加载钓点…</p>
+            </div>
         </div>
-        <div class="page-head__actions">
-            <a class="btn btn-secondary" href="#fishingEnvironment"><i class="fas fa-cloud-sun" aria-hidden="true"></i>钓点天气</a>
-            <a class="btn btn-secondary" id="marineSpotLink" href="/marine" hidden><i class="fas fa-water"></i>选择区域查海况</a>
-            <a class="btn btn-secondary" id="navigateBtn" href="#" target="_blank" rel="noopener" hidden><i class="fas fa-location-arrow"></i>钓点地图</a>
-            <button class="btn btn-primary" id="recordBtn" type="button" onclick="recordFishing()"><i class="fas fa-plus"></i>在这里记一笔</button>
+        <div class="spot-actions">
+            <a class="btn btn-secondary" href="#fishingEnvironment"><i class="fas fa-cloud-sun" aria-hidden="true"></i>查天气</a>
+            <a class="btn btn-secondary" id="marineSpotLink" href="/marine" hidden><i class="fas fa-water" aria-hidden="true"></i>查海况</a>
+            <button class="btn btn-secondary" id="restoreSpotBtn" type="button" hidden><i class="fas fa-rotate" aria-hidden="true"></i>恢复钓点</button>
+            <button class="btn btn-secondary text-danger" id="deleteSpotBtn" type="button" hidden><i class="fas fa-trash" aria-hidden="true"></i>删除钓点</button>
+            <button class="btn btn-primary" id="recordBtn" type="button" onclick="recordFishing()" disabled><i class="fas fa-plus" aria-hidden="true"></i>记一笔</button>
         </div>
     </header>
 
+    <div id="spotLoadError" role="alert" hidden></div>
+    <div class="spot-gallery" id="spot-gallery" hidden></div>
     <div class="spot-detail-layout">
-        <div class="spot-gallery reveal" id="spot-gallery" hidden></div>
-        <section class="card spot-info reveal" aria-labelledby="infoTitle">
-                <div class="card-header">
-                    <h2 id="infoTitle"><i class="fas fa-circle-info" aria-hidden="true"></i>钓点信息</h2>
-                </div>
-                <div class="card-body stack stack--tight">
-                    <dl class="spot-facts">
-                        <div><dt>省份</dt><dd id="spot-province">—</dd></div>
-                        <div><dt>城市</dt><dd id="spot-city">—</dd></div>
-                        <div><dt>水体类型</dt><dd id="spot-water-type">—</dd></div>
-                        <div><dt>目标鱼种</dt><dd id="spot-target">—</dd></div>
-                        <div><dt>垂钓分类</dt><dd class="taxonomy-meta" id="spot-classification"></dd></div>
-                        <div><dt>冰钓资料</dt><dd id="spot-ice">未核实</dd></div>
-                        <div><dt>最佳季节</dt><dd id="spot-season">—</dd></div>
-                        <div><dt>坐标</dt><dd class="tabular"><span id="spot-lat">坐标待核实</span><span id="spot-lng"></span></dd></div>
-                        <div id="spotCoordinateSourceRow" hidden><dt>坐标来源</dt><dd id="spotCoordinateSource">—</dd></div>
-                        <div><dt>收录</dt><dd id="spot-source">—</dd></div>
-                    </dl>
-                    <div id="catalogDetail"></div>
-                    <p class="alert alert-warning" id="spotAccessNotice" role="note" hidden><i class="fas fa-triangle-exclamation" aria-hidden="true"></i>出发前请自行确认当地规定。</p>
-                    <details><summary>提交地点纠错或限制提醒</summary><label for="catalogCorrection">请说明信息来源及需要修正的内容</label><textarea id="catalogCorrection" class="form-control" maxlength="2000"></textarea><button class="btn btn-secondary" type="button" id="catalogCorrectionSubmit">提交审核</button><p id="catalogCorrectionStatus" role="status"></p></details>
-                    <div class="divider my-0"></div>
-                    <p class="spot-desc" id="spot-description">还没写介绍</p>
-                </div>
-            </section>
-
-        <section class="spot-location" aria-label="钓点位置">
-            <div class="map-frame"><div id="map" class="spot-map" aria-label="钓点位置地图"></div></div>
-            <p id="spotMapStatus" class="results-status" role="status">钓点位置</p>
+        <section class="spot-panel spot-info" aria-labelledby="infoTitle">
+            <div class="spot-section-head">
+                <h2 id="infoTitle"><i class="fas fa-fish" aria-hidden="true"></i>钓点概况</h2>
+                <button class="spot-text-action" type="button" id="correctSpot" aria-controls="spotCorrection" aria-expanded="false"><i class="fas fa-pen-to-square" aria-hidden="true"></i>纠错</button>
+            </div>
+            <p class="spot-notice" id="spotAccessNotice" role="note" hidden><i class="fas fa-triangle-exclamation" aria-hidden="true"></i>出发前请自行确认当地规定。</p>
+            <p class="spot-desc" id="spot-description" hidden></p>
+            <dl class="spot-facts" id="spot-basics">
+                <div hidden><dt>目标鱼种</dt><dd id="spot-target"></dd></div>
+                <div hidden><dt>最佳季节</dt><dd id="spot-season"></dd></div>
+                <div hidden><dt>垂钓分类</dt><dd id="spot-classification"></dd></div>
+                <div hidden><dt>钓点标签</dt><dd id="spot-chips"></dd></div>
+                <div><dt>冰钓资料</dt><dd id="spot-ice">未核实</dd></div>
+                <div id="missingPosition" hidden><dt>钓点位置</dt><dd>坐标待核实，暂不显示地图</dd></div>
+            </dl>
+            <div id="catalogDetail"></div>
+            <div id="spotCorrection" hidden>
+                <label for="catalogCorrection">地点纠错或限制提醒</label>
+                <textarea id="catalogCorrection" class="form-control" rows="3" maxlength="2000" placeholder="请说明需要修正的内容和信息来源"></textarea>
+                <button class="btn btn-secondary" type="button" id="catalogCorrectionSubmit">提交审核</button>
+                <p id="catalogCorrectionStatus" role="status"></p>
+            </div>
         </section>
-        <section class="card spot-statistics reveal" aria-labelledby="statsTitle">
-                <div class="card-header">
-                    <h2 id="statsTitle"><i class="fas fa-chart-simple" aria-hidden="true"></i>钓点统计</h2>
-                </div>
-                <div class="card-body stack stack--tight" id="spot-stats">
-                    <div class="stat-grid">
-                        <div class="stat-tile"><span class="stat-tile__label">记录数</span><span class="stat-tile__value" id="stat-logs">--</span></div>
-                        <div class="stat-tile"><span class="stat-tile__label">总渔获</span><span class="stat-tile__value" id="stat-fish">--</span></div>
-                    </div>
-                    <div id="stat-species-wrap" hidden>
-                        <p class="form-label mb-2">热门鱼种</p>
-                        <ul class="spot-species" id="stat-species"></ul>
-                    </div>
-                </div>
-            </section>
-<section class="spot-catches" aria-labelledby="logsTitle">
-                <div class="section-bar reveal">
-                    <h2 class="section-title" id="logsTitle"><i class="fas fa-clipboard-list" aria-hidden="true"></i>钓友记录<span class="section-count" id="log-count"></span></h2>
-                    <div class="section-actions">
-                        <a class="btn btn-ghost" href="/logs/create?spot_id={{ spot_id }}" data-auth-only hidden><i class="fas fa-pen"></i>分享我的渔获</a>
-                    </div>
-                </div>
-                <div class="row-list" id="community-logs">
-                    {% for _ in range(2) %}
-                    <div class="row-item"><span class="skeleton skeleton--circle"></span><div class="row-item__main"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span></div><span class="skeleton skeleton--btn"></span></div>
-                    {% endfor %}
-                </div>
-            </section>
+        <section class="spot-panel spot-location" aria-labelledby="locationTitle" hidden>
+            <div class="spot-section-head">
+                <h2 id="locationTitle"><i class="fas fa-location-dot" aria-hidden="true"></i>钓点位置</h2>
+                <a class="spot-text-action" id="navigateBtn" href="#" target="_blank" rel="noopener" hidden>打开地图 <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+            </div>
+            <div id="map" class="spot-map" aria-label="钓点位置地图"></div>
+            <div class="spot-location-meta">
+                <span class="tabular"><span id="spot-lat">坐标待核实</span><span id="spot-lng"></span></span>
+                <span id="spotCoordinateSourceRow" hidden><span id="spotCoordinateSource"></span></span>
+                <span id="spotMapStatus" role="status"></span>
+            </div>
+        </section>
+        <div class="spot-environment">{% include '_home_environment.html' %}</div>
     </div>
+
+    <section class="spot-panel spot-catches" aria-labelledby="logsTitle">
+        <div class="spot-section-head">
+            <h2 id="logsTitle"><i class="fas fa-clipboard-list" aria-hidden="true"></i>钓友记录</h2>
+            <span id="log-count"></span>
+        </div>
+        <div id="spot-stats" hidden>
+            <span>本页记录 <strong id="stat-logs"></strong> 次</span>
+            <span>渔获 <strong id="stat-fish"></strong> 条</span>
+            <div id="stat-species-wrap" hidden>热门鱼种<ul class="spot-species" id="stat-species"></ul></div>
+        </div>
+        <div class="row-list" id="community-logs" aria-live="polite">
+            <span class="skeleton skeleton--text"></span>
+        </div>
+    </section>
 </div>
-<div class="container-app spot-environment">{% include '_home_environment.html' %}</div>
 {% endblock %}
 
 {% block extra_js %}
 {% include '_taxonomy_assets.html' %}
 <script src="/static/js/spot-catalog.js?v=20261223-review"></script>
 <script src="/static/js/environment-view.js?v={{ asset_v }}"></script>
-<script src="/static/js/home-environment.js?v={{ theme_v }}"></script>
+<script src="/static/js/home-environment.js?v=20261225-marine-sync-advice1"></script>
 <script>
     const privateView = new URLSearchParams(location.search).get("mine") === "1" && !!localStorage.getItem("token");
     const spotId = window.location.pathname.split('/').pop();
@@ -121,6 +119,7 @@
     }
 
     function formatNumber(value, digits = 1) {
+        if (value == null || value === '') return null;
         const n = Number(value);
         if (!Number.isFinite(n)) return null;
         return Number.isInteger(n) ? String(n) : n.toFixed(digits).replace(/\.0$/, '');
@@ -144,7 +143,7 @@
     document.addEventListener('DOMContentLoaded', function() {
         loadSpotDetails();
         if(privateView){
-            setText('log-count','本人记录可在“我的记录”查看');
+            setText('logsTitle','我的记录');
             const list=document.getElementById('community-logs');if(list)list.innerHTML='<a href="/logs?spot_id='+spotId+'">查看我的出钓记录 →</a>';
         } else loadCommunityLogs();
     });
@@ -152,25 +151,59 @@
     async function loadSpotDetails() {
         try {
             const spot = await apiFetch(`/api/spots/${spotId}${privateView ? "/edit" : ""}`);
-            if(spot.publish_status==='archived'){document.getElementById('recordBtn').disabled=true;document.getElementById('recordBtn').textContent='已归档 · 保留历史记录';}
+            document.getElementById('recordBtn').disabled = spot.publish_status === 'archived';
+            if (spot.publish_status === 'archived') setText('recordBtn', '已归档');
             const waterType = waterTypeLabels[String(spot.water_type || '').toLowerCase()] || spot.water_type || '未知';
-            const place = [spot.province, spot.city].filter(Boolean).join(' ');
-            document.getElementById('marineSpotLink').hidden = !['sea', 'brackish'].includes(spot.water_type) || !AnglrMap.coordinatesVerified(spot);
-            document.getElementById('marineSpotLink').href='/marine?'+new URLSearchParams({latitude:spot.latitude,longitude:spot.longitude,name:spot.name});
+            const place = [...new Set([spot.province, spot.city].filter(Boolean))].join(' ');
+            const isCoastal = ['sea', 'brackish'].includes(spot.water_type);
+            const marineLink = document.getElementById('marineSpotLink');
+            marineLink.hidden = !isCoastal;
+            marineLink.href = '/marine?' + new URLSearchParams({spot: spot.id});
+            const deleteBtn = document.getElementById('deleteSpotBtn');
+            const restoreBtn = document.getElementById('restoreSpotBtn');
+            deleteBtn.hidden = !(spot.can_manage && spot.publish_status !== 'archived');
+            restoreBtn.hidden = !(spot.can_manage && spot.publish_status === 'archived' && !spot.catalog_key);
+            deleteBtn.onclick = async () => {
+                const ok = await AnglrConfirm({ title: '删除钓点', body: `确认删除“${spot.name}”？删除后将从公开钓点与海况列表移除，已有出钓记录会保留。`, okText: '确认删除', danger: true });
+                if (!ok) return;
+                deleteBtn.disabled = true;
+                try {
+                    await apiFetch(`/api/spots/${spotId}`, { method: 'DELETE' });
+                    try { sessionStorage.setItem('anglr.flash', '钓点已删除'); } catch (_) {}
+                    window.location.assign('/spots');
+                } catch (error) {
+                    deleteBtn.disabled = false;
+                    AnglrToast.error('删除失败：' + error.message);
+                }
+            };
+            restoreBtn.onclick = async () => {
+                restoreBtn.disabled = true;
+                try {
+                    await apiFetch(`/api/spots/${spotId}/restore`, { method: 'POST' });
+                    AnglrToast.success('已恢复为本人钓点，公开展示须重新审核');
+                    window.location.reload();
+                } catch (error) {
+                    restoreBtn.disabled = false;
+                    AnglrToast.error('恢复失败：' + error.message);
+                }
+            };
 
             document.title = `${spot.name} - 钓点详情 - 渔迹录`;
             setText('crumb-spot', spot.name);
             setText('spot-name', spot.name);
             document.getElementById('spot-head-mark').innerHTML = SpotCatalog.art(spot, 'spot-heading');
-            setText('spot-sub', [place || '位置未知', waterType, spot.user_nickname ? `由 ${spot.user_nickname} 分享` : '系统收录'].join(' · '));
-            setText('spot-province', spot.province || '未知');
-            setText('spot-city', spot.city || '未知');
-            setText('spot-water-type', waterType);
-            document.getElementById('spot-water-type').insertAdjacentHTML('afterbegin', SpotCatalog.visual(spot));
-            setText('spot-target', spot.target_species || '未填写');
+            setText('spot-sub', [place, waterType, spot.user_nickname || '系统收录'].filter(Boolean).join(' · '));
+            function showFact(id, value) {
+                const el = document.getElementById(id);
+                el.textContent = value || '';
+                el.parentElement.hidden = !el.textContent.trim();
+            }
+            showFact('spot-target', spot.target_species);
+            showFact('spot-season', spot.best_season);
+            showFact('spot-chips', String(spot.tags || '').split(/[,，、]/).map(t => t.trim()).filter(Boolean).join('、'));
             const classes = document.getElementById('spot-classification');
             classes.innerHTML = AnglrTaxonomy.badges(spot.classification, '/spots', 10);
-            if (!classes.childElementCount) classes.textContent = '数据暂缺';
+            classes.parentElement.hidden = !classes.childElementCount;
             const ice = spot.ice_fishing;
             const states = {open_notice:'有开放公告', restricted:'存在限禁规定', unverified:'未核实'};
             const iceNote = document.getElementById('spot-ice');
@@ -183,62 +216,52 @@
                 source.textContent = '来源 ' + (ice.verified_on?.slice(0, 10) || '');
                 iceNote.append(' · ', source);
             }
-            setText('spot-season', spot.best_season || '未填写');
             const hasCoordinates = AnglrMap.coordinatesVerified(spot) && [spot.latitude, spot.longitude].every(v => v != null && String(v).trim() !== '' && Number.isFinite(Number(v))) && Math.abs(Number(spot.latitude)) <= 90 && Math.abs(Number(spot.longitude)) <= 180;
             setText('spot-lat', hasCoordinates ? Number(spot.latitude).toFixed(5) : '坐标待核实');
             setText('spot-lng', hasCoordinates ? ', '+Number(spot.longitude).toFixed(5) : '');
             document.getElementById('spotCoordinateSourceRow').hidden = !hasCoordinates;
-            if(hasCoordinates) setText('spotCoordinateSource', ({reviewed:'审核通过的公开坐标',tianditu_search:'天地图检索',manual_wgs84:'人工提供 WGS84 坐标',device_gps:'设备定位'}[spot.coordinate_source] || spot.coordinate_source || '待核实'));
-            setText('spot-source', spot.user_nickname || '系统收录');
-            setText('spot-description', spot.description || '还没写介绍');
-            SpotCatalog.detail(spot, document.getElementById('catalogDetail'));
-            document.getElementById('spotAccessNotice').hidden = !['unknown','prohibited','restricted','location_only'].includes(spot.fishing_status || 'unknown');
+            if(hasCoordinates) setText('spotCoordinateSource', ({reviewed:'审核通过的公开坐标',tianditu_search:'天地图检索',manual_wgs84:'人工提供 WGS84 坐标',device_gps:'设备定位',browser_wgs84:'设备定位',tianditu_map:'地图选点'}[spot.coordinate_source] || spot.coordinate_source || '待核实'));
+            const description = document.getElementById('spot-description');
+            description.textContent = spot.description?.trim() || '';
+            description.hidden = !description.textContent;
+            const catalog = document.getElementById('catalogDetail');
+            SpotCatalog.detail(spot, catalog);
+            const status = catalog.querySelector('.catalog-state');
+            if (status) document.getElementById('spot-status').append(status);
+            const notice = document.getElementById('spotAccessNotice');
+            notice.hidden = ['confirmed_fishing','conditional_fishing'].includes(spot.fishing_status);
+            if (spot.fishing_status === 'prohibited') notice.textContent = '该地点禁止垂钓，请遵守当地规定。';
             document.getElementById('environmentMarine').hidden = !['sea','brackish'].includes(spot.water_type);
-            if (spot.catalog_data?.coordinate_accuracy==='area_reference') setText('spotMapStatus','地图标记为该地点的大致位置。');
-
-            const chips = [];
-            String(spot.target_species || '').split(/[,，、]/).map(t => t.trim()).filter(Boolean).slice(0, 6)
-                .forEach(name => chips.push(`<span class="chip chip--sm chip--static"><i class="fas fa-fish"></i>${escapeHTML(name)}</span>`));
-            if (spot.best_season) chips.push(`<span class="chip chip--sm chip--static"><i class="fas fa-calendar-days"></i>${escapeHTML(spot.best_season)}</span>`);
-            String(spot.tags || '').split(/[,，]/).map(t => t.trim()).filter(Boolean).slice(0, 5)
-                .forEach(tag => chips.push(`<span class="chip chip--sm chip--static">${escapeHTML(tag)}</span>`));
-            const chipRow = document.getElementById('spot-chips');
-            chipRow.innerHTML = chips.join('');
-            chipRow.hidden = chips.length === 0;
+            const hasMap = !!spot.area_reference || hasCoordinates;
+            document.querySelector('.spot-location').hidden = !hasMap;
+            document.getElementById('missingPosition').hidden = hasMap;
+            if (spot.catalog_data?.coordinate_accuracy === 'area_reference') setText('spotMapStatus','地图标记为该地点的大致位置。');
 
             const images = parseImageUrls(spot.image_url);
             const gallery = document.getElementById('spot-gallery');
             if (images.length) {
-                gallery.className = `spot-gallery spot-gallery--${images.length} reveal`;
+                gallery.className = `spot-gallery spot-gallery--${images.length}`;
                 gallery.innerHTML = images.map(url => `<img src="${escapeHTML(url)}" alt="${escapeHTML(spot.name)} 钓点照片" loading="lazy">`).join('');
                 gallery.hidden = false;
-                window.AnglrReveal(gallery.parentElement);
             }
 
             if (spot.area_reference) {
                 const center = [spot.area_reference.latitude, spot.area_reference.longitude];
-                AnglrMap.createMap('map', {center, zoom: 10});
+                createSpotMap(center, 10);
+                setText('spot-lat','');
+                setText('spot-lng','');
+                document.getElementById('spotCoordinateSourceRow').hidden = true;
                 setText('spotMapStatus', '区域参考位置');
                 return;
             }
-            if (!hasCoordinates) {
-                setText('spotMapStatus', '钓点暂无已核实的位置。');
-                document.getElementById('map').innerHTML = AnglrState({title:'坐标待核实',text:'暂无可显示的地图位置。',icon:'fa-map-location-dot'});
-                return;
-            }
+            if (!hasCoordinates) return;
             const navigate = document.getElementById('navigateBtn');
             navigate.href = AnglrMap.mapMarkerUrl(spot.latitude, spot.longitude, spot.name);
-            navigate.hidden = !hasCoordinates;
+            navigate.hidden = false;
 
             // Only verified WGS84 coordinates are placed on the new map.
-            const map = AnglrMap.createMap('map', {
-                center: [spot.latitude, spot.longitude],
-                zoom: 13
-            });
-            map.eachLayer(layer => {
-                if (layer instanceof L.TileLayer) layer.on('tileerror', () => setText('spotMapStatus', '底图暂时不可用，可使用上方钓点地图查看位置。'));
-            });
-            L.marker([spot.latitude, spot.longitude], {
+            const map = createSpotMap([spot.latitude, spot.longitude], 13);
+            if (map) L.marker([spot.latitude, spot.longitude], {
                 title: spot.name, alt: spot.name, icon: SpotCatalog.mapIcon(spot)
             }).addTo(map).bindPopup(`
                 <b>${escapeHTML(spot.name)}</b><br>
@@ -248,8 +271,31 @@
             console.error('Error:', error);
             setText('spot-name', '钓点没加载出来');
             setText('spot-sub', error.message);
-            document.getElementById('spot-description').innerHTML = AnglrState({ type: 'error', title: '钓点信息没加载出来', text: error.message });
+            document.getElementById('recordBtn').disabled = true;
+            document.querySelector('.spot-detail-layout').hidden = true;
+            document.querySelector('.spot-catches').hidden = true;
+            document.querySelector('.spot-actions').hidden = true;
+            const failure = document.getElementById('spotLoadError');
+            failure.innerHTML = AnglrState({type:'error',title:'暂时无法查看钓点',actionHref:'/spots',actionText:'返回钓点列表'});
+            failure.hidden = false;
         }
+    }
+
+    function createSpotMap(center, zoom) {
+        let map;
+        try {
+            map = AnglrMap.createMap('map', {center, zoom});
+        } catch {
+            document.getElementById('map').hidden = true;
+            setText('spotMapStatus', '地图暂时无法显示，请稍后重试。');
+            return null;
+        }
+        if (location.hash === '#map') map.getContainer().scrollIntoView({block:'center'});
+        if (window.ResizeObserver) {
+            const observer = new ResizeObserver(() => map.invalidateSize({pan:false}));
+            observer.observe(map.getContainer());
+        }
+        return map;
     }
 
     function renderLog(log) {
@@ -297,7 +343,7 @@
 
     function renderStats(logs) {
         const totalFish = logs.reduce((sum, log) => sum + Number(log.quantity || 0), 0);
-        const species = {};
+        const species = Object.create(null);
         logs.forEach(log => {
             if (log.species) species[log.species] = (species[log.species] || 0) + Number(log.quantity || 0);
         });
@@ -318,23 +364,21 @@
         const container = document.getElementById('community-logs');
         try {
             const logs = await apiFetch(`/api/spots/${spotId}/catch-logs?offset=${catchPage*30}&limit=30`);
-            setText('log-count', `· 第 ${catchPage+1} 页，${logs.length} 条`);
-            renderStats(logs);
 
             if(logs.length===0&&catchPage>0){catchPage--;return loadCommunityLogs();}
+            setText('log-count', catchPage || logs.length === 30 ? `第 ${catchPage+1} 页` : '');
+            document.getElementById('spot-stats').hidden = !logs.length;
             if (logs.length === 0) {
-                container.innerHTML = AnglrState({
-                    title: '还没有人在这里记过',
-                    text: '来记第一笔，让这个钓点更有参考价值。',
-                    icon: 'fa-clipboard-list'
-                });
+                container.innerHTML = '<p class="spot-empty">这里还没有公开的出钓记录。</p>';
                 return;
             }
-
-            container.innerHTML = logs.map(renderLog).join('')+`<div class="catalog-actions"><button class="btn btn-secondary" onclick="catchPage--;loadCommunityLogs()" ${catchPage?'':'disabled'}>上一页</button><button class="btn btn-secondary" onclick="catchPage++;loadCommunityLogs()" ${logs.length===30?'':'disabled'}>下一页</button></div>`;
+            renderStats(logs);
+            const pager = catchPage || logs.length === 30 ? `<div class="catalog-actions"><button type="button" class="btn btn-secondary" onclick="catchPage--;loadCommunityLogs()" ${catchPage?'':'disabled'}>上一页</button><button type="button" class="btn btn-secondary" onclick="catchPage++;loadCommunityLogs()" ${logs.length===30?'':'disabled'}>下一页</button></div>` : '';
+            container.innerHTML = logs.map(renderLog).join('') + pager;
         } catch (error) {
             console.error('Error:', error);
             setText('log-count', '');
+            document.getElementById('spot-stats').hidden = true;
             setText('stat-logs', '--');
             setText('stat-fish', '--');
             container.innerHTML = AnglrState({ type: 'error', title: '钓友记录没加载出来', text: error.message });
@@ -348,6 +392,13 @@
         }
         window.location.href = `/logs/create?spot_id=${spotId}`;
     }
+
+    document.getElementById('correctSpot').addEventListener('click', function() {
+        const form = document.getElementById('spotCorrection');
+        form.hidden = !form.hidden;
+        this.setAttribute('aria-expanded', String(!form.hidden));
+        if (!form.hidden) document.getElementById('catalogCorrection').focus();
+    });
 
     document.getElementById('catalogCorrectionSubmit').addEventListener('click',async function(){
         this.disabled=true;

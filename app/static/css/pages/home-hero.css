@@ -37,15 +37,6 @@
     --hero-card-sub: #9ec5dc;
     --hero-tagline-color: #a2c7dd;
     --hero-tagline-accent: #3ce4f5;
-    --hero-art-mask: linear-gradient(
-        90deg,
-        transparent 0%,
-        rgb(0 0 0 / 8%) 10%,
-        rgb(0 0 0 / 28%) 22%,
-        rgb(0 0 0 / 60%) 35%,
-        rgb(0 0 0 / 86%) 47%,
-        #000 59%
-    );
     --ridge-far: #1f4d63;
     --ridge-mid: #143d52;
     --ridge-near: #0d2e40;
@@ -64,10 +55,7 @@
 }
 
 [data-bs-theme="light"] .home-hero {
-    --hero-bg-gradient:
-        radial-gradient(60% 88% at 6% 10%, rgb(14 165 233 / 16%), transparent 70%),
-        radial-gradient(48% 66% at 42% 50%, rgb(255 255 255 / 80%), transparent 74%),
-        linear-gradient(112deg, #edf8fd 0%, #dff1fa 36%, #cde8f6 64%, #d9eef9 100%);
+    --hero-bg-gradient: linear-gradient(120deg, #c2e2eb, #a7cbdc 58%, #90b5ce);
     --hero-stage-border: rgb(0 121 158 / 22%);
     --hero-stage-shadow:
         inset 0 1px 0 rgb(255 255 255 / 92%),
@@ -75,7 +63,7 @@
     --hero-contour-opacity: .16;
     --hero-water-opacity: .18;
     --hero-title-shadow: 0 1px 0 rgb(255 255 255 / 72%);
-    --hero-lead-color: #244a62;
+    --hero-lead-color: #102f42;
     --hero-brand-bg: linear-gradient(180deg, rgb(255 255 255 / 88%), rgb(241 250 255 / 74%));
     --hero-brand-border: rgb(0 121 158 / 22%);
     --hero-brand-fish: #9c6212;
@@ -100,15 +88,6 @@
     --hero-card-sub: #3b6077;
     --hero-tagline-color: #355970;
     --hero-tagline-accent: #00799e;
-    --hero-art-mask: linear-gradient(
-        90deg,
-        transparent 0%,
-        transparent 8%,
-        rgb(0 0 0 / 16%) 22%,
-        rgb(0 0 0 / 52%) 38%,
-        rgb(0 0 0 / 85%) 52%,
-        #000 64%
-    );
     --ridge-far: #b7d2de;
     --ridge-mid: #96b9ca;
     --ridge-near: #789fb3;
@@ -184,7 +163,7 @@
 }
 
 .home-hero .home-hero__art {
-    --hero-mask: var(--hero-art-mask);
+    --hero-mask: linear-gradient(#000 78%, rgb(0 0 0 / 93%) 85%, rgb(0 0 0 / 48%) 94%, transparent);
     position: absolute;
     display: block;
     z-index: 0;
@@ -202,6 +181,34 @@
     object-fit: cover;
     object-position: var(--hero-art-position);
     /* Never animate transform/scale on raster Hero img: fractional GPU layer scaling blurs Retina details. */
+}
+
+/* Keep the horizon continuous underneath the island and the right shoreline.
+   Fade the combined scene once, so the theme never shows through a join. */
+@media (width > 960px) {
+    .home-hero .home-hero__art {
+        container-type: size;
+        --hero-mask: linear-gradient(90deg, rgb(0 0 0 / 8%), rgb(0 0 0 / 22%) max(19%, 265px), #000 43%);
+        background: var(--horizon) left center / 65% 100% no-repeat;
+    }
+    .home-hero .home-hero__art::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        aspect-ratio: 3 / 1;
+        left: var(--island-center);
+        transform: translateX(-50%);
+        background: var(--island) center / cover no-repeat;
+        --island-fade: linear-gradient(90deg, transparent, #000 28% 81%, transparent 87%);
+        -webkit-mask-image: var(--island-fade);
+        mask-image: var(--island-fade);
+    }
+    .home-hero .home-hero__art img {
+        position: relative;
+        --shore-fade: linear-gradient(90deg, transparent var(--join), #000 min(var(--shore-limit), var(--join) + 18%));
+        -webkit-mask-image: var(--shore-fade);
+        mask-image: var(--shore-fade);
+    }
 }
 
 .home-hero .home-hero__horizon {
@@ -672,7 +679,6 @@
     .home-hero .home-hero__horizon { display: none; }
 
     .home-hero .home-hero__art {
-        --hero-mask: linear-gradient(180deg, #000 66%, rgb(0 0 0 / 68%) 84%, transparent);
         position: relative;
         inset: auto;
         width: 100%;

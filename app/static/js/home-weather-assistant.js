@@ -32,8 +32,8 @@
   low_visibility: ['能见度偏低', '雾或低能见度可能影响辨路和观察岸边。'],
   wet: ['有降水信号', '当前天气或未来预报有降水信号，注意防水和湿滑路面。'],
   substantial_rain: ['降水量偏大', '部分时段单小时预计降水量偏大，建议留意水位变化。'],
-  cold: ['体感或气温低', '气温或体感偏低，注意末端保暖。'],
-  heat: ['体感或气温高', '气温或体感偏高，宜补水并减少高温时段活动。'],
+  cold: ['气温或体感偏低', '气温或体感偏低，注意末端保暖。'],
+  heat: ['气温或体感偏高', '气温或体感偏高，宜补水并减少高温时段活动。'],
   uv: ['紫外线较强', '有较强紫外线时段，长时间在水边应加强遮阳和防晒。'],
   pressure_change: ['气压变化明显', '预计3小时气压变化较明显，可结合其他预报关注天气变化。'],
  };
@@ -195,7 +195,23 @@
   set('environmentSunDetail', '防晒建议：' + copy[1]);
  }
 
- function renderAssessment(data, local, {failed = false, loading = false, now}) {
+ function renderAdvice(id, state, label, summary, detail) {
+  const marine = id === 'environmentMarineAssessment';
+  const box = $(id);
+  box.dataset.assessment = state;
+  box.dataset.long = String(summary.replace(/[\s\u2060]/g, '').length > 22);
+  set(marine ? 'environmentWaveLevel' : 'environmentAssessmentState', label || states[state]);
+  set(id + 'Summary', summary);
+  set(marine ? 'environmentWaveBasis' : 'environmentAssessmentBasis', detail);
+ }
+
+ function renderAssessment(data, local, {failed = false, loading = false, now, locationMessage}) {
+  if (locationMessage) {
+   renderAdvice('environmentAssessment', 'unknown', loading ? '正在读取' : states.unknown, locationMessage, '');
+   list('environmentHazards', []);
+   list('environmentAssessmentReasons', []);
+   return;
+  }
   const assessment = data.assistant?.assessment;
   const expired = data.status === 'stale' || data.cache === 'stale'
    || (number(assessment?.valid_until) && now >= assessment.valid_until);
@@ -203,21 +219,34 @@
   const active = row => row.periods ? row.current || futureWindows(row).length : !number(row.end) || row.end > now;
   const hazards = (assessment?.hazards ?? []).filter(active);
   const fallback = failed ? 'failed' : expired ? 'expired' : 'incomplete';
-  const usable = Boolean(assessment);
+  const usable = assessment && Object.hasOwn(states, assessment.state);
   const staleConclusion = usable && assessment.state !== 'unknown' && (failed || expired || (assessment.state==='avoid'&&!hazards.length));
   const state = hazards.length ? 'avoid' : staleConclusion ? 'caution' : usable ? assessment.state : 'unknown';
-  const primary = hazards.length ? hazards.slice(0, 2).map(row => row.code) : staleConclusion ? [fallback] : usable ? assessment.primary : [fallback];
+  const primary = hazards.length ? hazards.slice(0, 2).map(row => row.code) : staleConclusion ? [fallback] : usable ? assessment.primary ?? [] : [fallback];
   const basis=assessment?.basis||{};
   const rain=data.assistant?.rain;
-  const forecastPrecip=rain?.intervals?.length?'未来12小时有降水信号':rain&&!rain.incomplete?'未来12小时暂无降水信号':'降水量暂无';
+  // Keep the forecast window together when a narrow panel wraps.
+  const horizon = '未\u2060来\u00a012\u00a0小\u2060时';
+  const forecastPrecip = rain?.intervals?.length ? horizon + '有降水信号'
+   : rain?.incomplete === false && Array.isArray(rain.intervals) ? horizon + '暂无降水信号' : '降水预报不完整';
   const metrics=[number(basis.wind_speed)?'风速 '+value(basis.wind_speed,' km/h',1):'',number(basis.gusts)?'阵风 '+value(basis.gusts,' km/h',1):'',number(basis.precipitation_mm)?'降水 '+value(basis.precipitation_mm,' mm',1):number(basis.rain_probability)?'降水概率 '+value(basis.rain_probability,'%'):[basis.weather,forecastPrecip].filter(Boolean).join(' · ')].filter(Boolean);
   const missing=assessment?.missing||[];
-  $('environmentAssessment').dataset.assessment = state;
-  $('environmentAssessmentState').dataset.statusBadge = state;
-  if (primary.includes('expired') && (!loading || data.retrieved_at)) $('environmentAssessmentBasis').dataset.statusBadge = 'expired';
-  else delete $('environmentAssessmentBasis').dataset.statusBadge;
-  set('environmentAssessmentState', states[state]);
-  set('environmentAssessmentBasis', loading && !data.retrieved_at ? '正在获取天气' : [...primary.map(key => reasons[key]?.[0]).filter(Boolean), ...(missing.length?['缺少 '+missing.join('、')]:[]), ...metrics].join(' · '));
+  const causes = primary.map(key => reasons[key]?.[0]).filter(Boolean);
+  const detail = [...causes, ...(missing.length ? ['缺少 ' + missing.join('、')] : []), ...metrics].join(' · ');
+  const pending = loading && !data.retrieved_at;
+  let summary;
+  if (hazards.length) {
+   const risks = hazards.map(row => reasons[row.code]?.[0] || '天气风险');
+   summary = (failed || expired ? '缓存提示，' : '') + risks.join('、') + '，请查看当地预警。';
+  } else if (pending) summary = '正在获取天气…';
+  else if (failed || expired || staleConclusion) summary = reasons[fallback][0] + '，请以最新预报为准。';
+  else if (missing.length) summary = '缺少' + missing.join('、') + '数据。';
+  else if (state === 'unknown') summary = (causes[0] || reasons.incomplete[0]) + '。';
+  else if (state === 'good') summary = '核心指标未触发风险阈值，请另查当地预警。';
+  else if (primary.length === 1 && ['cold','heat','wind','gusts'].includes(primary[0])) {
+   summary = causes[0] + '，' + forecastPrecip + '。';
+  } else summary = (causes.join('，') || '请查看天气详情和当地预警') + '。';
+  renderAdvice('environmentAssessment', state, pending ? '正在读取' : states[state], summary, pending ? '' : detail);
   const describe = row => {
    const windows = futureWindows(row) ?? (number(row.start) ? [row] : []);
    const times = windows.map(window => local.span(window.start, window.end));
@@ -228,8 +257,8 @@
    (failed || expired ? '缓存提示 · ' : '') + describe(row)));
   const details = (assessment?.reasons ?? []).filter(row => reasons[row.code] && active(row));
   if ((!usable || staleConclusion) && !details.some(row => row.code === fallback)) details.push({code: fallback});
-  if (!details.length) details.push({code: 'calm'});
-  list('environmentAssessmentReasons', details.map(describe));
+  if (!details.length) details.push({code: state === 'good' ? 'calm' : 'incomplete'});
+  list('environmentAssessmentReasons', pending ? [] : details.map(describe));
  }
 
  function render(data = {}, options = {}) {
@@ -290,7 +319,7 @@
   renderAssessment(data, local, {...options, now});
  }
 
- window.AnglrHomeWeatherView = {render, zoneFor, renderAssessment(data = {}, options = {}) {
+ window.AnglrHomeWeatherView = {render, zoneFor, renderAdvice, renderAssessment(data = {}, options = {}) {
   const now = Date.now() / 1000;
   renderAssessment(data, clock(zoneFor(data), now), {...options, now});
  }};

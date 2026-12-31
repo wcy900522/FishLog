@@ -1,0 +1,368 @@
+/* The shared scene and forecasts also appear on other pages. */
+.home .home-hero { padding-block: 14px 18px; }
+.home .home-hero__stage {
+    --brand-gap: 0px;
+    --shortcuts-gap: 18px;
+    --actions-gap: 14px;
+    min-height: 274px;
+}
+.home .home-hero__brand-row, .home .home-hero__tagline { display: none; }
+.home .home-hero__title { font-size: 38px; }
+.home .home-hero__features a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 6px 2px;
+    border-radius: 8px;
+}
+.home .home-hero__features a .hero-icon { width: 24px; height: 24px; margin: 0; }
+.home .home-hero__features a span { display: none; }
+.home .home-hero__features strong { font-size: 14px; }
+
+/* Give the birds room to clear the fishing line on narrower desktops. */
+.home .home-hero__horizon { display: none; }
+.home .home-hero .home-hero__art {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    --horizon: url('/static/images/brand/anglr-lake-ridge-20261228.webp');
+    --island: url('/static/images/brand/anglr-lake-cabin-20261229.webp');
+    --island-center: min(54cqw, 100cqw - 216cqh);
+    --join: min(47%, 119% - 46cqw);
+    --shore-limit: 49%;
+}
+.home .home-hero .home-hero__art img {
+    flex: none;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    object-fit: cover;
+    object-position: right center;
+}
+@media (width > 960px) {
+    .home .home-hero__stage { min-height: clamp(212px, 21.5cqw, 274px); }
+}
+@media (960px < width <= 1199px) {
+    .home .home-hero__stage { --actions-gap: 10px; --shortcuts-gap: 12px; }
+    .home .home-hero__content { padding-block: 10px; }
+}
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .home .home-hero__dock { max-width: 42cqw; }
+}
+@media (min-width: 768px) and (max-width: 960px) {
+    .home .home-hero .home-hero__art { --hero-mask: none; }
+    .home .home-hero .home-hero__art img {
+        object-position: 65% center;
+        --lake-fade: linear-gradient(to right, transparent 30%, #000 54%);
+        -webkit-mask-image: var(--lake-fade);
+        mask-image: var(--lake-fade);
+    }
+}
+
+.home .environment-heading { margin: 0; }
+.home .forecast-switch { display: none; }
+.home .environment-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+.home #fishingEnvironment .environment-card { padding: 14px 18px 8px; gap: 9px; min-height: 0; }
+.home .environment-place h3 { font-size: 20px; line-height: 1.3; }
+.home .environment-place__actions { align-self: center; }
+.home #weatherReadings { display: grid; gap: 9px; }
+.home .weather-assistant__overview, .home .environment-marine__hero {
+    container: forecast-row / inline-size;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+.home .forecast-advice {
+    container: advice / inline-size;
+    --good: #5ce3c1;
+    --caution: #ffce71;
+    --avoid: #ff98a1;
+    --tone: #aec6d6;
+    --wash: 10%;
+    --reason: #c2d7e3;
+    --scope: #a3becf;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    align-content: center;
+    gap: 5px;
+    padding: 13px 16px;
+    min-height: 80px;
+    min-width: 0;
+    border-radius: 12px;
+    background: var(--surface-elevated);
+    background: color-mix(in srgb, var(--tone) var(--wash), var(--surface-card));
+}
+[data-bs-theme="light"] .home .forecast-advice {
+    --good: #00725e;
+    --caution: #995200;
+    --avoid: #b4273b;
+    --tone: #4d6476;
+    --wash: 7%;
+    --reason: #385568;
+    --scope: #486477;
+}
+.home .forecast-advice[data-assessment=good] { --tone: var(--good); }
+.home .forecast-advice[data-assessment=caution] { --tone: var(--caution); }
+.home .forecast-advice[data-assessment=avoid] { --tone: var(--avoid); }
+.forecast-advice__heading, .forecast-advice__result {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.forecast-advice__heading { flex-wrap: wrap; row-gap: 3px; }
+.forecast-advice__result {
+    color: var(--tone);
+    max-width: 100%;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+}
+.forecast-advice__result svg { flex: none; }
+.forecast-advice__result strong { font-weight: 700; color: inherit; }
+.forecast-advice__result path, .forecast-advice[data-assessment=caution] circle { display: none; }
+.forecast-advice[data-assessment=good] [data-icon=good],
+.forecast-advice[data-assessment=caution] [data-icon=caution],
+.forecast-advice[data-assessment=avoid] [data-icon=avoid],
+.forecast-advice[data-assessment=unknown] [data-icon=unknown] { display: inline; }
+.forecast-advice__scope {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-left: 3px;
+    font-size: .75rem;
+    font-weight: 500;
+    color: var(--scope);
+}
+.forecast-advice__scope::before {
+    content: "";
+    width: 1px;
+    height: 12px;
+    background: currentColor;
+    opacity: .5;
+}
+.home .forecast-advice p, .home .marine-details #environmentWaveBasis {
+    color: var(--reason, var(--text-secondary));
+    margin: 0;
+    font-size: .875rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+.home .marine-details #environmentWaveBasis:not(:empty) { margin-bottom: 10px; }
+.home .forecast-advice p { text-wrap: balance; }
+.forecast-advice__waves {
+    position: absolute;
+    pointer-events: none;
+    right: -6px;
+    bottom: -2px;
+    z-index: -1;
+    width: 31%;
+    height: 90%;
+    color: var(--tone);
+    opacity: .16;
+    mask-image: linear-gradient(90deg, transparent 24%, black);
+}
+.forecast-advice[data-long=true] .forecast-advice__waves { display: none; }
+@container advice (max-width: 19rem) {
+    .forecast-advice__waves { display: none; }
+}
+@container advice (max-width: 11.5rem) {
+    .forecast-advice__scope { margin-left: 28px; }
+    .forecast-advice__scope::before { display: none; }
+}
+@container forecast-row (max-width: 460px) {
+    .home .forecast-advice, .home .environment-temperature, .home .environment-marine__body { grid-column: 1 / -1; }
+    .home .forecast-advice { min-height: 74px; padding: 12px 14px; }
+    .home .forecast-advice__result { font-size: 1rem; }
+    .home .forecast-advice p { font-size: .8125rem; }
+}
+.home #environmentWeather:not(:has(details[open])) .weather-assistant__guidance,
+.home #environmentWeather:not(:has(details[open])) .weather-assistant__metrics > :nth-child(n+4),
+.home #environmentWeather:not(:has(details[open])) .weather-assistant__metric-note { display: none; }
+.home #environmentWeather:not(:has(details[open])) .weather-assistant__metrics {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 6px;
+}
+.home #environmentWeather:not(:has(details[open])) .environment-instrument-tile {
+    min-height: 0;
+    padding: 6px 10px;
+    gap: 2px;
+    border-radius: 6px;
+}
+.home #environmentWeather:not(:has(details[open])) .environment-instrument-tile dd {
+    font-size: 16px;
+    margin: 0;
+}
+.home #environmentWeather .weather-assistant__details,
+.home #environmentMarine .environment-marine__foot { padding-top: 4px; margin-top: 0; }
+.home .marine-details summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 6px;
+    min-height: 36px;
+    font-size: 13px;
+    color: var(--action-primary);
+    font-weight: 600;
+}
+.home .marine-details summary::-webkit-details-marker { display: none; }
+.home .marine-details[open] summary i { transform: rotate(180deg); }
+.home .marine-details .environment-marine__guidance { margin-block: 10px; }
+.home .environment-marine__quick { margin: 0; }
+.home .environment-marine__body { gap: 10px; }
+.home #environmentMarineLead { font-size: 15px; line-height: 1.5; }
+.home .environment-grid:not(:has(details[open])) { align-items: stretch; }
+.home #fishingEnvironment .environment-card:not(:has(details[open])) > :last-child { margin-top: auto; }
+
+.home .home-board { align-items: start; margin-top: 18px; gap: 18px; }
+.home .home-board > section { padding: 16px 20px; }
+.home .home-board .state { min-height: 0; padding: 12px; gap: 6px; }
+.home .home-board .state > .brand-icon { display: none; }
+.home .home-board .home-spots .state { align-items: start; text-align: left; }
+.home .home-board .home-spots .state p { max-width: none; }
+.home .home-board .home-spots .state .btn { margin-top: 0; }
+.home .home-board .home-explore:has(.state) .home-explore__foot { display: none; }
+.home .home-board .home-spot { padding: 7px 8px; }
+.home .home-spot__fish {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.home .home-explore__tools { margin-bottom: 10px; }
+.home .home-guides .section-bar { margin-bottom: 4px; }
+.home #home-guide-list[aria-busy=true] { min-height: 44px; }
+.home #home-guide-list a {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 46px;
+    padding-block: 8px;
+    color: var(--text-heading);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+.home #home-guide-list a + a { border-top: 1px solid var(--border-subtle); }
+.home #home-guide-list a:hover { color: var(--action-primary); }
+.home #home-guide-list a span { flex: none; max-width: 30%; font-size: 13px; color: var(--text-body-secondary); }
+.home #home-guide-list strong { font-size: 15px; font-weight: 500; }
+.home #methodsTitle { scroll-margin-top: 90px; }
+.home .home-methods { margin-top: 24px; }
+.home .home-methods__grid a { min-height: 0; padding-block: 14px; }
+@media (min-width: 1024px) {
+    .home .home-board {
+        grid-template-columns: minmax(0, 1.8fr) minmax(352px, 1fr);
+        grid-template-rows: max-content 1fr;
+    }
+    .home .home-explore { grid-area: 1 / 2 / 3 / 3; }
+    /* Share spare height across the cards without stretching short lists or empty states. */
+    .home .home-explore:has(.home-spot:nth-child(4)) { align-self: stretch; }
+    .home .home-spots { flex-grow: 1; align-content: stretch; }
+}
+@media (min-width: 1200px) {
+    .home .home-spots { gap: 5px; }
+    .home .home-board .home-spot { padding-block: 4px; }
+    .home .home-board > .home-community {
+        display: grid;
+        grid-template-columns: auto minmax(0,1fr) auto;
+        align-items: center;
+        column-gap: 24px;
+        padding-top: 10px;
+    }
+    .home .home-community .section-bar { display: contents; }
+    .home .home-community__all { grid-area: 1 / 3; }
+    .home .home-community__tools { grid-area: 1 / 2; border: 0; }
+    .home .home-feed { grid-column: 1 / -1; border-top: 1px solid var(--border-subtle); }
+}
+@media (max-width: 1100px) {
+    .home .home-hero__features a { flex-direction: column; gap: 3px; }
+    .home .home-hero__features strong { font-size: 13px; }
+    .home .home-hero__title { font-size: 30px; }
+}
+@media (max-width: 1023.98px) {
+    .home .home-board, .home .environment-grid { grid-template-columns: minmax(0,1fr); }
+    .home .forecast-switch {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .home .forecast-switch button {
+        flex: 1;
+        padding: 0;
+        min-height: 44px;
+        border: none;
+        border-bottom: 2px solid transparent;
+        background: none;
+        font-weight: 600;
+        font-size: 15px;
+        color: var(--text-body-secondary);
+    }
+    .home .forecast-switch i { margin-right: 6px; }
+    .home .forecast-switch small:not(:empty) { display: block; color: var(--status-forbidden); font-size: 12px; }
+    .home .forecast-switch [aria-pressed=true] { color: var(--action-primary); border-color: currentColor; }
+    .home [data-forecast=environmentWeather] #environmentMarine,
+    .home [data-forecast=environmentMarine] #environmentWeather { display: none; }
+    .home .environment-eyebrow { display: none; }
+    .home .home-hero__content { width: 60%; }
+}
+@media (max-width: 767.98px) {
+    .home .home-hero { padding-block: 10px 8px; }
+    .home .home-hero__stage { min-height: 0; --shortcuts-gap: 10px; }
+    .home .home-hero .home-hero__art {
+        position: relative;
+        inset: auto;
+        height: auto;
+        aspect-ratio: 5 / 2;
+    }
+    .home .home-hero .home-hero__art img {
+        width: 100%;
+        height: 100%;
+        object-position: 92% center;
+    }
+    .home .home-hero__content { width: 100%; padding: 8px 12px 12px; }
+    .home .home-hero__title { font-size: 21px; color: var(--text-heading); }
+    .home .home-hero__actions, .home .home-hero__lead { display: none; }
+    .home .home-hero__dock { width: 100%; }
+    .home .home-hero__features a { min-height: 56px; }
+    .home .home-hero__features strong { font-size: 12px; }
+    .home #fishingEnvironment .environment-card { padding: 10px 12px 6px; gap: 8px; }
+    .home #environmentWeather .environment-weather__header, .home #environmentMarine .environment-card__head {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .home .environment-place__actions { gap: 6px; width: auto; }
+    .home .environment-place__actions .btn { padding-inline: 7px; font-size: 12px; min-height: 40px; }
+    .home .environment-place h3 { font-size: 17px; margin: 0; }
+    .home .environment-origin-pill { font-size: 11px; padding: 1px 5px; }
+    .home .weather-assistant__overview, .home .environment-marine__hero { gap: 10px; }
+    .home .weather-assistant .environment-temperature { gap: 4px; flex-wrap: wrap; }
+    .home #environmentWeatherIcon, .home #environmentWeatherIcon .brand-icon { width: 32px; height: 32px; }
+    .home #environmentTemperature { font-size: 24px; }
+    .home #environmentWeather:not(:has(details[open])) .environment-instrument-tile { padding: 6px 4px; }
+    .home #environmentWeather:not(:has(details[open])) .environment-instrument-tile :is(dt,dd) { font-size: 12px; }
+    .home #environmentWeather:not(:has(details[open])) .environment-instrument-tile dt i { display: none; }
+    .home #environmentWeather .weather-assistant__details summary { flex-wrap: nowrap; min-height: 44px; }
+    .home .weather-assistant__details-label { flex-shrink: 0; }
+    .home .marine-details summary { min-height: 44px; }
+    .home .home-board { gap: 14px; }
+    .home .home-board > section { padding: 12px; }
+    .home .home-board .section-bar { margin-bottom: 6px; }
+}
+@media (max-width: 360px) {
+    .home .environment-place__actions .btn i { display: none; }
+    .home #environmentWeather .environment-temperature__primary { flex-wrap: wrap; }
+}

@@ -150,7 +150,7 @@ async def cards(session, f, offset=0, limit=24, spot_id=None, featured=False):
         db.SpotVerification.result == "verified").order_by(db.SpotVerification.id.desc()).limit(1)
         .correlate(FishingSpot).scalar_subquery())
     last_review = func.coalesce(identity_date, FishingSpot.last_verified_at)
-    query = (select(FishingSpot, PROFILE, db.SeaArea.name, db.SeaRegion.name, last_review).select_from(FishingSpot).join(PROFILE,PROFILE.spot_id == FishingSpot.id)
+    query = (select(FishingSpot, PROFILE, db.SeaArea.name, db.SeaRegion.name, identity_date).select_from(FishingSpot).join(PROFILE,PROFILE.spot_id == FishingSpot.id)
              .outerjoin(db.SeaArea, PROFILE.area_id == db.SeaArea.id)
              .outerjoin(db.SeaRegion, PROFILE.region_id == db.SeaRegion.id)
              .where(FishingSpot.id.in_(await classified_matches(session, f, include_prohibited=True)))
@@ -175,6 +175,7 @@ async def cards(session, f, offset=0, limit=24, spot_id=None, featured=False):
         item.update(info[spot.id], area_name=area, region_name=region, role=profile.role,
                     depth_min_m=profile.depth_min_m, depth_max_m=profile.depth_max_m)
         if spot_id is not None:
+            item["identity_reviewed_at"] = review
             item.update({k:getattr(profile,k) for k in ("terrain","seabed","current_notes","tide_conditions",
                                                        "techniques","equipment","precautions")})
             item["services"] = [dict(id=i,name=n) for _,i,n in await rows(session,

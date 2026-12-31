@@ -93,6 +93,7 @@ Thumbs.db
 # Internal reports and workspaces
 /docs/AUDIT*.md
 /docs/security/
+/docs/远程服务器信息.txt
 /docs/LOCAL_TEST_REPORT.md
 /docs/LOCAL_ENVIRONMENT_CHECK.md
 /docs/COMPLIANCE_REVIEW*.md

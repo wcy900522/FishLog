@@ -5,8 +5,8 @@
 {% block body_class %}page-sea page-sea-home{% endblock %}
 {% block extra_css %}
 {{ super() }}
-<link rel="stylesheet" href="/static/css/pages/sea-home.css?v={{ theme_v }}-sea-landing">
-<link rel="stylesheet" href="/static/css/pages/home-hero.css?v=20261221-hero-3d-v1">
+<link rel="stylesheet" href="/static/css/pages/home-hero.css?v={{ theme_v }}-panorama1">
+<link rel="stylesheet" href="/static/css/pages/sea-home.css?v={{ theme_v }}-coast-20261229-3">
 {% endblock %}
 
 {% block sea_content %}
@@ -14,23 +14,18 @@
     'id': 'sea-home-title',
     'coast': true,
     'title': '探索海域 · 畅享海钓',
-    'lead': '查海况、观潮汐、找海钓点，分享每一次出海的收获。',
-    'image': '/static/images/brand/anglr-v5-20261218-coast-wide.webp?v=hd2k',
-    'image_2x': '/static/images/brand/anglr-v5-20261218-coast-wide-2x.webp?v=hd2k',
-    'mobile_image': '/static/images/brand/anglr-v5-20261218-coast-mobile.webp?v=hd2k',
-    'mobile_height': 720,
-    'primary': {'href': '/marine', 'brand_icon': 'hero-marine', 'title': '查看海况', 'arrow': true, 'marine': true},
-    'secondary': {'href': '/sea/spots', 'brand_icon': 'hero-sea-spots', 'title': '探索海钓点'},
+    'lead': '查风浪、看潮汐，和钓友分享出海的收获。',
+    'image': '/static/images/brand/anglr-coast-boat-20261229.webp',
+    'desktop_image': '/static/images/brand/anglr-coast-angler-20261229.webp',
+    'image_width': 2172,
+    'image_height': 724,
     'nav_label': '海钓功能入口',
     'shortcuts': [
-        {'href': '/marine', 'brand_icon': 'hero-marine', 'title': '海况预报', 'description': '风浪海况', 'marine': true},
-        {'href': '/marine#tidePanel', 'brand_icon': 'hero-tide', 'title': '潮汐查询', 'description': '涨落潮汐', 'marine': true},
-        {'href': '/sea/spots', 'brand_icon': 'hero-sea-spots', 'title': '海钓钓点', 'description': '探索海域'},
-        {'href': '/forum?tag=' ~ ('海钓' | urlencode), 'brand_icon': 'nav-community', 'title': '海钓交流', 'description': '实战分享'}
-    ],
-    'positioning': '海钓爱好者的',
-    'positioning_focus': '探索 · 实战 · 交流平台',
-    'tagline': 'AnglrLog · 从海况探索到鱼获分享，记录每一次海钓。'
+        {'href': '/marine', 'brand_icon': 'hero-marine', 'title': '海况预报', 'marine': true},
+        {'href': '/marine#tidePanel', 'brand_icon': 'hero-tide', 'title': '潮汐查询', 'marine': true},
+        {'href': '/sea/spots', 'brand_icon': 'hero-sea-spots', 'title': '海钓钓点'},
+        {'href': '/forum?tag=' ~ ('海钓' | urlencode), 'brand_icon': 'nav-community', 'title': '海钓交流'}
+    ]
 } %}
 <header class="home-hero home-hero--sea" aria-labelledby="{{ hero.id }}">
   {% include '_landing_hero.html' %}
@@ -134,5 +129,5 @@
 
 {% block extra_js %}
 <script defer src="/static/js/environment-view.js?v={{ asset_v }}"></script>
-<script defer src="/static/js/sea-marine-summary.js?v=20261216-landing"></script>
+<script defer src="/static/js/sea-marine-summary.js?v=20261225-marine-sync"></script>
 {% endblock %}

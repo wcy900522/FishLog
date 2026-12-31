@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, VARCHAR, DECIMAL, DateTime, Text, ForeignKey, func, JSON, Boolean, UniqueConstraint
+from sqlalchemy import CheckConstraint, Index, text, Column, Integer, String, VARCHAR, DECIMAL, DateTime, Text, ForeignKey, func, JSON, Boolean, UniqueConstraint
 from sqlalchemy.orm import relationship, deferred
 from app.core.config import Base
 from datetime import datetime
@@ -137,6 +137,7 @@ class Post(Base):
     image_urls = Column(JSON, nullable=True)
     view_count = Column(Integer, default=0, nullable=False)
     is_featured = Column(Boolean, default=False, nullable=False)
+    pinned_at = Column(DateTime, nullable=True)
     is_hidden = Column(Boolean, default=False, nullable=False, server_default="false")
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -173,9 +174,22 @@ class EmailRegistrationCode(Base):
 
 class Comment(Base):
     __tablename__ = "comments"
+    __table_args__ = (
+        CheckConstraint('(parent_id IS NULL OR (root_id IS NOT NULL AND parent_id <> id)) '
+                        'AND (root_id IS NULL OR root_id <> id)', name='ck_comments_thread'),
+        Index('ix_comments_thread', 'post_id', 'root_id', 'created_at', 'id'),
+        Index('ix_comments_parent', 'parent_id', postgresql_where=text('parent_id IS NOT NULL')),
+        Index('uq_comments_request', 'user_id', 'request_key', unique=True,
+              postgresql_where=text('request_key IS NOT NULL')),
+    )
+
+    # Stable group key even after the root is physically deleted.
+    root_id = Column(Integer)
+    parent_id = Column(Integer, ForeignKey('comments.id', name='fk_comments_parent', ondelete='SET NULL'))
+    request_key = Column(String(36))
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    post_id = Column(Integer, ForeignKey("posts.id"), nullable=False)
+    post_id = Column(Integer, ForeignKey("posts.id"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     content = Column(Text, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)

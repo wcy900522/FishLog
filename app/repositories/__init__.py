@@ -413,15 +413,16 @@ class PostRepository:
 
 class CommentRepository:
     @staticmethod
-    async def create_comment(session: AsyncSession, post_id: int, user_id: int, comment_data: CommentCreate) -> Comment:
+    async def create_comment(session: AsyncSession, post_id: int, user_id: int, comment_data: CommentCreate,
+                             parent: Comment | None = None) -> Comment:
         comment = Comment(
-            post_id=post_id,
-            user_id=user_id,
-            content=comment_data.content
+            post_id=post_id, user_id=user_id, content=comment_data.content,
+            parent_id=parent.id if parent else None,
+            root_id=(parent.root_id or parent.id) if parent else None,
+            request_key=str(comment_data.request_key) if comment_data.request_key else None,
         )
         session.add(comment)
-        await session.commit()
-        await session.refresh(comment)
+        await session.flush()
         return comment
 
     @staticmethod

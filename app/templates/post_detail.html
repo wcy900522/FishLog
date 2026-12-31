@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/static/css/pages/post_detail.css?v={{ asset_v }}-guide-reading-1">
 <link rel="stylesheet" href="/static/css/pages/post-typography.css?v={{ asset_v }}-post-layout">
 <link rel="stylesheet" href="/static/css/pages/post-title.css?v=20261215-2">
+<link rel="stylesheet" href="/static/css/pages/post-comments.css?v={{ asset_v }}-threads1">
 {% endblock %}
 
 {% block body_class %}page-reading page-post{% endblock %}
@@ -67,9 +68,10 @@
     </form>
 </dialog>
 {% include '_taxonomy_assets.html' %}
-<script src="/static/js/post-images.js?v={{ asset_v }}"></script>
+<script src="/static/js/post-images.js?v={{ asset_v }}-gallery2"></script>
 <script src="/static/js/post-title.js?v=20261215-1"></script>
 <script src="/static/js/post-reading.js?v=20261216-guide-reading-1"></script>
+<script src="/static/js/post-comments.js?v={{ asset_v }}-threads1"></script>
 {% include "_post_section_rules.html" %}
 <script>
     const postId = {{ post_id }};
@@ -194,37 +196,11 @@
         return false;
     }
 
-    function renderComment(comment, isLoggedIn) {
-        const canManage = isLoggedIn && (currentUserId === comment.user_id || currentUserIsAdmin);
-        return `
-            <article class="comment" id="comment-${comment.id}">
-                <span class="avatar avatar--sm" aria-hidden="true">${initialOf(comment.user_nickname)}</span>
-                <div class="comment__main">
-                    <div class="comment__head">
-                        <strong>${escapeHTML(comment.user_nickname || '未知用户')}</strong>
-                        ${levelChip(comment.user_level, comment.user_title)}
-                        <time datetime="${escapeHTML(comment.created_at)}">${formatDate(comment.created_at)}</time>
-                    </div>
-                    <div class="comment__content" id="comment-content-${comment.id}">${escapeHTML(comment.content)}</div>
-                    <div class="comment__actions">
-                        <button class="btn btn-sm btn-ghost" type="button" onclick="likeComment(event, ${comment.id})" aria-label="点赞评论" ${comment.liked||comment.user_id===currentUserId?'disabled':''} aria-pressed="${!!comment.liked}">
-                            <i class="fas fa-heart"></i>${comment.liked?'已赞 ':''}${comment.like_count || 0}
-                        </button>
-                        ${canManage ? `
-                            <button class="btn btn-sm btn-ghost" type="button" onclick="editComment(${comment.id})"><i class="fas fa-pen"></i>编辑</button>
-                            <button class="btn btn-sm btn-ghost text-danger" type="button" onclick="deleteComment(${comment.id})"><i class="fas fa-trash"></i>删除</button>
-                        ` : ''}
-                    </div>
-                </div>
-            </article>
-        `;
-    }
-
-    let commentPage=0;
+    let discussion, viewer;
     async function loadPost() {
         const container = document.getElementById('postContent');
         try {
-            const post = await apiFetch(`/api/forum/posts/${postId}?comment_offset=${commentPage*30}`);
+            const post = await apiFetch(`/api/forum/posts/${postId}?comment_sort=oldest`);
             currentPost = post;
             postUserId = post.user_id;
             const sectionName = post.section === 'guide' ? '钓鱼攻略' : '钓友社区';
@@ -236,7 +212,7 @@
 
             const isLoggedIn = Boolean(localStorage.getItem('token') && currentUserId);
             const canManage = isLoggedIn && (currentUserId === postUserId || currentUserIsAdmin);
-            const images = Array.isArray(post.image_urls) ? post.image_urls.filter(Boolean).map(AnglrPostImages.safe).filter(Boolean) : [];
+            const images = AnglrPostImages.gallery(post.image_urls);
             const preview = post.section === 'community' && window.AnglrReading?.thumbnail;
             const comments = Array.isArray(post.comments) ? post.comments : [];
             window.AnglrReading?.show(post);
@@ -249,6 +225,7 @@
                             <div class="post-head__tags">
                                 ${AnglrTaxonomy.badges(post.classification, post.section === 'guide' ? '/guides' : '/forum') || (category ? `<a class="badge badge-info" href="${escapeHTML(category.href)}">${escapeHTML(post.tag)}</a>`
                                     : `<span class="badge badge-info">${escapeHTML(post.tag || '钓友交流')}</span>`)}
+                                <span id="postPinBadge" class="badge badge-info" ${post.is_pinned ? '' : 'hidden'}><i class="fas fa-thumbtack"></i>置顶</span>
                                 ${post.is_featured ? '<span class="badge badge-featured"><i class="fas fa-star"></i>精华</span>' : ''}
                             ${post.related_spot_id ? `<a class="badge badge-info" href="/spots/${Number(post.related_spot_id)}">关联钓点</a>` : ''}
                             </div>
@@ -278,15 +255,20 @@
                     </div>
 
                     <div class="card-footer post-actions">
-                        <button class="btn btn-secondary" type="button" onclick="likePost(event)" ${post.liked||post.user_id===currentUserId?'disabled':''} aria-pressed="${!!post.liked}">
+                        <button class="btn btn-secondary" type="button" data-like-post onclick="likePost(event)" ${post.liked||post.user_id===currentUserId?'disabled':''} aria-pressed="${!!post.liked}">
                             <i class="fas fa-heart"></i>${post.liked?'已赞':'赞'} ${post.like_count || 0}
                         </button>
-                        <a class="btn btn-ghost" href="#comments"><i class="fas fa-comment"></i>评论 ${post.comment_count ?? comments.length}</a>
+                        <button class="btn btn-ghost" type="button" onclick="discussion.open()"><i class="fas fa-comment"></i>评论 <span data-comment-count>${post.comment_count ?? comments.length}</span></button>
                         <span class="post-actions__spacer"></span>
                         ${post.user_id!==currentUserId?`<button class="btn btn-ghost" type="button" onclick="openPostReport()"><i class="fas fa-flag"></i>举报</button>`:''}
                         ${canManage ? `
                             <button class="btn btn-secondary" type="button" onclick="editPost()"><i class="fas fa-pen"></i>编辑</button>
                             <button class="btn btn-danger" type="button" onclick="deletePost()"><i class="fas fa-trash"></i>删除</button>
+                        ` : ''}
+                        ${post.can_pin ? `
+                            <button class="btn btn-secondary" type="button" onclick="setPostPin(this)" aria-pressed="${!!post.is_pinned}">
+                                <i class="fas fa-thumbtack" aria-hidden="true"></i><span>${post.is_pinned ? '取消置顶' : '置顶'}</span>
+                            </button>
                         ` : ''}
                         ${currentUserIsAdmin && !post.is_featured ? `
                             <button class="btn btn-secondary" type="button" onclick="featurePost()"><i class="fas fa-star"></i>设为精华</button>
@@ -294,41 +276,10 @@
                     </div>
                 </article>
 
-                <section id="comments" aria-labelledby="commentsTitle">
-                    ${commentPage || post.comments_more || post.section === 'guide' ? `
-                        <div class="catalog-actions">
-                            <button class="btn btn-secondary" onclick="commentPage=Math.max(0,commentPage-1);loadPost()" ${commentPage===0?'disabled':''}>上一页评论</button>
-                            <span>第 ${commentPage+1} 页</span>
-                            <button class="btn btn-secondary" onclick="commentPage++;loadPost()" ${post.comments_more?'':'disabled'}>下一页评论</button>
-                        </div>` : ''}
-                    <div class="section-bar">
-                        <h2 class="section-title" id="commentsTitle"><i class="fas fa-comments" aria-hidden="true"></i>评论<span class="section-count">· ${post.comment_count ?? comments.length} 条</span></h2>
-                    </div>
-
-                    ${isLoggedIn ? `
-                        <div class="card comment-form">
-                            <div class="card-body">
-                                <label for="newComment" class="form-label">发表评论</label>
-                                <textarea class="form-control" id="newComment" rows="3" maxlength="2000" placeholder="说说你的看法或经验…"></textarea>
-                                <div class="comment-form__actions">
-                                    <button class="btn btn-primary" type="button" id="submitCommentBtn" onclick="submitComment()"><i class="fas fa-paper-plane"></i>发表评论</button>
-                                </div>
-                            </div>
-                        </div>
-                    ` : `
-                        <div class="alert alert-info comment-form">
-                            <i class="fas fa-right-to-bracket"></i>
-                            <span><a href="/login?next=/forum/posts/${postId}">登录</a> 后即可点赞和评论。</span>
-                        </div>
-                    `}
-
-                    <div class="comment-list">
-                        ${comments.length
-                            ? comments.map(comment => renderComment(comment, isLoggedIn)).join('')
-                            : AnglrState({ title: '还没人评论', text: isLoggedIn ? '来说两句，坐个沙发。' : '登录后就能抢第一个评论。', icon: 'fa-comment-dots' })}
-                    </div>
-                </section>
+                <section id="comments" aria-labelledby="commentsTitle"></section>
             `;
+            discussion?.destroy();
+            discussion = AnglrComments.mount(post, viewer);
         } catch (error) {
             window.AnglrReading?.show(null);
             console.error('Error:', error);
@@ -336,51 +287,42 @@
         }
     }
 
-    async function submitComment() {
-        const input = document.getElementById('newComment');
-        const content = input.value.trim();
-        if (!content) {
-            AnglrToast.warning('评论内容不能为空');
-            input.focus();
-            return;
-        }
-        if (!requireLogin('登录后即可评论')) return;
-
-        const button = document.getElementById('submitCommentBtn');
-        button.disabled = true;
-        try {
-            await apiFetch(`/api/forum/posts/${postId}/comments`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ content })
-            });
-            AnglrToast.success('评论已发表');
-            loadPost();
-        } catch (error) {
-            button.disabled = false;
-            handleError(error, '评论没发出去');
-        }
-    }
-
     async function likePost(event) {
         event.stopPropagation();
         if (!requireLogin('登录后即可点赞')) return;
+        const buttons = document.querySelectorAll('[data-like-post]');
+        buttons.forEach(button => button.disabled = true);
         try {
-            await apiFetch(`/api/forum/posts/${postId}/likes`, { method: 'POST' });
-            loadPost();
+            const result = await apiFetch(`/api/forum/posts/${postId}/likes`, { method: 'POST' });
+            currentPost.liked = true;
+            currentPost.like_count = (currentPost.like_count || 0) + (result.message === '已点赞' ? 0 : 1);
+            buttons.forEach(button => {
+                button.setAttribute('aria-pressed', 'true');
+                button.innerHTML = '<i class="fas fa-heart"></i>已赞 ' + currentPost.like_count;
+            });
         } catch (error) {
+            buttons.forEach(button => button.disabled = false);
             handleError(error);
         }
     }
 
-    async function likeComment(event, commentId) {
-        event.stopPropagation();
-        if (!requireLogin('登录后即可点赞')) return;
+    async function setPostPin(button) {
+        const pinned = button.getAttribute('aria-pressed') !== 'true';
+        const action = pinned ? '置顶' : '取消置顶';
+        const body = pinned ? '将此帖排在所属板块顶部，所有访客可见。' : '此帖将恢复正常排序。';
+        if (!await AnglrConfirm({ title: action, body, okText: action })) return;
+        button.disabled = true;
         try {
-            await apiFetch(`/api/forum/comments/${commentId}/likes`, { method: 'POST' });
-            loadPost();
+            const result = await apiFetch(`/api/forum/posts/${postId}/pin?pinned=${pinned}`, { method: 'PUT' });
+            button.setAttribute('aria-pressed', String(result.is_pinned));
+            button.querySelector('span').textContent = result.is_pinned ? '取消置顶' : '置顶';
+            document.getElementById('postPinBadge').hidden = !result.is_pinned;
+            sessionStorage.setItem('forum:pinChanged', String(postId));
+            AnglrToast.success('已' + action);
         } catch (error) {
-            handleError(error);
+            handleError(error, action + '失败');
+        } finally {
+            button.disabled = false;
         }
     }
 
@@ -393,56 +335,6 @@
             loadPost();
         } catch (error) {
             handleError(error, '没设置上');
-        }
-    }
-
-    async function deleteComment(commentId) {
-        const ok = await AnglrConfirm({ title: '删除评论', body: '删除后不可恢复，确认删除这条评论？', okText: '删除', danger: true });
-        if (!ok) return;
-        try {
-            await apiFetch(`/api/forum/comments/${commentId}`, { method: 'DELETE' });
-            AnglrToast.success('评论已删除');
-            loadPost();
-        } catch (error) {
-            handleError(error, '没删掉');
-        }
-    }
-
-    function editComment(commentId) {
-        const comment = currentPost?.comments?.find(item => item.id === commentId);
-        const contentEl = document.getElementById(`comment-content-${commentId}`);
-        if (!comment || !contentEl) return;
-
-        contentEl.innerHTML = `
-            <div class="comment__edit">
-                <textarea class="form-control" id="editCommentInput-${commentId}" rows="3" maxlength="2000">${escapeHTML(comment.content)}</textarea>
-                <div class="comment__edit-actions">
-                    <button class="btn btn-sm btn-secondary" type="button" onclick="editImages?.destroy(); loadPost()"><i class="fas fa-xmark"></i>取消</button>
-                    <button class="btn btn-sm btn-primary" type="button" onclick="saveCommentEdit(${commentId})"><i class="fas fa-check"></i>保存</button>
-                </div>
-            </div>
-        `;
-        document.getElementById(`editCommentInput-${commentId}`).focus();
-    }
-
-    async function saveCommentEdit(commentId) {
-        const input = document.getElementById(`editCommentInput-${commentId}`);
-        if (!input) return;
-        const content = input.value.trim();
-        if (!content) {
-            AnglrToast.warning('评论内容不能为空');
-            return;
-        }
-        try {
-            await apiFetch(`/api/forum/comments/${commentId}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ content })
-            });
-            AnglrToast.success('评论已更新');
-            loadPost();
-        } catch (error) {
-            handleError(error, '没改成');
         }
     }
 
@@ -463,6 +355,7 @@
         editImages?.destroy();
         if (!currentPost) return;
         window.AnglrReading?.show(null);
+        discussion?.destroy();
         const currentTag = currentPost.tag || '钓友交流';
         const imageUrlsText = Array.isArray(currentPost.image_urls) ? currentPost.image_urls.join('\n') : '';
         const tagOptions = [...new Set([...POST_TAGS, currentTag])].map(tag =>
@@ -577,6 +470,7 @@
         if (localStorage.getItem('token')) {
             try {
                 const me = await apiFetch('/api/auth/me');
+                viewer = me;
                 currentUserId = me.id;
                 currentUserIsAdmin = Boolean(me.is_admin);
                 document.getElementById('readingPublish').hidden = !me.can_post || !!me.is_disabled;

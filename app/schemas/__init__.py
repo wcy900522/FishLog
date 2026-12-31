@@ -318,6 +318,7 @@ class FishingSpotCreate(BaseModel):
     image_url: Optional[str] = Field(default=None, max_length=1000)
     tags: Optional[str] = Field(default=None, max_length=255)
     description: Optional[str] = Field(default=None, max_length=2000)
+    publish_immediately: bool = False
 
     @field_validator("image_url")
     @classmethod
@@ -380,6 +381,7 @@ class FishingSpotResponse(BaseModel):
     fishing_status_source: Optional[str] = None
     catalog_data: Optional[dict] = None
     review_pending: bool = False
+    can_manage: bool = False
 
     class Config:
         from_attributes = True
@@ -469,6 +471,14 @@ class TokenData(BaseModel):
 
 # Post Schemas
 class CommentResponse(BaseModel):
+    root_id: int | None = None
+    parent_id: int | None = None
+    reply_to_user_id: int | None = None
+    reply_to_nickname: str | None = None
+    user_avatar: str | None = None
+    deleted: bool = False
+    reply_count: int = 0
+    replies: list["CommentResponse"] = Field(default_factory=list)
     liked: bool = False
     id: int
     post_id: int
@@ -482,6 +492,18 @@ class CommentResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class CommentResult(CommentResponse):
+    comment_count: int
+    thread_count: int
+
+
+class CommentPage(BaseModel):
+    comments: list[CommentResponse]
+    comments_more: bool
+    comment_count: int
+    offset: int = 0
+
 
 class PostImageChanges(BaseModel):
     # URL is the stable legacy image identity; no schema migration is required.
@@ -516,7 +538,17 @@ class PostUpdate(BaseModel):
     image_urls: Optional[List[str]] = Field(default=None, max_length=100)
     image_changes: Optional[PostImageChanges] = None
 
+class PostParticipant(BaseModel):
+    user_id: int
+    nickname: str
+    avatar: str | None = None
+
+
 class PostResponse(BaseModel):
+    user_avatar: str | None = None
+    participants: list[PostParticipant] = Field(default_factory=list)
+    is_pinned: bool = False
+    activity_at: datetime | None = None
     classification: list[dict] = Field(default_factory=list)
     section: Literal["community", "guide"] = "community"
     id: int
@@ -539,6 +571,8 @@ class PostResponse(BaseModel):
         from_attributes = True
 
 class PostDetailResponse(BaseModel):
+    is_pinned: bool = False
+    can_pin: bool = False
     related_spot_id: int | None = Field(default=None, gt=0)
     classification: list[dict] = Field(default_factory=list)
     liked: bool = False
@@ -564,8 +598,17 @@ class PostDetailResponse(BaseModel):
     class Config:
         from_attributes = True
 
-class CommentCreate(BaseModel):
-    content: str = Field(min_length=1, max_length=2000)
-
 class CommentUpdate(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("content")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("评论内容不能为空")
+        return value.strip()
+
+
+class CommentCreate(CommentUpdate):
+    parent_id: int | None = Field(default=None, gt=0, strict=True)
+    request_key: UUID | None = None

@@ -101,6 +101,7 @@ class SiteStaticFiles(StaticFiles):
 app.mount("/static", SiteStaticFiles(directory=Path(__file__).parent / "static"), name="static")
 templates = Jinja2Templates(directory=str(templates_dir))
 app.include_router(classification.router)
+templates.env.globals["spot_quick_publish_enabled"] = lambda: settings.SPOT_QUICK_PUBLISH_ENABLED
 templates.env.globals["contact_email"] = settings.CONTACT_EMAIL
 templates.env.globals["fishing_channels"] = CHANNELS
 app.include_router(sea_pages.pages(templates))
@@ -196,6 +197,8 @@ async def startup():
                 text("ALTER TABLE users ADD COLUMN title VARCHAR(50) NOT NULL DEFAULT '初学钓手'")
             )
         post_columns = await connection.run_sync(_table_columns, "posts")
+        if "pinned_at" not in post_columns:
+            await connection.execute(text("ALTER TABLE posts ADD COLUMN pinned_at TIMESTAMP"))
         if "is_featured" not in post_columns:
             await connection.execute(
                 text("ALTER TABLE posts ADD COLUMN is_featured BOOLEAN NOT NULL DEFAULT FALSE")

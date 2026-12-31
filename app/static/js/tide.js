@@ -62,9 +62,11 @@
    const region = $('marineRegion').value;
    // The selected forecast carries the rounded GPS point without storing it locally.
    const position = window.marineTidePosition;
-   const located=region==='current_position'||region.startsWith('spot:');
-   if (!region || (located && !position)) { $('tideStatus').textContent = '请先选择区域或完成定位。'; return; }
-   const params = new URLSearchParams(located ? {...position, days:3} : {region, days:3});
+   const fallbackRegion = window.marineTideRegion;
+   const located = region === 'current_position' || (region.startsWith('spot:') && !!position);
+   const targetRegion = region.startsWith('spot:') ? fallbackRegion : region;
+   if (!region || (located && !position) || (!located && !targetRegion)) { $('tideStatus').textContent = '请先选择区域或完成定位。'; return; }
+   const params = new URLSearchParams(located ? {...position, days:3} : {region: targetRegion, days:3});
    const own = ++revision;
    clearInterval(timer); activeData=null;
    $('tideLoad').disabled = true; $('tideResult').replaceChildren(); $('tideStatus').textContent = '正在查询潮汐…';

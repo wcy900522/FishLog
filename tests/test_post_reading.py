@@ -14,7 +14,11 @@ class ReadingTests(unittest.TestCase):
         self.db.row_factory = sqlite3.Row
         self.db.executescript('''
             CREATE TABLE users(id INTEGER PRIMARY KEY);
-            CREATE TABLE posts(id INTEGER PRIMARY KEY, user_id, section, tag, created_at, title, image_urls);
+            CREATE TABLE posts(id INTEGER PRIMARY KEY, user_id, section, tag, created_at, title, image_urls, is_hidden DEFAULT 0);
+            CREATE TABLE posts_classification(owner_id, term_key, is_primary);
+            CREATE TABLE classification_terms(key, dimension, redirect_key, active);
+            CREATE TABLE post_classification_spots(post_id, spot_id);
+            CREATE TABLE fishing_spots(id, publish_status, fishing_status, catalog_data);
             CREATE TABLE comments(post_id, created_at);
             CREATE TABLE post_likes(post_id, created_at);
             INSERT INTO users VALUES (1);
@@ -22,7 +26,7 @@ class ReadingTests(unittest.TestCase):
         self.add(5)
 
     def add(self, pid, tag='A', section='community', uid=1, created=10, images=None):
-        self.db.execute('INSERT INTO posts VALUES (?,?,?,?,?,?,?)',
+        self.db.execute('INSERT INTO posts VALUES (?,?,?,?,?,?,?,0)',
                         (pid, uid, section, tag, created, str(pid), images))
 
     def rows(self, pid=5):
@@ -44,7 +48,11 @@ class ReadingTests(unittest.TestCase):
         self.add(7, uid=2)
         self.add(8)
         self.db.execute('DELETE FROM posts WHERE id=8')
-        for pid in (6, 7, 8):
+        self.add(9)
+        self.db.execute('UPDATE posts SET is_hidden=1 WHERE id=9')
+        # Guides have their own reading context, but are not peers of post 5.
+        self.assertIsNone(self.rows(6)[0]['id'])
+        for pid in (7, 8, 9):
             self.assertFalse(self.rows(pid))
         self.assertIsNone(self.rows()[0]['id'])
 

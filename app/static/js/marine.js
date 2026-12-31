@@ -7,8 +7,12 @@
  const date=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(t*1000);
  const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const fields=[['wave_height','有效波高','m','fa-water'],['wave_period','波浪周期','s','fa-wave-square'],['wind_speed_10m','风速','km/h','fa-wind'],['wind_gusts_10m','阵风','km/h','fa-wind'],['sea_surface_temperature','海表温度','°C','fa-temperature-half'],['ocean_current_velocity','海流速度','m/s','fa-arrows-left-right']];
- let data=null,rows=[],controller=null,revision=0,position=null,locationRevision=0,timeline=null;
+ let data=null,rows=[],controller=null,revision=0,position=null,fallbackRegion=null,locationRevision=0,timeline=null;
  let spotRecords=[],referenceRegions=[],directoryRequest=null,directoryRevision=0;
+ const SEA_LABELS={bohai:'渤海',northern_yellow_sea:'黄海北部',yellow_sea:'黄海',east_china_sea:'东海',south_china_sea:'南海'};
+ const SEA_ORDER=['bohai','northern_yellow_sea','yellow_sea','east_china_sea','south_china_sea'];
+ const LEGACY_PROVINCES={liaoning:'辽宁',hebei:'河北',tianjin:'天津'};
+ const cleanProvince=v=>String(v||'').trim().replace(/(壮族自治区|自治区|特别行政区|省|市)$/,'');
  const coordinates=(lat,lon)=>`${Math.abs(lat).toFixed(2)}°${lat<0?'S':'N'} / ${Math.abs(lon).toFixed(2)}°${lon<0?'W':'E'}`;
  function finishLocation(){ $('marineLocate').disabled=false;$('marineLocate').innerHTML='<i class="fas fa-location-crosshairs" aria-hidden="true"></i>使用当前位置'; }
  function locate(){
@@ -30,7 +34,8 @@
    if(!number(latitude)||!number(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){fail({code:2});return;}
    if(!number(accuracy)||accuracy<0||accuracy>5000){hint.textContent='当前定位误差较大，暂不查询附近海况。请开启精确定位后重试，或手动选择海岸区域。';return;}
    position={latitude:Number(latitude.toFixed(2)),longitude:Number(longitude.toFixed(2))};
-   window.marineTidePosition=position;
+   fallbackRegion=null;
+   window.marineTidePosition=position;window.marineTideRegion=null;
    const select=$('marineRegion');
    if(!select.querySelector('option[value="current_position"]'))select.add(new Option('当前位置附近','current_position'));
    select.value='current_position';
@@ -104,12 +109,13 @@
   const region=$('marineRegion').value;
   const spot=syncSelectedSpot();
   $('marinePlaceHeading').textContent = spot?.name || $('marineRegion').selectedOptions[0]?.textContent || '选择海岸或钓点';
-  if(spot&&!queryPosition(spot)||!region){$('marineStatus').textContent='该地点暂缺有效坐标，请补充定位信息或选择地区参考。';$('marineRefresh').disabled=false;return;}
+  if((spot&&!position&&!fallbackRegion)||!region){$('marineStatus').textContent='该地点暂缺有效坐标，请补充定位信息或选择地区参考。';$('marineRefresh').disabled=false;return;}
   const located=(region==='current_position'||region.startsWith('spot:'))&&position;
+  const forecastRegion=spot?fallbackRegion:region;
   const label=spot?.name||$('marineRegion').selectedOptions[0]?.textContent||'所选区域';
-  const params=new URLSearchParams(located?{latitude:position.latitude,longitude:position.longitude,days:3}:{region,days:3});
+  const params=new URLSearchParams(located?{latitude:position.latitude,longitude:position.longitude,days:3}:{region:forecastRegion,days:3});
   try{
-   if(!located){try{localStorage.setItem('anglr.marine.region',region)}catch(_){}}
+   if(region!=='current_position'){try{localStorage.setItem('anglr.marine.region',region)}catch(_){}}
    const r=await fetch('/api/weather/marine/'+(located?'position':'forecast')+'?'+params,{signal:controller.signal});
    if(!r.ok)throw Error('海况暂时无法获取，请稍后重试。');const result=await r.json();if(own!==revision)return;
    data=result;
@@ -134,37 +140,109 @@
  function syncSelectedSpot(){
   const spot=spotRecords.find(s=>'spot:'+s.id===$('marineRegion').value);
   $('marineSpotInfo').replaceChildren();
-  if(!spot){if($('marineRegion').value!=='current_position'){position=null;window.marineTidePosition=null;$('marineLocationStatus').textContent='以下为所选地区的海况参考。';}return null;}
-  $('marineSpotInfo').innerHTML=SpotCatalog.summary(spot)+`<a href="/spots/${Number(spot.id)}#fishingEnvironment">查看同一钓点资料与天气 ↗</a>`;
+  fallbackRegion=null;
+  window.marineTideRegion=null;
+  if(!spot){
+   if($('marineRegion').value!=='current_position'){
+    position=null;window.marineTidePosition=null;
+    const regionMeta=referenceRegions.find(r=>r.id===$('marineRegion').value);
+    $('marineLocationStatus').textContent=regionMeta?`${regionMeta.province} · ${regionMeta.name}（${regionMeta.sea}区域海况参考）`:'以下为所选地区的海况参考。';
+   }
+   return null;
+  }
+  const detailHref=spot.is_own&&spot.publish_status!=='published'?`/spots/${Number(spot.id)}?mine=1#fishingEnvironment`:`/spots/${Number(spot.id)}#fishingEnvironment`;
+  $('marineSpotInfo').innerHTML=SpotCatalog.summary(spot)+`<a href="${detailHref}">查看同一钓点资料与天气 ↗</a>`;
   position=queryPosition(spot);
   if(position){
    window.marineTidePosition=position;
    const reference=spot.location_accuracy==='area_reference'||spot.catalog_data?.coordinate_accuracy==='area_reference';
    $('marineLocationStatus').textContent=spot.name+' · '+(reference?'区域参考':'钓点已保存坐标')+'：'+coordinates(position.latitude,position.longitude);
+  }else if(spot.fallback_region_id&&referenceRegions.some(r=>r.id===spot.fallback_region_id)){
+   position=null;window.marineTidePosition=null;
+   fallbackRegion=spot.fallback_region_id;window.marineTideRegion=fallbackRegion;
+   $('marineLocationStatus').textContent=`${spot.name} · 暂用所属沿海区域参考（${spot.fallback_region_name||spot.fallback_region_id}）查询海况。`;
   }else{
    position=null;window.marineTidePosition=null;$('marineLocationStatus').textContent=spot.name+'的定位资料尚不足，暂不能查询该位置的海况。请补充定位信息或选择地区参考。';
   }
   return spot;
  }
+ function matchesScope(item,scope){
+  if(!scope)return true;
+  if(scope.startsWith('province:'))return cleanProvince(item.province)===scope.slice(9);
+  if(LEGACY_PROVINCES[scope])return cleanProvince(item.province)===LEGACY_PROVINCES[scope];
+  const area=item.sea_area||item.fallback_sea_area||'';
+  if(scope==='yellow_sea')return area==='yellow_sea'||area==='northern_yellow_sea';
+  return area===scope;
+ }
+ function populateScopeOptions(){
+  const select=$('marineSea'),previous=select.value;
+  select.replaceChildren(new Option('全部沿海地点',''));
+  const seaGroup=document.createElement('optgroup');seaGroup.label='按海域筛选';
+  for(const code of SEA_ORDER)seaGroup.append(new Option(code==='bohai'?'环渤海':SEA_LABELS[code],code));
+  select.append(seaGroup);
+  const provinces=[];
+  for(const item of [...referenceRegions,...spotRecords]){
+   const prov=cleanProvince(item.province);
+   if(prov&&!provinces.includes(prov))provinces.push(prov);
+  }
+  if(provinces.length){
+   const provGroup=document.createElement('optgroup');provGroup.label='按沿海省市筛选';
+   for(const prov of provinces)provGroup.append(new Option(prov,'province:'+prov));
+   select.append(provGroup);
+  }
+  select.value=[...select.options].some(o=>o.value===previous)?previous:'';
+ }
+ function regionLabel(row){
+  return row.name.startsWith(row.province)?row.name:`${row.province} · ${row.name}`;
+ }
+ function spotLabel(spot){
+  const city=spot.city&&!spot.name.includes(spot.city.replace(/市$/,''))?` · ${spot.city}`:'';
+  const suffix=spot.is_own&&spot.publish_status!=='published'?'（我的钓点）':spot.location_accuracy==='area_reference'?' · 区域参考':spotReady(spot)?'':spot.fallback_region_id?' · 区域参考':' · 定位待补充';
+  return `${spot.name}${city}${suffix}`;
+ }
  function renderPlaces(preferred){
   const select=$('marineRegion'),previous=preferred||select.value;
-  const matching=spotRecords.filter(s=>SpotCatalog.matches(s,{region:$('marineSea').value,type:$('marinePlaceType').value}));
+  const scope=$('marineSea').value,type=$('marinePlaceType').value;
+  const matching=spotRecords.filter(s=>matchesScope(s,scope)&&(!type||s.location_type===type));
+  const matchingRegions=referenceRegions.filter(r=>matchesScope(r,scope));
   select.replaceChildren();
-  if(matching.length){const group=document.createElement('optgroup');group.label='钓点资料 · 与钓点页同步';
-   for(const spot of matching)group.append(new Option(spot.name+(spot.location_accuracy==='area_reference'?' · 区域参考':spotReady(spot)?'':' · 定位待补充'),'spot:'+spot.id));select.append(group);
+  if(matching.length){
+   const group=document.createElement('optgroup');group.label=`海钓钓点 · 已同步 ${matching.length} 个`;
+   for(const spot of matching)group.append(new Option(spotLabel(spot),'spot:'+spot.id));
+   select.append(group);
   }
-  const group=document.createElement('optgroup');group.label='地区海况参考';
-  for(const row of referenceRegions)group.append(new Option(row.province+' · '+row.name,row.id));select.append(group);
-  const options=[...select.options];select.value=options.some(o=>o.value===previous)?previous:matching.length?'spot:'+matching[0].id:referenceRegions.some(r=>r.id==='qinhuangdao')?'qinhuangdao':referenceRegions[0]?.id||'';
-  $('marineDirectoryStatus').textContent=`已同步 ${matching.length} 个公开沿海地点；分类、地点资料和坐标与钓点页一致。`+(matching.length?'':'当前筛选暂无已发布地点，可使用地区海况参考。');
+  const bySea=new Map();
+  for(const row of matchingRegions){
+   const seaName=row.sea||'沿海参考';
+   if(!bySea.has(seaName))bySea.set(seaName,[]);
+   bySea.get(seaName).push(row);
+  }
+  for(const [seaName,list] of bySea){
+   const group=document.createElement('optgroup');group.label=`沿海城市参考 · ${seaName}`;
+   for(const row of list)group.append(new Option(regionLabel(row),row.id));
+   select.append(group);
+  }
+  const options=[...select.options];
+  const defaultValue=options.some(o=>o.value===previous)?previous:matchingRegions.some(r=>r.id==='qinhuangdao')&&!scope?'qinhuangdao':matching.length?'spot:'+matching[0].id:matchingRegions[0]?.id||'';
+  select.value=defaultValue;
+  $('marineDirectoryStatus').textContent=`已同步 ${matching.length} 个海钓钓点 · ${matchingRegions.length} 个沿海城市与海域参考，与钓点列表保持一致。`;
  }
  async function refreshDirectory(preferred){
   directoryRequest?.abort();directoryRequest=new AbortController();const own=++directoryRevision;
   try{
-   const response=await fetch('/api/spots',{signal:directoryRequest.signal});if(!response.ok)throw Error();const rows=await response.json();
+   let token;try{token=localStorage.getItem('token')}catch(_){}
+   const headers=token?{Authorization:'Bearer '+token}:{};
+   const response=await fetch('/api/weather/marine/spots',{signal:directoryRequest.signal,headers});
+   if(!response.ok)throw Error();
+   const payload=await response.json();
    if(own!==directoryRevision)return false;
-   spotRecords=rows.filter(s=>['saltwater','brackish'].includes(s.water_environment)||s.water_type==='sea'||s.sea_area||SpotCatalog.types[s.location_type]);renderPlaces(preferred);return true;
-  }catch(error){if(own===directoryRevision&&error.name!=='AbortError')$('marineDirectoryStatus').textContent='钓点资料暂时无法同步，点击更新海况重试；已载入的地区参考仍可使用。';return false;}
+   spotRecords=Array.isArray(payload?.spots)?payload.spots:[];
+   populateScopeOptions();
+   renderPlaces(preferred);return true;
+  }catch(error){
+   if(own===directoryRevision&&error.name!=='AbortError')$('marineDirectoryStatus').textContent='钓点资料暂时无法同步，点击更新海况重试；已载入的沿海城市参考仍可使用。';
+   return false;
+  }
  }
  async function loadSeaSpot(id){
   try{
@@ -173,10 +251,10 @@
    if(!response.ok) throw Error();
    const spot=await response.json();
    spotRecords=spotRecords.filter(row=>String(row.id)!==id);
-   spotRecords.push(spot);renderPlaces('spot:'+id);
+   spotRecords.push(spot);populateScopeOptions();renderPlaces('spot:'+id);
    return true;
   }catch(_){
-   clear();position=null;window.marineTidePosition=null;
+   clear();position=null;fallbackRegion=null;window.marineTidePosition=null;window.marineTideRegion=null;
    spotRecords=spotRecords.filter(row=>String(row.id)!==id);
    renderPlaces();$('marineRegion').value='';$('marineSpotInfo').replaceChildren();
    $('marineLocationStatus').textContent='';$('marinePlaceHeading').textContent='所选地点不可用';
@@ -190,7 +268,7 @@
   const seaId=query.get('sea_spot');
   for(const [key,value] of Object.entries(SpotCatalog.types))$('marinePlaceType').add(new Option(value[0],key));
   const change=()=>{
-   ++locationRevision;finishLocation();position=null;window.marineTidePosition=null;
+   ++locationRevision;finishLocation();position=null;fallbackRegion=null;window.marineTidePosition=null;window.marineTideRegion=null;
    select.querySelector('option[value="current_position"]')?.remove();
    $('marineLocationStatus').textContent='已切换到所选地点。';void load();
   };
@@ -211,6 +289,7 @@
   try{
    const r=await fetch('/api/weather/marine/regions');if(!r.ok)throw Error();referenceRegions=(await r.json()).regions||[];
   }catch(_) { $('marineStatus').textContent='地区参考列表暂不可用，将尝试加载公开钓点。'; }
+  populateScopeOptions();
   let remembered='qinhuangdao';try{remembered=localStorage.getItem('anglr.marine.region')||remembered}catch(_){}
   const preferred=seaId?'spot:'+seaId:query.get('spot')?'spot:'+query.get('spot'):query.get('region')||remembered;
   renderPlaces(preferred);await refreshDirectory(preferred);
@@ -223,12 +302,12 @@
     let token;try{token=localStorage.getItem('token')}catch(_){}
     const r=await fetch('/api/spots/'+spotId,{headers:token?{Authorization:'Bearer '+token}:{}});if(!r.ok)throw Error();const spot=await r.json();
     if(!['saltwater','brackish'].includes(spot.water_environment)&&spot.water_type!=='sea'&&!spot.sea_area&&!SpotCatalog.types[spot.location_type])throw Error();
-    spotRecords=spotRecords.filter(s=>String(s.id)!==spotId);spotRecords.push(spot);renderPlaces('spot:'+spotId);
+    spotRecords=spotRecords.filter(s=>String(s.id)!==spotId);spotRecords.push(spot);populateScopeOptions();renderPlaces('spot:'+spotId);
    }catch(_){clear();$('marinePlaceHeading').textContent='所选地点不可用';$('marineStatus').textContent='所选地点不存在、尚未公开或不适用海况，请选择其他地点。';select.disabled=false;finishLocation();$('marineRefresh').disabled=false;return;}
   }
   const lat=Number(query.get('latitude')),lon=Number(query.get('longitude'));
   if(!spotId&&query.has('latitude')&&query.has('longitude')&&query.get('latitude').trim()&&query.get('longitude').trim()&&number(lat)&&number(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180){
-   position={latitude:lat,longitude:lon};window.marineTidePosition=position;
+   position={latitude:lat,longitude:lon};fallbackRegion=null;window.marineTidePosition=position;window.marineTideRegion=null;
    select.add(new Option(query.get('name')||'所选位置','current_position'));select.value='current_position';
    $('marineLocationStatus').textContent='使用所选位置查询：'+coordinates(lat,lon);
   }

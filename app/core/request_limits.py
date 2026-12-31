@@ -109,7 +109,7 @@ def policy(path, method):
         return "comment", 30, 60
     if path.startswith("/api/weather/geocode") or path == "/api/spots/resolve-location":
         return "geocode", 30, 60
-    if path.startswith("/api/weather/") and path not in {"/api/weather/map-config", "/api/weather/marine/regions"}:
+    if path.startswith("/api/weather/") and path not in {"/api/weather/map-config", "/api/weather/marine/regions", "/api/weather/marine/spots"}:
         return "weather", 90, 60
     if path in {"/api/sea/map", "/api/forum/posts/search", "/sea/map", "/sea/spots"}:
         return "search", 90, 60

@@ -1,0 +1,64 @@
+/* Keep the common action in view. Both forms still submit collapsed fields. */
+.compose-options {
+    border-top: 1px solid var(--border-subtle);
+    min-width: 0;
+}
+.compose-options > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    color: var(--text-heading);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+.compose-options > summary::-webkit-details-marker { display: none; }
+.compose-options > summary span, #postForm .optional-label {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+.compose-options > summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin: 0 5px 4px 4px;
+    border: solid var(--text-secondary);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+}
+.compose-options[open] > summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+.compose-options > summary:hover { color: var(--action-primary); }
+.compose-options[open] { padding-bottom: 12px; }
+#postForm .optional-label { margin-left: 8px; }
+#postForm .form-section { padding: 0; margin-bottom: 16px; border: 0; }
+#postForm .form-section > legend { margin-bottom: 8px; font-size: 16px; }
+#postForm .post-content-input { min-height: clamp(156px, 24vh, 300px); font-size: 16px; }
+#postDropzone { flex-direction: row; min-height: 50px; padding: 10px; gap: 9px; margin-bottom: 12px; }
+#postDropzone i { font-size: 18px; }
+#postImagePreview:empty, #postRelatedSpot small:empty { display: none; }
+#postForm .taxonomy-fields { padding-top: 0; }
+#postRelatedSpot small { grid-column: 1 / -1; }
+#spotForm .spot-name-row { display: flex; gap: 8px; }
+#spotForm .spot-name-row input { min-width: 0; flex: 1; font-size: 16px; }
+#spotForm .spot-name-row button { flex: none; min-height: 44px; padding-inline: 12px; }
+#spotForm #locationStatus { display: block; margin: 6px 0 10px; }
+#spotForm .spot-location-map { height: clamp(176px, 28dvh, 280px); }
+#spotForm .spot-location-picker { margin-bottom: 12px; gap: 8px; grid-template-columns: minmax(0,1fr); }
+#spotForm .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+#spotForm #spotAddress .form-grid { margin-bottom: 10px; }
+#spotForm .species-choices summary { min-height: 44px; padding: 10px 0; cursor: pointer; color: var(--action-primary); }
+#spotForm .spot-tag-option { min-height: 40px; }
+#spotForm .span-all { min-width: 0; }
+@media (max-width: 767.98px) {
+    #postForm .form-actions { position: static; margin-top: 0; box-shadow: none; }
+    #postForm .post-content-input { min-height: clamp(124px, 18vh, 180px); }
+    #postForm .form-actions .btn-primary { flex: 2; }
+    #postForm .form-actions .btn-secondary { flex: 1; }
+    #postForm .taxonomy-fields { grid-template-columns: minmax(0, 1fr); }
+    #spotModal .offcanvas-body { padding: 14px 16px; }
+    #spotModal .offcanvas-footer { flex-shrink: 0; }
+    #spotForm .spot-name-row button { padding-inline: 9px; font-size: 14px; }
+}

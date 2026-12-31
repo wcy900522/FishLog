@@ -38,6 +38,14 @@ scripts\local.cmd start
 
 停止使用 `scripts\local.cmd stop`，重启使用 `scripts\local.cmd restart`。更多环境、测试账号、第三方服务配置与日常命令见 [Windows 本地开发指南](docs/LOCAL_DEVELOPMENT_GUIDE.md)。Linux 发布仍参照 [生产部署手册](docs/DEPLOY_NEW_SERVER.md)。
 
+### 数据库与钓点审核
+
+现有部署升级前请备份数据库，在对应的 API 容器中执行 `alembic upgrade head`。迁移 `20261228_0019` 和 `20261229_0020` 分别支持帖子置顶和评论线程。通过 `alembic current` 核对迁移版本。
+
+默认保留钓点审核流程。新建钓点需要审核，公开实际钓位需要提供核验来源、作钓准入结论和授权截止时间。生产环境若需要管理员快速发布，在部署环境文件中设置 `SPOT_QUICK_PUBLISH_ENABLED=true`。本地对应的开关为 `LOCAL_SPOT_QUICK_PUBLISH_ENABLED=true`。修改后重建 API 容器。
+
+快速发布模式下，管理员可在新建钓点时勾选直接公开。管理员需确认公开授权、位置及作钓准入。审核时未填写外部来源会记录为管理员确认，地图授权未指定截止时间时默认有效 3650 天。普通用户仍需提交审核。
+
 ### API 文档
 
 Windows 本地默认开启，设置 LOCAL_ENABLE_API_DOCS=false 可关闭。生产默认关闭 /docs、/redoc、/openapi.json。需要时显式设置 ENABLE_API_DOCS=true 并重建 API 容器。
@@ -156,6 +164,21 @@ scripts\local.cmd test
 ```
 
 本地脚本在独立临时 API 容器中运行后端测试。
+
+以下前端检查使用 Node.js。浏览器检查需要本地站点和 Chrome，截图及测试账号配置应保留在本机。
+
+```powershell
+npm ci
+npm test
+node tests/home_weather_controls.mjs
+node tests/weather_details_ui.mjs
+node tests/theme_preference.mjs
+$env:BASE = 'http://127.0.0.1:18120'
+node scripts/spot_card_check.cjs
+node scripts/quick_compose_check.cjs
+node scripts/home_advice_check.cjs
+node scripts/icon_check.cjs
+```
 
 ## 配置与安全
 

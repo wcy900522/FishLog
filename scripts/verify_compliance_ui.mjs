@@ -63,12 +63,22 @@ try{
   await layouts('/register');
   for(const path of ['/privacy','/terms','/contact','/login']){await open(path,'footer');await layouts(path);assert(await page.locator('footer a[href="/privacy"]').isVisible());}
  }else if(mode==='home'){
-  await open('/','#spots-list');await page.locator('#spots-list').getByText('钓点核实中',{exact:true}).waitFor();
+  await open('/','#spots-list[aria-busy="false"]');
+  const cards=page.locator('#spots-list .home-spot');
+  if(await cards.count()){
+   const badges=await cards.locator('[data-status-badge]').evaluateAll(nodes=>nodes.map(n=>n.dataset.statusBadge));
+   assert.equal(badges.length,await cards.count());
+   assert(badges.length<=5 && badges.every(s=>['confirmed_fishing','conditional_fishing','unknown'].includes(s)));
+   if(badges.includes('unknown')){
+    assert(await page.locator('.home-spot-note').isVisible());
+    assert(await page.evaluate(()=>allSpots.every(s=>s.fishing_status!=='unknown')));
+   }
+  }else await page.locator('#spots-list').getByText('钓点核实中',{exact:true}).waitFor();
   await page.waitForFunction(()=>['适宜出钓','谨慎出钓','不建议出钓'].includes(document.getElementById('environmentAssessmentState')?.textContent),{},{timeout:30000});
   const basis=await page.locator('#environmentAssessmentBasis').innerText();assert(basis.includes('风速')&&basis.includes('阵风'),basis);
   await layouts('/');
   const posts=await fetch(`${base}/api/forum/posts?limit=1`).then(r=>r.json());
-  if(posts.length){await open(`/forum/posts/${posts[0].id}`,'#postReportDialog');await page.getByRole('button',{name:'举报',exact:true}).waitFor();await layouts('/forum/detail');}
+  if(posts.length){await open(`/forum/posts/${posts[0].id}`,'#postReportDialog');await page.locator('.post-actions').getByRole('button',{name:/举报$/}).waitFor();await layouts('/forum/detail');}
  }
  assert.deepEqual(issues,[]);
  console.log('PASS batch',mode);

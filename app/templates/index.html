@@ -7,19 +7,20 @@
 {% block body_class %}home{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="/static/css/pages/home.css?v={{ theme_v }}-board-cards">
+<link rel="stylesheet" href="/static/css/pages/home.css?v={{ theme_v }}-home-five2">
 <link rel="stylesheet" href="/static/css/pages/post-typography.css?v={{ asset_v }}-post-layout">
 <link rel="stylesheet" href="/static/css/post-images.css?v={{ theme_v }}-post-layout">
-<link rel="stylesheet" href="/static/css/pages/home-hero.css?v=20261221-hero-3d-v1">
+<link rel="stylesheet" href="/static/css/pages/home-hero.css?v={{ theme_v }}-panorama1">
 <link rel="stylesheet" href="/static/css/pages/home-environment.css?v={{ theme_v }}">
 <link rel="stylesheet" href="/static/css/pages/home-weather-controls.css?v={{ theme_v }}-landing">
+<link rel="stylesheet" href="/static/css/pages/home-overview.css?v={{ theme_v }}-advice1">
 {% endblock %}
 
 {% block content %}
 <script defer src="/static/js/environment-view.js?v={{ asset_v }}"></script>
 <script defer src="/static/js/home-weather-request.js?v={{ theme_v }}"></script>
-<script defer src="/static/js/home-weather-assistant.js?v={{ theme_v }}"></script>
-<script defer src="/static/js/home-environment.js?v={{ theme_v }}"></script>
+<script defer src="/static/js/home-weather-assistant.js?v={{ theme_v }}-advice1"></script>
+<script defer src="/static/js/home-environment.js?v=20261225-marine-sync-advice1"></script>
 <div class="notice-bar" id="complianceNotice" role="region" aria-label="安全合规提醒">
     <div class="container-app notice-bar__inner">
         <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
@@ -40,11 +41,11 @@
     'id': 'heroTitle',
     'title': '钓点与出钓记录',
     'lead': '找钓点、查天气，记录每一次出钓的收获。',
-    'image': '/static/images/brand/anglr-v5-20261218-lake-wide.webp?v=hd2k',
-    'image_2x': '/static/images/brand/anglr-v5-20261218-lake-wide-2x.webp?v=hd2k',
-    'mobile_image': '/static/images/brand/anglr-v5-20261218-lake-mobile.webp?v=hd2k',
-    'mobile_height': 720,
-    'primary': {'href': '/spots', 'brand_icon': 'spot-explore', 'title': '探索钓点', 'arrow': true},
+    'image': '/static/images/brand/anglr-lake-island-20261228.webp',
+    'desktop_image': '/static/images/brand/anglr-lake-angler-20261229.webp',
+    'image_width': 2172,
+    'image_height': 724,
+    'primary': {'href': '/logs/create', 'brand_icon': 'journal', 'title': '记录出钓', 'arrow': true},
     'secondary': {'href': '#community', 'brand_icon': 'nav-community', 'title': '看钓友分享'},
     'nav_label': '垂钓功能',
     'shortcuts': [
@@ -62,7 +63,7 @@
 </section>
 
 <div class="container-app">
-    {% include '_home_environment.html' %}
+    {% with compact_home=true %}{% include '_home_environment.html' %}{% endwith %}
 
     <section class="home-personal" id="personal-dashboard" hidden aria-label="我的出钓摘要">
         <a href="/records" class="home-personal__label">{{ brand_icon('journal','action') }}我的渔迹</a>
@@ -72,14 +73,20 @@
 
     <div class="home-board">
         <section class="home-community" id="community" aria-labelledby="postsTitle">
-            <div class="section-bar"><div><h2 class="section-title" id="postsTitle">{{ brand_icon('community', 'section-mark') }}钓友动态</h2></div><a class="text-link" href="/forum">进入社区 <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
-            <div class="home-community__tools"><p class="home-community__intro"><i class="fas fa-comment-dots" aria-hidden="true"></i>分享鱼获、交流钓技、记录垂钓生活</p><a class="btn btn-secondary btn-sm home-community__write" href="/forum/create" data-auth-only hidden><i class="fas fa-pen" aria-hidden="true"></i>发动态</a></div>
-            <div id="latest-posts" class="home-feed" aria-busy="true">
-                {% for _ in range(2) %}<div class="home-post home-post--loading"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span></div>{% endfor %}
+            <div class="section-bar">
+                <h2 class="section-title" id="postsTitle">{{ brand_icon('community', 'section-mark') }}钓友动态</h2>
+                <a class="text-link home-community__all" href="/forum">进入社区 <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
-            <div class="home-community__foot">
-                <a class="text-link" href="/forum">浏览全部动态 <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-                <a class="text-link" href="/forum/create" data-auth-only hidden>分享实战 <i class="fas fa-pen" aria-hidden="true"></i></a>
+            <div class="home-community__tools">
+                <div role="group" aria-label="动态排序" class="home-sort">
+                    <button type="button" data-sort="latest" aria-pressed="true">最新发布</button>
+                    <button type="button" data-sort="active" aria-pressed="false">最近活跃</button>
+                    <button type="button" data-sort="hot" aria-pressed="false">近 7 天热门</button>
+                </div>
+                <a class="text-link home-community__write" href="/forum/create" data-auth-only hidden><i class="fas fa-pen" aria-hidden="true"></i>发动态</a>
+            </div>
+            <div id="latest-posts" class="home-feed" aria-busy="true" aria-live="polite">
+                {% for _ in range(3) %}<div class="home-post home-post--loading"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span></div>{% endfor %}
             </div>
         </section>
         <section class="home-explore" aria-labelledby="spotsTitle">
@@ -120,7 +127,14 @@
 
 
             <div id="spots-list" class="home-spots" aria-busy="true">{% for _ in range(3) %}<div class="home-spot home-spot--loading"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span></div>{% endfor %}</div>
-            <div class="home-explore__foot"><a class="home-explore__all text-link" href="/spots">查看全部钓点 <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+            <div class="home-explore__foot"><span class="home-spot-note">待核实地点仅供查阅</span><a class="home-explore__all text-link" href="/spots">查看全部钓点 <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+        </section>
+        <section class="home-guides" aria-labelledby="homeGuidesTitle">
+            <div class="section-bar">
+                <h2 class="section-title" id="homeGuidesTitle">{{ brand_icon('hero-guides', 'section-mark') }}最新攻略</h2>
+                <a class="text-link" href="/guides">全部攻略 <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div id="home-guide-list" aria-busy="true"></div>
         </section>
     </div>
 
@@ -138,8 +152,8 @@
     <section class="home-journal" aria-labelledby="journalTitle">
         {{ brand_icon('journal','hero') }}
         <div><h2 id="journalTitle">我的出钓手记</h2>
-            <p data-guest-only>记录钓点、天气、装备与鱼获，建立专属的垂钓档案。</p>
-            <p data-auth-only hidden>记录每一次出钓，沉淀属于你的垂钓档案。</p>
+            <p data-guest-only>记录钓点、天气、装备与鱼获<span>，建立专属的垂钓档案。</span></p>
+            <p data-auth-only hidden>记录每一次出钓<span>，沉淀属于你的垂钓档案。</span></p>
         </div>
         <nav aria-label="出钓手记">
             <a class="btn btn-primary" href="/login?next=%2Frecords" data-guest-only>登录 <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
@@ -169,7 +183,9 @@
 
 {% block extra_js %}
 <script src="/static/js/spot-catalog.js?v={{ theme_v }}"></script>
-<script src="/static/js/post-images.js?v={{ asset_v }}"></script>
+<script src="/static/js/post-images.js?v={{ asset_v }}-gallery2"></script>
+<script src="/static/js/forum-list.js?v={{ asset_v }}-feed-v4"></script>
+<script defer src="/static/js/home-overview.js?v={{ asset_v }}-overview1"></script>
 <script>
     const waterTypeLabels = {{ spot_water_types | tojson }};
 
@@ -189,18 +205,6 @@
         });
     }
 
-    function formatDate(dateString) {
-        if (!dateString) return '未知时间';
-        const date = new Date(dateString);
-        if (Number.isNaN(date.getTime())) return '未知时间';
-        return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-    }
-
-    function truncateContent(content, length = 100) {
-        const text = String(content ?? '').trim();
-        if (text.length > length) return text.substring(0, length) + '...';
-        return text || '还没写内容';
-    }
 
     function parseImageUrls(value) {
         return String(value || '').split(',').map(url => url.trim()).filter(Boolean).slice(0, 3);
@@ -323,14 +327,15 @@
         });
     }
 
-    function ensureAllSpotsLoaded() {
-        if (allSpots.length > 0) return Promise.resolve(allSpots);
-        return fetch('/api/spots?confirmed_only=true')
-            .then(response => { if (!response.ok) throw new Error('spots unavailable'); return response.json(); })
-            .then(spots => {
-                allSpots = Array.isArray(spots) ? spots.filter(spot => ['confirmed_fishing','conditional_fishing'].includes(spot.fishing_status) && spot.fishing_status_source && spot.last_verified_at) : [];
-                return allSpots;
-            });
+    const homeLimit = 5;
+    async function ensureAllSpotsLoaded() {
+        if (allSpots.length) return allSpots;
+        const response = await fetch('/api/spots?confirmed_only=true');
+        if (!response.ok) throw new Error('spots unavailable');
+        const spots = await response.json();
+        allSpots = spots.filter(spot => ['confirmed_fishing','conditional_fishing'].includes(spot.fishing_status)
+            && spot.fishing_status_source && spot.last_verified_at);
+        return allSpots;
     }
 
     function applyResolvedLocation(rawLocation, mapLocation, accuracyText) {
@@ -429,74 +434,86 @@
         return el;
     }
 
-    function renderPostCard(post) {
-        const images = (Array.isArray(post.image_urls) ? post.image_urls : [])
-            .filter(url => typeof url === 'string' && url.trim()).map(AnglrPostImages.safe).filter(Boolean);
-        const avatar = safeImage(post.user_avatar);
-        const author = post.user_nickname || '匿名钓友';
-        const el = document.createElement('article');
-        el.className = 'home-post position-relative';
-        el.innerHTML = `
-            <div class="home-post__meta"><span class="home-post__avatar" aria-hidden="true">${escapeHTML(Array.from(author)[0])}${avatar ? `<img src="${escapeHTML(avatar)}" alt="" loading="lazy">` : ''}</span><span class="home-post__author">${escapeHTML(author)}</span><span>·</span><time datetime="${escapeHTML(post.created_at || '')}">${formatDate(post.created_at)}</time></div>
-            <a class="home-post__link stretched-link" href="/forum/posts/${post.id}" aria-labelledby="home-post-title-${post.id}">
-                <div><h3 class="post-preview-title clamp-2" id="home-post-title-${post.id}">${escapeHTML(post.title || '未命名帖子')}</h3>
-                <p class="home-post__excerpt clamp-3">${escapeHTML(truncateContent(post.content, 120))}</p></div>
-            </a>
-            <div class="home-post__foot"><span class="home-post__tag">${escapeHTML(post.tag || '钓友交流')}</span>${post.view_count == null ? '' : `<span>${Number(post.view_count)} 次浏览</span>`}<span><i class="far fa-comment" aria-hidden="true"></i> ${Number(post.comment_count || 0)} 条讨论</span></div>`;
-        el.querySelector('.home-post__avatar img')?.addEventListener('error', event => event.target.remove());
-        if (images.length) {
-            const preview = document.createElement('button');
-            preview.className = 'home-post__preview z-2';
-            preview.type = 'button';
-            preview.setAttribute('aria-label', `查看帖子图片，共${images.length}张`);
-            preview.innerHTML = `<img src="${escapeHTML(images[0])}" alt="" width="128" height="96" loading="lazy" decoding="async">${images.length > 1 ? `<span>共${images.length}张</span>` : ''}`;
-            preview.onclick = () => AnglrPostImages.view(images, 0);
-            preview.querySelector('img').onerror = () => preview.remove();
-            el.querySelector('.home-post__link').after(preview);
+
+    // Only supplement the homepage. Never put directory-only records into nearby results.
+    async function fillHomeRows(rows, url, eligible, signal) {
+        if (rows.length >= homeLimit) return rows.slice(0, homeLimit);
+        const unique = new Map(rows.map(item => [item.id, item]));
+        try {
+            const response = await fetch(url + '&limit=' + (homeLimit - unique.size), {signal});
+            if (!response.ok) throw new Error('supplement unavailable');
+            for (const item of await response.json()) {
+                if (eligible(item) && !unique.has(item.id)) unique.set(item.id, item);
+                if (unique.size === homeLimit) break;
+            }
+        } catch (error) {
+            if (!unique.size || signal?.aborted) throw error;
         }
-        return el;
+        return [...unique.values()];
     }
 
-    function loadSpots() {
-        fetch('/api/spots?confirmed_only=true')
-            .then(response => { if (!response.ok) throw new Error('spots unavailable'); return response.json(); })
-            .then(spots => {
-                const spotsList = document.getElementById('spots-list');
-                allSpots = Array.isArray(spots) ? spots.filter(spot => ['confirmed_fishing','conditional_fishing'].includes(spot.fishing_status) && spot.fishing_status_source && spot.last_verified_at) : [];
-                if (allSpots.length === 0) {
-                    renderState('spots-list', { title: '钓点核实中', text: '目前暂无已核实可垂钓的推荐钓点，请查看钓点目录并在出发前确认当地规定。', actionHref: '/spots', actionText: '查看钓点目录', icon: 'fa-map-location-dot' });
-                    return;
-                }
-                spotsList.innerHTML = '';
-                allSpots.slice(0, 4).forEach((spot, index) => spotsList.appendChild(renderSpotCard(spot, index)));
-                spotsList.classList.add('is-updated');
-            })
-            .catch(error => {
-
-                renderState('spots-list', { type: 'error', title: '钓点没加载出来', text: '连接暂时不可用，可以重新加载。' });
-            }).finally(() => document.getElementById('spots-list').setAttribute('aria-busy', 'false'));
+    async function loadSpots() {
+        const list = document.getElementById('spots-list');
+        try {
+            const verified = await ensureAllSpotsLoaded();
+            const spots = await fillHomeRows(verified, '/api/spots?fishing_status=unknown',
+                spot => spot.publish_status === 'published' && spot.fishing_status === 'unknown');
+            if (!spots.length) {
+                renderState('spots-list', { title: '钓点核实中', text: '暂无可展示的公开钓点。', actionHref: '/spots', actionText: '查看钓点目录', icon: 'fa-map-location-dot' });
+                return;
+            }
+            list.replaceChildren(...spots.map(renderSpotCard));
+            list.classList.add('is-updated');
+        } catch {
+            renderState('spots-list', { type: 'error', title: '钓点没加载出来', text: '连接暂时不可用，可以重新加载。' });
+        } finally {
+            list.setAttribute('aria-busy', 'false');
+        }
     }
 
-    function loadLatestPosts() {
-        fetch('/api/forum/posts?skip=0&limit=6&sort=hot')
-            .then(response => { if (!response.ok) throw new Error('posts unavailable'); return response.json(); })
-            .then(posts => {
-                const postsList = document.getElementById('latest-posts');
-                if (!Array.isArray(posts) || posts.length === 0) {
-                    renderState('latest-posts', { title: '还没有讨论', text: '可在社区发布动态。', icon: 'fa-comments', actionHref: '/forum', actionText: '去社区' });
-                    return;
-                }
-                postsList.innerHTML = '';
-                posts.slice(0, 3).forEach((post, index) => postsList.appendChild(renderPostCard(post, index)));
-                postsList.classList.add('is-updated');
-            })
-            .catch(error => {
-
-                renderState('latest-posts', { type: 'error', title: '讨论没加载出来', text: '连接暂时不可用，可以重新加载。' });
-            }).finally(() => document.getElementById('latest-posts').setAttribute('aria-busy', 'false'));
+    const feed = document.getElementById('latest-posts');
+    const feedSorts = document.querySelectorAll('.home-sort button');
+    const communityLink = document.querySelector('.home-community__all');
+    let feedSort = 'latest';
+    let pendingPosts;
+    for (const button of feedSorts) {
+        button.addEventListener('click', () => {
+            if (button.dataset.sort === feedSort) return;
+            feedSort = button.dataset.sort;
+            for (const item of feedSorts) item.setAttribute('aria-pressed', String(item === button));
+            communityLink.href = feedSort === 'latest' ? '/forum' : `/forum?sort=${feedSort}`;
+            loadLatestPosts();
+        });
     }
 
-    window.addEventListener('pageshow', event => { if (event.persisted) refreshAuth(); });
+    async function loadLatestPosts() {
+        pendingPosts?.abort();
+        const request = new AbortController();
+        pendingPosts = request;
+        feed.setAttribute('aria-busy', 'true');
+        try {
+            const response = await fetch(`/api/forum/posts?section=community&skip=0&limit=5&sort=${feedSort}`, {signal:request.signal});
+            if (!response.ok) throw new Error('posts unavailable');
+            const community = await response.json();
+            // Reserve the first three guides for the adjacent 最新攻略 section.
+            const posts = await fillHomeRows(community, '/api/forum/posts?section=guide&skip=3&sort=latest',
+                post => post.section === 'guide', request.signal);
+            if (request.signal.aborted) return;
+            if (!posts.length) {
+                renderState('latest-posts', { title: '还没有讨论', text: '可在社区发布动态。', icon: 'fa-comments', actionHref: '/forum', actionText: '去社区' });
+                return;
+            }
+            feed.replaceChildren(...posts.map(ForumList.row));
+        } catch {
+            if (!request.signal.aborted) renderState('latest-posts', { type: 'error', title: '讨论没加载出来', text: '连接暂时不可用，可以重新加载。' });
+        } finally {
+            if (!request.signal.aborted) feed.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) { refreshAuth(); loadLatestPosts(); }
+    });
     window.addEventListener('storage', event => { if (!event.key || event.key === 'token') refreshAuth(); });
     document.addEventListener('anglr:auth', event => {
         const section = document.getElementById('personal-dashboard');

@@ -35,18 +35,28 @@ def resolved(item, text, accuracy):
             'message':'已定位到'+str(item.get('name') or text)+('（地点范围）' if accuracy=='area_reference' else '')}
 
 
+def _enrich_region(row):
+    address = compact(row.get('address'))
+    # POI responses frequently put the full administrative area only in the address.
+    region = re.match(r'^(北京市|天津市|重庆市|上海市|.{2,9}?(?:省|自治区))(.{2,9}?(?:市|自治州|地区|盟))?', address)
+    if region:
+        prov, locality = region.groups()
+        row = {**row, 'province':row.get('province') or prov,
+               'city':row.get('city') or (prov if prov.endswith('市') else locality)}
+    return row
+
+
 def ranked_places(candidates, keyword, province, city, detailed_address=False):
     ranked = []
+    suffix_re = re.compile(
+        r'(?:国家|省级|市级)?(?:风景名胜区|风景区|旅游度假区|度假区|景区|湿地公园|森林公园|海滨浴场|浴场|公园|'
+        r'水库|垂钓园|垂钓中心|钓场|渔港|港口|港|码头|防波堤|海滨|海滩|海域|海湾|湾)'
+    )
     for row in candidates:
         if row.get('needs_click') or row.get('place_type') == 'administrative':
             continue
+        row = _enrich_region(row)
         address = compact(row.get('address'))
-        # POI responses frequently put the full administrative area only in the address.
-        region = re.match(r'^(北京市|天津市|重庆市|上海市|.{2,9}?(?:省|自治区))(.{2,9}?(?:市|自治州|地区|盟))?', address)
-        if region:
-            prov, locality = region.groups()
-            row = {**row, 'province':row.get('province') or prov,
-                   'city':row.get('city') or (prov if prov.endswith('市') else locality)}
         place_province = province or row.get('province')
         place_city = city or row.get('city')
         title = local_name(row.get('name'), place_province, place_city)
@@ -57,15 +67,43 @@ def ranked_places(candidates, keyword, province, city, detailed_address=False):
             rank = 0
         elif detailed_address and local_name(address, place_province, place_city) == term:
             rank = 0
-        elif title.startswith(term) and re.fullmatch(r'(?:国家|省级|市级)?(?:风景名胜区|风景区|景区|湿地公园|森林公园|公园|水库|垂钓园|垂钓中心|钓场)', title[len(term):]):
+        elif title.startswith(term) and suffix_re.fullmatch(title[len(term):]):
             rank = 2
+        elif term.endswith(title) and len(title) >= 2 and (place_city or place_province):
+            # e.g. user searches "青岛栈桥" and Tianditu returns POI "栈桥" inside Qingdao
+            prefix = term[:-len(title)]
+            if prefix and (prefix in compact(place_city) or prefix in compact(place_province)):
+                rank = 1
+            else:
+                continue
         else:
             continue
         local_address = local_name(address, place_province, place_city)
-        area_name = re.sub(r'(?:水库|钓场|垂钓园)$', '', term)
+        area_name = re.sub(r'(?:水库|钓场|垂钓园|渔港|码头)$', '', term)
         same_district = len(area_name) >= 2 and re.search(re.escape(area_name) + r'(?:市|县|区|镇)', local_address)
         ranked.append(((rank, not same_district), row))
     return sorted(ranked, key=lambda entry:entry[0])
+
+
+def _candidate_list(rows, province='', city='', limit=8):
+    seen = set()
+    preferred = []
+    others = []
+    for raw in rows or []:
+        row = _enrich_region(raw)
+        lat, lon = row.get('latitude'), row.get('longitude')
+        if lat is None or lon is None:
+            continue
+        key = (compact(row.get('name')), round(float(lat), 5), round(float(lon), 5))
+        if key in seen:
+            continue
+        seen.add(key)
+        entry = {**row, 'location_accuracy': 'area_reference'}
+        if (province or city) and in_region(entry, province, city):
+            preferred.append(entry)
+        else:
+            others.append(entry)
+    return (preferred + others)[:limit]
 
 
 async def _resolve(name, province='', city='', location_text=None):
@@ -81,14 +119,21 @@ async def _resolve(name, province='', city='', location_text=None):
         return {'status':'not_found','results':[],'message':'请粘贴定位中的地点名称和详细地址，或在地图上点选位置。'}
     keyword=local_name(text,province,city)
     if len(keyword)<2:
-        return {'status':'not_found','results':[],'message':'请补充具体地点或详细地址，不能仅填写省市。'}
+        # Allow searching a city/district name directly to navigate the picker map.
+        fallback_term = compact(text)
+        if len(fallback_term) < 2:
+            return {'status':'not_found','results':[],'message':'请补充具体地点或详细地址，不能仅填写单个字。'}
+        keyword = text
     query=' '.join(dict.fromkeys(x for x in [province,city] if x))
     detailed_address = bool(re.search(r'(路|街|巷).{0,30}[\d一二三四五六七八九十]+号', keyword))
     name_term = local_name(name, province, city)
     ranked = []
+    raw_candidates = []
     if location_text and name_term and name_term != keyword and not detailed_address:
         scoped_query = ' '.join(filter(None, [query, location_text]))
         scoped = await TiandituProvider.search(name_term, city=scoped_query, limit=10)
+        if not scoped.get('error_code'):
+            raw_candidates.extend(scoped.get('results', []))
         ranked = ranked_places(scoped.get('results', []), name_term, province, city)
         # Require evidence of the supplied address before accepting a name-only hit.
         ranked = [(rank, row) for rank, row in ranked if keyword in compact(row.get('address'))]
@@ -96,26 +141,59 @@ async def _resolve(name, province='', city='', location_text=None):
         response = await TiandituProvider.search(keyword, city=query, limit=10)
         if response.get('error_code'):
             return response
+        raw_candidates.extend(response.get('results', []))
         ranked = ranked_places(response.get('results', []), keyword, province, city, detailed_address)
-    for _, row in ranked:
-        if in_region(row,province,city):
-            return resolved(row,text,'area_reference')
-    if ranked and (province or city):
-        row = ranked[0][1]
-        area = await TiandituProvider.reverse(row['latitude'],row['longitude'])
-        if area.get('status') == 'ok' and in_region(area,province,city):
-            row = {**row, **{k:area.get(k) for k in ('province','city','district')}}
-            return resolved(row,text,'area_reference')
-    if detailed_address:
-        response=await TiandituProvider.geocode(' '.join(filter(None,[query,text])))
-        if response.get('error_code'):return response
-        rows=response.get('results',[])
-        if rows:
-            row=rows[0]
-            if row.get('match_score',0)>=95 and row.get('match_level') in ['地名地址','门址','兴趣点']:
-                area=await TiandituProvider.reverse(row['latitude'],row['longitude'])
-                if area.get('status')=='ok' and in_region(area,province,city):
-                    return resolved({**row,**{k:area.get(k) for k in ['province','city','district']}},text,'point')
+    if ranked:
+        candidates = _candidate_list([row for _, row in ranked] + raw_candidates, province, city)
+        for _, row in ranked:
+            if in_region(row,province,city):
+                res = resolved(row,text,'area_reference')
+                if len(candidates) > 1:
+                    res['results'] = candidates
+                return res
+        if province or city:
+            row = ranked[0][1]
+            area = await TiandituProvider.reverse(row['latitude'],row['longitude'])
+            if area.get('status') == 'ok' and in_region(area,province,city):
+                row = {**row, **{k:area.get(k) for k in ('province','city','district')}}
+                res = resolved(row,text,'area_reference')
+                if len(candidates) > 1:
+                    res['results'] = candidates
+                return res
+
+    # Try Tianditu geocoder for exact landmark/address hits (e.g. "青岛栈桥", street addresses)
+    geo_query = ' '.join(filter(None, [query, text]))
+    geo_response = await TiandituProvider.geocode(geo_query)
+    if not geo_response.get('error_code'):
+        geo_rows = geo_response.get('results', [])
+        if geo_rows:
+            row = geo_rows[0]
+            score = row.get('match_score', 0)
+            level = row.get('match_level', '')
+            if (detailed_address and score >= 95 and level in ['地名地址', '门址', '兴趣点']) or (
+                not detailed_address and score >= 98 and level in ['兴趣点', '门址']
+            ):
+                area = await TiandituProvider.reverse(row['latitude'], row['longitude'])
+                if area.get('status') == 'ok' and in_region(area, province, city):
+                    enriched = {**row, **{k: area.get(k) for k in ('province', 'city', 'district')}}
+                    accuracy = 'point' if detailed_address else 'area_reference'
+                    res = resolved(enriched, text, accuracy)
+                    candidates = _candidate_list([enriched] + raw_candidates, province, city)
+                    if len(candidates) > 1:
+                        res['results'] = candidates
+                    return res
+            raw_candidates.insert(0, row)
+
+    # Return selectable candidates so the user can choose a location or pan the map.
+    candidates = _candidate_list(raw_candidates, province, city)
+    if candidates:
+        return {
+            'status': 'candidates',
+            'results': candidates,
+            'location_text': text,
+            'message': f'找到 {len(candidates)} 个候选位置，请点选或直接在地图上点击定位。',
+        }
+
     return {'status':'not_found','results':[],
             'message':'未找到该地点，可补充城市、地址或在地图上点选。'}
 

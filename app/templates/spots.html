@@ -6,7 +6,8 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/pages/spot-catalog.css?v={{ theme_v }}">
-<link rel="stylesheet" href="/static/css/pages/spots.css?v={{ theme_v }}-water">
+<link rel="stylesheet" href="/static/css/pages/spots.css?v={{ theme_v }}-card-link">
+<link rel="stylesheet" href="/static/css/pages/quick-compose.css?v={{ theme_v }}-quick1">
 {% endblock %}
 
 {% block body_class %}page-explore{% endblock %}
@@ -16,6 +17,7 @@
     {% call page_head('发现钓点', icon='fa-map-location-dot', sub='正在加载…', sub_id='spotsSummary', compact=True) %}
         <a class="btn btn-secondary" href="/admin/review" data-admin-only hidden>钓点审核</a>
         {% if sea_public_enabled is defined and sea_public_enabled() %}<a class="btn btn-secondary" href="/sea">海钓专区</a>{% endif %}
+        <button class="btn btn-secondary" id="mySpotsScopeBtn" type="button" data-auth-only hidden><i class="fas fa-sliders" aria-hidden="true"></i>我的钓点</button>
         <button class="btn btn-primary" id="addSpotBtn" type="button"><i class="fas fa-plus" aria-hidden="true"></i>新增钓点</button>
     {% endcall %}
 
@@ -77,24 +79,17 @@
     </div>
     <div class="offcanvas-body">
         <form id="spotForm" novalidate>
-            <fieldset class="form-section">
-                <legend><i class="fas fa-signature"></i>基本信息</legend>
+            <label class="form-label req" for="spotName">钓点名称</label>
+            <div class="spot-name-row">
+                <input type="text" class="form-control" id="spotName" maxlength="100" placeholder="例如：万泉河大桥东岸" required aria-describedby="locationStatus">
+                <button type="button" class="btn btn-secondary" id="useCurrentLocationBtn" aria-label="使用当前位置">
+                    <i class="fas fa-location-crosshairs" aria-hidden="true"></i>当前位置
+                </button>
+            </div>
+            <small class="form-hint" id="locationStatus" role="status">输入名称自动定位，也可以在地图上点选。</small>
+            <details class="compose-options" id="spotAddress">
+                <summary>补充地址 <span>有同名地点时填写</span></summary>
                 <div class="form-grid">
-                    <div class="span-all">
-                        <label class="form-label req" for="spotName">钓点名称</label>
-                        <input type="text" class="form-control" id="spotName" maxlength="100" placeholder="如某某河、某某湖、某某港防波堤" required>
-                    </div>
-                    <div class="span-all">
-                        <label class="form-label" for="waterType">水体类型</label>
-                        <select class="form-select" id="waterType">
-                            <option value="">选择水体类型</option>
-                            {% for value, label in spot_water_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-                        </select>
-                        <p id="seaSpotReviewNotice" class="form-hint" hidden>审核通过后会出现在海钓钓点列表。</p>
-                    </div>
-                    <details class="span-all">
-                        <summary>限定省市（选填）</summary>
-                        <div class="form-grid mt-2">
                     <div>
                         <label class="form-label" for="provinceSelect">省份</label>
                         <select class="form-select" id="provinceSelect">
@@ -107,47 +102,47 @@
                             <option value="">先选择省份</option>
                         </select>
                     </div>
-                        </div>
-                    </details>
                 </div>
-            </fieldset>
-
-            <fieldset class="form-section">
-                <legend><i class="fas fa-map-pin"></i>地图位置</legend>
-                <div class="spot-location-picker">
-                    <label class="form-label" for="spotLocationKeyword">补充地址（选填）</label>
-                    <div class="input-group">
-                        <input type="text" class="form-control" id="spotLocationKeyword" maxlength="300" aria-describedby="locationStatus" placeholder="如有同名地点，可填写附近街道或门牌">
-                        <button type="button" class="btn btn-secondary" id="searchSpotLocationBtn" aria-label="搜索位置">
-                            <i class="fas fa-search"></i>
-                        </button>
-                        <button type="button" class="btn btn-secondary" id="useCurrentLocationBtn" aria-label="使用当前位置">
-                            <i class="fas fa-location-crosshairs"></i>
-                        </button>
-                    </div>
-                    <div class="spot-location-results" id="spotLocationResults" role="status" aria-live="polite"></div>
-                    <div class="spot-location-map" id="spotPickerMap"></div>
-                    <div class="spot-location-selected" id="selectedLocationText">
-                        <i class="fas fa-circle-info"></i> 等待钓点名称
-                    </div>
-                    <input type="hidden" id="latitude" required>
-                    <input type="hidden" id="longitude" required>
+                <label class="form-label" for="spotLocationKeyword">详细位置</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="spotLocationKeyword" maxlength="300" aria-describedby="locationStatus" placeholder="如有同名地点，可填写附近街道或门牌">
+                    <button type="button" class="btn btn-secondary" id="searchSpotLocationBtn" aria-label="搜索位置">
+                        <i class="fas fa-search"></i>
+                    </button>
                 </div>
-                <small class="form-hint" id="locationStatus">输入钓点名称后自动标记，可点地图调整。</small>
-            </fieldset>
-
-            <fieldset class="form-section">
-                <legend><i class="fas fa-fish"></i>鱼情与标签</legend>
+            </details>
+            <div class="spot-location-picker">
+                <div class="spot-location-results" id="spotLocationResults" role="status" aria-live="polite"></div>
+                <div class="spot-location-map" id="spotPickerMap"></div>
+                <div class="spot-location-selected" id="selectedLocationText">
+                    <i class="fas fa-circle-info"></i> 等待钓点名称
+                </div>
+                <input type="hidden" id="latitude" required>
+                <input type="hidden" id="longitude" required>
+            </div>
+            <p id="seaSpotReviewNotice" class="form-hint" hidden>审核通过后会出现在海钓钓点列表。</p>
+            <details class="compose-options" id="spotDetails">
+                <summary>水体与鱼情 <span id="spotWaterLabel">选填</span></summary>
                 <div class="form-grid">
                     <div class="span-all">
+                        <label class="form-label" for="waterType">水体类型</label>
+                        <select class="form-select" id="waterType">
+                            <option value="">选择水体类型</option>
+                            {% for value, label in spot_water_types.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="span-all">
                         <label class="form-label" for="targetSpecies">目标鱼种</label>
-                        <input type="text" class="form-control" id="targetSpecies" maxlength="255" aria-describedby="targetSpeciesHelp" placeholder="从下方多选，或手动填写">
-                        <div class="species-picker" id="targetSpeciesPicker"></div>
-                        <small class="form-hint" id="targetSpeciesHelp">可混合选择和手填，多个鱼种用顿号或逗号分隔。</small>
+                        <input type="text" class="form-control" id="targetSpecies" maxlength="255" aria-describedby="targetSpeciesHelp" placeholder="例如：鲫鱼、鲤鱼">
+                        <details class="species-choices">
+                            <summary>从常见鱼种中选择</summary>
+                            <div class="species-picker" id="targetSpeciesPicker"></div>
+                        </details>
+                        <small class="form-hint" id="targetSpeciesHelp">多个鱼种用顿号或逗号分隔。</small>
                     </div>
                     <div class="span-all">
                         <label class="form-label" for="bestSeason">最佳季节</label>
-                        <input type="text" class="form-control" id="bestSeason" placeholder="例如：春末夏初、秋季">
+                        <input type="text" class="form-control" id="bestSeason" maxlength="100" placeholder="例如：春末夏初、秋季">
                     </div>
                     <div class="span-all">
                         <span class="form-label">标签</span>
@@ -164,29 +159,36 @@
                         <small class="form-hint">最多选择 2 个标签</small>
                     </div>
                 </div>
-            </fieldset>
-
-            <fieldset class="form-section">
-                <legend><i class="fas fa-image"></i>照片与描述</legend>
+            </details>
+            <details class="compose-options" id="spotMedia">
+                <summary>照片与描述 <span>选填</span></summary>
                 <div class="form-grid">
                     <div class="span-all">
                         <label class="form-label" for="spotImages">钓点照片</label>
-                        <input type="file" class="form-control" id="spotImages" accept="image/*" capture="environment" multiple>
+                        <input type="file" class="form-control" id="spotImages" accept="image/*" multiple>
                         <label><input type="checkbox" id="photoConsent"> 允许审核后公开本次上传的照片</label>
                         <small class="form-hint">可拍照或从相册选择，最多 3 张</small>
                         <div class="spot-photo-preview mt-2" id="spotPhotoPreview"></div>
                     </div>
                     <div class="span-all">
                         <label class="form-label" for="spotDesc">钓点描述</label>
-                        <textarea class="form-control" id="spotDesc" rows="4" placeholder="钓点特点、常见鱼种、最佳钓鱼时间…"></textarea>
+                        <textarea class="form-control" id="spotDesc" rows="3" maxlength="2000" placeholder="钓点特点、常见鱼种、最佳钓鱼时间…"></textarea>
                     </div>
                 </div>
-            </fieldset>
+            </details>
+            {% if spot_quick_publish_enabled is defined and spot_quick_publish_enabled() %}
+            <div class="form-section" id="adminQuickPublishRow" data-admin-only hidden>
+                <label class="d-flex align-items-center gap-2 mb-0">
+                    <input type="checkbox" class="form-check-input mt-0" id="publishImmediately">
+                    <span><strong>保存后直接公开并在地图展示</strong>（已核对公开授权、坐标及作钓准入）</span>
+                </label>
+            </div>
+            {% endif %}
         </form>
     </div>
     <div class="offcanvas-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="offcanvas">取消</button>
-        <button type="button" class="btn btn-primary" id="saveSpotBtn">
+        <button type="submit" form="spotForm" class="btn btn-primary" id="saveSpotBtn">
             <i class="fas fa-check"></i>保存钓点
         </button>
     </div>
@@ -275,7 +277,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
 
     // 加载省份数据
-    if (token) await loadProvinces();
+    if (token) void loadProvinces();
 
     // 绑定事件
     document.getElementById('provinceSelect').addEventListener('change', () => updateCities());
@@ -285,26 +287,51 @@ document.addEventListener('DOMContentLoaded', async function() {
         resetForm(requestedSpotForm === 'sea' ? 'sea' : '');
         bootstrap.Offcanvas.getOrCreateInstance(spotModal).show();
     });
-    document.getElementById('spotScope').addEventListener('change', () => {
+    const scopeSelect = document.getElementById('spotScope');
+    const mySpotsScopeBtn = document.getElementById('mySpotsScopeBtn');
+    const syncScopeButton = () => {
+        if (!mySpotsScopeBtn) return;
+        const isMine = scopeSelect.value === 'mine';
+        mySpotsScopeBtn.setAttribute('aria-pressed', String(isMine));
+        mySpotsScopeBtn.innerHTML = isMine
+            ? '<i class="fas fa-globe" aria-hidden="true"></i>全部钓点'
+            : '<i class="fas fa-sliders" aria-hidden="true"></i>我的钓点';
+    };
+    if (mySpotsScopeBtn) {
+        mySpotsScopeBtn.addEventListener('click', () => {
+            if (!localStorage.getItem('token')) { redirectToLogin('登录后查看和管理你的钓点'); return; }
+            scopeSelect.value = scopeSelect.value === 'mine' ? 'all' : 'mine';
+            spotPage = 0;
+            syncScopeButton();
+            loadMySpots();
+        });
+    }
+    scopeSelect.addEventListener('change', () => {
         spotPage=0;
-        if (!token && document.getElementById('spotScope').value !== 'all') {
-            document.getElementById('spotScope').value = 'all';
+        if (!token && scopeSelect.value !== 'all') {
+            scopeSelect.value = 'all';
+            syncScopeButton();
             redirectToLogin('登录后查看和管理你的钓点');
             return;
         }
+        syncScopeButton();
         loadMySpots();
     });
-    document.getElementById('saveSpotBtn').addEventListener('click', saveSpot);
+    syncScopeButton();
+    document.getElementById('spotForm').addEventListener('submit', event => {
+        event.preventDefault();
+        saveSpot();
+    });
     ['spotLocationKeyword','spotName'].forEach(id => document.getElementById(id).addEventListener('input', scheduleSpotLocation));
     ['provinceSelect','citySelect'].forEach(id => document.getElementById(id).addEventListener('change', scheduleSpotLocation));
     spotModal.addEventListener('hidden.bs.offcanvas', cancelLocationResolution);
     window.addEventListener('pagehide', cancelLocationResolution);
     document.getElementById('useCurrentLocationBtn').addEventListener('click', fillCurrentLocation);
-    document.getElementById('searchSpotLocationBtn').addEventListener('click', searchSpotLocation);
+    document.getElementById('searchSpotLocationBtn').addEventListener('click', () => searchSpotLocation({ interactive: true }));
     document.getElementById('spotLocationKeyword').addEventListener('keydown', event => {
         if (event.key === 'Enter') {
             event.preventDefault();
-            searchSpotLocation();
+            searchSpotLocation({ interactive: true });
         }
     });
     document.querySelectorAll('#spotTags .spot-tag-option').forEach(button => {
@@ -341,6 +368,7 @@ async function loadProvinces() {
         provinces = Array.isArray(data?.provinces) ? data.provinces : (Array.isArray(data) ? data : []);
 
         const select = document.getElementById('provinceSelect');
+        const previous = select.value;
         select.innerHTML = '<option value="">选择省份</option>';
         provinces.forEach(province => {
             if (!province || !province.name) return;
@@ -349,6 +377,11 @@ async function loadProvinces() {
             option.textContent = province.name;
             select.appendChild(option);
         });
+        if (previous) {
+            appendMissingOption(select, previous);
+            select.value = previous;
+            updateCities(document.getElementById('citySelect').value);
+        }
     } catch (error) {
         console.error('Error loading provinces:', error);
         AnglrToast.error('省份列表没加载出来：' + error.message);
@@ -395,15 +428,23 @@ function updateCities(selectedCity = '') {
     citySelect.value = selectedCity;
 }
 
+function resetSpotPanels() {
+    document.querySelectorAll('#spotForm details').forEach(panel => { panel.open = false; });
+    document.getElementById('photoConsent').checked = false;
+    document.getElementById('locationStatus').textContent = '输入名称自动定位，也可以在地图上点选。';
+    document.querySelector('#spotModal .offcanvas-body').scrollTop = 0;
+}
+
 // 重置表单
 function resetForm(initialWaterType = '') {
     currentSpotId = null;
     existingSpotImageUrls = [];
     document.getElementById('spotForm').reset();
+    document.getElementById('adminQuickPublishRow')?.classList.remove('d-none');
+    resetSpotPanels();
     document.getElementById('spotModalTitle').innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i> 新增钓点';
     document.getElementById('waterType').value = initialWaterType;
     document.getElementById('citySelect').innerHTML = '<option value="">先选择省份</option>';
-    document.getElementById('locationStatus').textContent = '输入钓点名称后自动标记，可点地图调整。';
     document.getElementById('spotLocationKeyword').value = '';
     document.getElementById('spotLocationResults').innerHTML = '';
     setSpotLocation(null, null, '等待钓点名称');
@@ -420,7 +461,8 @@ function ensureSpotPickerMap(center = [31.2304, 121.4737], zoom = 5) {
             zoom
         });
         spotPickerMap.on('click', event => {
-            setSpotLocation(event.latlng.lat, event.latlng.lng, '已选择地图点位。');
+            setSpotLocation(event.latlng.lat, event.latlng.lng, '已选择地图点位', 'tianditu_map', 'WGS84', 'point');
+            void reverseFillLocation(event.latlng.lat, event.latlng.lng, '地图选点');
         });
         return spotPickerMap;
     }
@@ -429,8 +471,29 @@ function ensureSpotPickerMap(center = [31.2304, 121.4737], zoom = 5) {
     return spotPickerMap;
 }
 
+async function reverseFillLocation(lat, lng, labelPrefix) {
+    const rev = locationRevision;
+    try {
+        const info = await apiFetch('/api/weather/geocode/reverse?' + new URLSearchParams({ latitude: Number(lat).toFixed(6), longitude: Number(lng).toFixed(6) }));
+        if (rev !== locationRevision || info?.status !== 'ok') return;
+        const prov = info.province || '';
+        const city = info.city || '';
+        if (prov || city) matchedRegion = { province: prov, city };
+        const place = info.address || [prov, city, info.district].filter(Boolean).join(' ');
+        if (place) {
+            document.getElementById('selectedLocationText').innerHTML = `
+                <i class="fas fa-location-dot"></i>
+                <strong>${escapeHTML(labelPrefix)}：${escapeHTML(place)}</strong>
+                <small class="tabular">(${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)})</small>
+            `;
+            document.getElementById('locationStatus').textContent = `已获取坐标 ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)} · ${place}`;
+        }
+    } catch (_) { /* Coordinates are already saved; reverse lookup is best-effort. */ }
+}
+
 function setSpotLocation(lat, lng, label = '', source = 'tianditu_map', crs = 'WGS84', accuracy = 'point') {
     cancelLocationResolution();
+    document.getElementById('spotLocationResults').replaceChildren();
     matchedRegion = {};
     selectedCoordinateSource=source;selectedCoordinateCrs=crs;selectedLocationAccuracy=accuracy;
     const latInput = document.getElementById('latitude');
@@ -469,17 +532,19 @@ function setSpotLocation(lat, lng, label = '', source = 'tianditu_map', crs = 'W
     selectedText.innerHTML = `
         <i class="fas fa-location-dot"></i>
         <strong>${escapeHTML(label || '已选择钓点位置')}</strong>
-
+        <small class="tabular">坐标：${latitude.toFixed(6)}, ${longitude.toFixed(6)}</small>
     `;
 }
 
 let matchedRegion = {};
 let locationRevision=0, locationTimer=0, spotLocationRequest=null, selectedLocationAccuracy=null;
 let pendingLocation = null;
+let locatingDevice = false;
 function cancelLocationResolution(){
     ++locationRevision;clearTimeout(locationTimer);locationTimer=0;
     spotLocationRequest?.abort();spotLocationRequest=null;
     pendingLocation = null;
+    locatingDevice = false;
     document.getElementById('spotLocationResults').setAttribute('aria-busy','false');
 }
 function locationInput(){return {
@@ -488,22 +553,65 @@ function locationInput(){return {
     city:document.getElementById('citySelect').value,
     location_text:document.getElementById('spotLocationKeyword').value.trim()||null
 };}
-function scheduleSpotLocation(){
+function scheduleSpotLocation(event){
+    // A name can be entered after selecting a point or using GPS.
+    if (event.target.id === 'spotName' && (locatingDevice || (document.getElementById('latitude').value &&
+        ['tianditu_map', 'browser_wgs84'].includes(selectedCoordinateSource)))) return;
+    document.getElementById('locationStatus').textContent = '输入名称自动定位，也可以在地图上点选。';
     setSpotLocation(null,null,'等待地点匹配…');
     document.getElementById('spotLocationResults').replaceChildren();
-    locationTimer=setTimeout(()=>{locationTimer=0;void searchSpotLocation();},900);
+    locationTimer=setTimeout(()=>{locationTimer=0;void searchSpotLocation({ interactive: false });},900);
 }
-function searchSpotLocation(){
-    if (pendingLocation) return pendingLocation;
+function searchSpotLocation(options = {}){
+    const interactive = !!options.interactive;
+    if (!interactive && pendingLocation) return pendingLocation;
     cancelLocationResolution();
-    const request = resolveSpotInput(locationInput());
+    const request = resolveSpotInput(locationInput(), { interactive });
     pendingLocation = request;
     request.finally(() => { if (pendingLocation === request) pendingLocation = null; });
     return request;
 }
-async function resolveSpotInput(input){
+function renderLocationCandidates(candidates, introMessage = '') {
+    const resultsContainer = document.getElementById('spotLocationResults');
+    resultsContainer.replaceChildren();
+    if (introMessage) {
+        const hint = document.createElement('small');
+        hint.className = 'form-hint';
+        hint.textContent = introMessage;
+        resultsContainer.appendChild(hint);
+    }
+    candidates.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'spot-location-result';
+        const isArea = item.place_type === 'administrative' || item.needs_click;
+        const subtitle = item.address || [item.province, item.city, item.district].filter(Boolean).join(' ') || (isArea ? '行政区域参考' : '点击定位到此位置');
+        btn.innerHTML = `
+            <span class="spot-location-result__content">
+                <strong>${escapeHTML(item.name || '候选地点')}</strong><br>
+                <small>${escapeHTML(subtitle)}</small>
+            </span>
+            <span class="spot-location-result__action btn btn-sm btn-secondary">${isArea ? '查看该区域' : '选择位置'}</span>
+        `;
+        btn.addEventListener('click', () => {
+            if (isArea) {
+                setSpotLocation(item.latitude, item.longitude, `已定位到${item.name}（区域参考，可点击地图微调）`, item.coordinate_source || 'tianditu_search', item.coordinate_crs || 'WGS84', 'area_reference');
+                ensureSpotPickerMap([Number(item.latitude), Number(item.longitude)], 12);
+            } else {
+                setSpotLocation(item.latitude, item.longitude, `已定位到${item.name}`, item.coordinate_source || 'tianditu_search', item.coordinate_crs || 'WGS84', item.location_accuracy || 'area_reference');
+            }
+            matchedRegion = { province: item.province || '', city: item.city || '' };
+            document.getElementById('locationStatus').textContent = isArea
+                ? `地图已跳转至 ${item.name}，可直接保存为区域参考或点选地图精确位置。`
+                : `已选择 ${item.name}，可点击地图微调。`;
+            resultsContainer.replaceChildren();
+        });
+        resultsContainer.appendChild(btn);
+    });
+}
+async function resolveSpotInput(input, { interactive = false } = {}){
     const resultsContainer=document.getElementById('spotLocationResults');
-    if(!input.name&&!input.location_text){resultsContainer.textContent='请填写钓点名称或详细位置。';return false;}
+    if(!input.name&&!input.location_text){resultsContainer.textContent='请填写钓点名称或搜索位置关键词。';return false;}
     const own=locationRevision,request=new AbortController();spotLocationRequest=request;
     resultsContainer.setAttribute('aria-busy','true');resultsContainer.textContent='正在查找地点…';
     try{
@@ -513,7 +621,20 @@ async function resolveSpotInput(input){
             const r=data.selected;
             setSpotLocation(r.latitude,r.longitude,data.message,r.coordinate_source,r.coordinate_crs,r.location_accuracy);
             matchedRegion = {province:r.province, city:r.city};
-            resultsContainer.replaceChildren();return true;
+            const others = Array.isArray(data.results) ? data.results.filter(c => c.name !== r.name || Number(c.latitude) !== Number(r.latitude)) : [];
+            if (others.length) renderLocationCandidates(others.slice(0, 5), '如不是目标位置，可改选以下候选地点：');
+            else resultsContainer.replaceChildren();
+            return true;
+        }
+        if(data.status==='candidates'&&Array.isArray(data.results)&&data.results.length){
+            renderLocationCandidates(data.results, data.message || '请选择匹配的地点，或直接在地图上点选：');
+            if (interactive) {
+                const first = data.results[0];
+                if (Number.isFinite(Number(first.latitude)) && Number.isFinite(Number(first.longitude))) {
+                    ensureSpotPickerMap([Number(first.latitude), Number(first.longitude)], first.place_type === 'administrative' ? 11 : 13);
+                }
+            }
+            return false;
         }
         resultsContainer.textContent=data.message || '未找到该地点，可补充地址或点选地图。';
         return false;
@@ -531,6 +652,7 @@ function isValidLatLng(lat, lng) {
 
 function renderTargetSpeciesChips() {
     const waterType = document.getElementById('waterType').value;
+    document.getElementById('spotWaterLabel').textContent = waterTypeLabels[waterType] || '选填';
     const coastalSpecies = { sea: marineSpecies, brackish: estuarySpecies }[waterType];
     const groups = coastalSpecies ? [coastalSpecies] : [freshwaterSpecies];
     if (!waterType || waterType === 'other') groups.push(marineSpecies);
@@ -676,10 +798,12 @@ async function fillCurrentLocation() {
     }
 
     cancelLocationResolution();
+    locatingDevice = true;
     const revision = locationRevision;
     const permissionState = await AnglrMap.getLocationPermissionState();
     if (revision !== locationRevision) return;
     if (permissionState === 'denied') {
+        locatingDevice = false;
         status.textContent = '位置权限已关闭，可在浏览器中开启或点选地图。';
         return;
     }
@@ -689,11 +813,13 @@ async function fillCurrentLocation() {
         function(position) {
             if (revision !== locationRevision) return;
             const converted = position.coords;
-            setSpotLocation(converted.latitude, converted.longitude, '已使用当前位置','browser_wgs84');
-            status.textContent = `已定位，精度约 ${Math.round(position.coords.accuracy || 0)} 米。`;
+            setSpotLocation(converted.latitude, converted.longitude, '已使用当前位置', 'browser_wgs84', 'WGS84', 'point');
+            status.textContent = `已获取当前坐标 ${converted.latitude.toFixed(6)}, ${converted.longitude.toFixed(6)}（精度约 ${Math.round(position.coords.accuracy || 0)} 米），正在识别所在城市…`;
+            void reverseFillLocation(converted.latitude, converted.longitude, '当前位置');
         },
         function(error) {
             if (revision !== locationRevision) return;
+            locatingDevice = false;
             status.textContent = {
                 1: '位置权限已关闭，可点选地图。',
                 2: '无法获取设备位置，可点选地图。',
@@ -713,6 +839,10 @@ let selectedCoordinateSource='legacy_unverified',selectedCoordinateCrs='UNKNOWN'
 // 保存钓点
 async function saveSpot() {
     if (isSavingSpot) return;
+    if (locatingDevice) {
+        AnglrToast.warning('正在获取当前位置，请稍候再保存');
+        return;
+    }
 
     const saveBtn = document.getElementById('saveSpotBtn');
     const originalText = saveBtn.innerHTML;
@@ -730,6 +860,7 @@ async function saveSpot() {
     let persisted = false;
 
     if (!name) {
+        document.getElementById('spotName').focus();
         AnglrToast.warning('请填写钓点名称');
         return;
     }
@@ -739,7 +870,10 @@ async function saveSpot() {
         saveBtn.disabled = true;
         if(!Number.isFinite(latitude)||!Number.isFinite(longitude)){
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 自动定位中…';
-            if(!await searchSpotLocation())throw Error(document.getElementById('spotLocationResults').textContent || '请补充地址或点选地图。');
+            if(!await searchSpotLocation({ interactive: true })){
+                const hint = document.querySelector('#spotLocationResults .form-hint')?.textContent || document.getElementById('spotLocationResults').textContent;
+                throw Error(hint || '请在搜索结果中选择地点或直接点选地图。');
+            }
             latitude=parseFloat(document.getElementById('latitude').value);longitude=parseFloat(document.getElementById('longitude').value);
         }
         if(locationSnapshot!==JSON.stringify(locationInput()))throw Error('定位信息已变更，请重新保存。');
@@ -763,7 +897,8 @@ async function saveSpot() {
             best_season: bestSeason || null,
             tags: tags.length ? tags.join(',') : null,
             image_url: imageUrls.length ? imageUrls.join(',') : null,
-            description
+            description,
+            publish_immediately: !currentSpotId && !!document.getElementById('publishImmediately')?.checked && !document.getElementById('adminQuickPublishRow')?.hidden
         };
 
         saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 保存中...';
@@ -787,9 +922,9 @@ async function saveSpot() {
         // Retain the saved ID if navigation fails so retry cannot create a duplicate.
         currentSpotId = savedSpot.id;
         persisted = true;
-        AnglrToast.success(savedSpot.review_pending ? '修改已提交审核，原资料在审核前保留' : (savedSpot.publish_status==='pending_review' ? '钓点已保存，待审核' : '钓点已保存'));
+        AnglrToast.success(savedSpot.review_pending ? '修改已提交审核，原资料在审核前保留' : (savedSpot.publish_status==='published' ? '钓点已公开并在地图展示' : (savedSpot.publish_status==='pending_review' ? '钓点已保存，待审核' : '钓点已保存')));
         bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('spotModal')).hide();
-        window.location.assign(`/spots/${savedSpot.id}?mine=1#map`);
+        window.location.assign(`/spots/${savedSpot.id}${savedSpot.publish_status==='published' ? '' : '?mine=1'}#map`);
     } catch (error) {
         console.error('Error saving spot:', error);
         if (error.message.includes('登录状态已失效')) {
@@ -1013,7 +1148,7 @@ function renderSpotCards(spots) {
                     </span>
                     <div>
                         <p class="spot-result__place">${escapeHTML(getWaterTypePlainLabel(spot.water_type))} · ${escapeHTML(spot.city || spot.province || '未知位置')}</p>
-                        <h2><a href="/spots/${spot.id}${document.getElementById('spotScope').value !== 'all' ? '?mine=1' : ''}">${escapeHTML(spot.name)}</a></h2>
+                        <h2><a class="stretched-link" href="/spots/${spot.id}${document.getElementById('spotScope').value !== 'all' ? '?mine=1' : ''}">${escapeHTML(spot.name)}</a></h2>
                     </div>
                 </div>
                 ${SpotCatalog.summary(spot)}
@@ -1029,7 +1164,8 @@ function renderSpotCards(spots) {
                     <a class="btn btn-sm btn-secondary" href="/spots/${spot.id}${document.getElementById('spotScope').value !== 'all' ? '?mine=1' : ''}#fishingEnvironment"><i class="fas fa-cloud-sun" aria-hidden="true"></i>钓点天气</a>
                     <button class="btn btn-sm btn-secondary" type="button" data-map-select aria-pressed="false" onclick="focusSpotOnMap(${spot.id})" ${hasSpotCoordinates(spot) ? '' : 'disabled'}><i class="fas fa-map"></i>${hasSpotCoordinates(spot) ? '地图定位' : '坐标待核实'}</button>
                     <a class="btn btn-sm btn-ghost" href="/logs/create?spot_id=${spot.id}"><i class="fas fa-pen"></i>记一笔</a>
-                    ${document.getElementById('spotScope').value !== 'all' && !spot.catalog_key && spot.publish_status!=='archived' ? `<button class="btn btn-sm btn-ghost" type="button" onclick="editSpot(${spot.id})" aria-label="编辑${escapeHTML(spot.name)}"><i class="fas fa-pen-to-square"></i></button><button class="btn btn-sm btn-ghost text-danger" type="button" onclick="deleteSpot(${spot.id})" aria-label="归档${escapeHTML(spot.name)}"><i class="fas fa-trash"></i></button>` : ''}
+                    ${(spot.can_manage || document.getElementById('spotScope').value !== 'all') && !spot.catalog_key && spot.publish_status!=='archived' ? `<button class="btn btn-sm btn-ghost" type="button" onclick="editSpot(${spot.id})" aria-label="编辑${escapeHTML(spot.name)}"><i class="fas fa-pen-to-square" aria-hidden="true"></i>编辑</button>` : ''}
+                    ${(spot.can_manage || document.getElementById('spotScope').value !== 'all') && spot.publish_status!=='archived' ? `<button class="btn btn-sm btn-ghost text-danger" type="button" onclick="deleteSpot(${spot.id})" aria-label="删除${escapeHTML(spot.name)}"><i class="fas fa-trash" aria-hidden="true"></i>删除</button>` : ''}
                 </div>
             </article>
         `;
@@ -1062,7 +1198,9 @@ async function editSpot(spotId) {
     try {
         const spot = await apiFetch(`/api/spots/${spotId}/edit`);
 
+        resetSpotPanels();
         currentSpotId = spotId;
+        document.getElementById('adminQuickPublishRow')?.classList.add('d-none');
         appendMissingOption(document.getElementById('provinceSelect'), spot.province);
         document.getElementById('spotName').value = spot.name || '';
         document.getElementById('provinceSelect').value = spot.province || '';
@@ -1096,7 +1234,9 @@ async function editSpot(spotId) {
 async function restoreSpot(spotId){try{await apiFetch('/api/spots/'+spotId+'/restore',{method:'POST'});AnglrToast.success('已恢复，公开展示须重新审核');await loadMySpots();}catch(e){AnglrToast.error(e.message);}}
 
 async function deleteSpot(spotId) {
-    const ok = await AnglrConfirm({ title: '归档钓点', body: '归档后退出公开列表，已有鱼获保留。', okText: '归档', danger: true });
+    const spot = allMySpots.find(item => item.id === spotId);
+    const name = spot?.name ? `“${spot.name}”` : '该钓点';
+    const ok = await AnglrConfirm({ title: '删除钓点', body: `确认删除${name}？删除后将从公开钓点与海况列表移除，已有出钓记录会保留。`, okText: '确认删除', danger: true });
     if (!ok) return;
 
     try {
@@ -1104,7 +1244,7 @@ async function deleteSpot(spotId) {
             method: 'DELETE'
         });
 
-        AnglrToast.success('钓点已归档');
+        AnglrToast.success('钓点已删除');
         await loadMySpots();
     } catch (error) {
         console.error('Error deleting spot:', error);
@@ -1112,7 +1252,7 @@ async function deleteSpot(spotId) {
             redirectToLogin(error.message);
             return;
         }
-        AnglrToast.error('归档失败：' + error.message);
+        AnglrToast.error('删除失败：' + error.message);
     }
 }
 

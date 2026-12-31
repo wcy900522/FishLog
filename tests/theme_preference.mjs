@@ -49,7 +49,7 @@ function openPage(initial, { blocked = false, readOnly = false } = {}) {
     function check(theme) {
         const light = theme === 'light';
         assert.equal(root['data-bs-theme'], theme);
-        assert.equal(meta.content, light ? '#F8FCFF' : '#0C2033');
+        assert.equal(meta.content, light ? '#F6FCFF' : '#061E2D');
         for (const toggle of toggles) {
             assert.equal(toggle['aria-pressed'], String(light));
             assert.equal(toggle.title, light ? '切换至蔚蓝深海' : '切换至晴日海岸');

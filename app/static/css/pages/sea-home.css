@@ -1,5 +1,81 @@
 .page-sea-home .sea-shell {
-    gap: clamp(1rem, 2.1vw, 1.75rem);
+    gap: 16px;
+    padding-top: 0;
+}
+
+.home-hero--sea .home-hero__stage {
+    --brand-gap: 0px;
+    --shortcuts-gap: 22px;
+    min-height: clamp(212px, 22cqw, 274px);
+}
+
+.home-hero--sea .home-hero__title { font-size: clamp(26px, 2.9cqw, 38px); }
+.home-hero--sea .home-hero__features a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 54px;
+    padding: 6px 2px;
+    border-radius: 8px;
+}
+.home-hero--sea .home-hero__features a .hero-icon { width: 25px; height: 25px; margin: 0; }
+.home-hero--sea .home-hero__features strong { font-size: 14px; }
+
+.home-hero--sea .home-hero__art {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    --horizon: url('/static/images/brand/anglr-coast-horizon-20261229.webp');
+    --island: url('/static/images/brand/anglr-coast-island-20261229.webp');
+    --island-center: min(55cqw, 100cqw - 207cqh);
+    --join: min(41%, 110% - 45cqw);
+    --shore-limit: 44%;
+}
+.home-hero--sea .home-hero__art img {
+    width: auto;
+    max-width: 100%;
+    object-position: right center;
+}
+@media (width > 960px) {
+    .home-hero--sea .home-hero__dock { max-width: 42cqw; }
+}
+
+@media (max-width: 1100px) {
+    .home-hero--sea .home-hero__features a { flex-direction: column; gap: 2px; }
+    .home-hero--sea .home-hero__features strong { font-size: 13px; }
+}
+
+@media (max-width: 960px) {
+    .page-sea-home .sea-shell { gap: 10px; }
+    .home-hero--sea .home-hero__stage { min-height: 0; --shortcuts-gap: 10px; }
+    .home-hero--sea .home-hero__art {
+        position: relative;
+        inset: auto;
+        height: auto;
+        aspect-ratio: 3 / 1;
+    }
+    .home-hero--sea .home-hero__art img { width: 100%; }
+    .home-hero--sea .home-hero__content { width: 100%; padding: 10px 12px 12px; }
+    .home-hero--sea .home-hero__lead { display: none; }
+    .home-hero--sea .home-hero__dock { width: 100%; }
+}
+
+@media (min-width: 768px) and (max-width: 960px) {
+    .home-hero--sea .home-hero__content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+    .home-hero--sea .home-hero__intro { flex: none; }
+    .home-hero--sea .home-hero__dock { margin-top: 0; }
+}
+
+@media (max-width: 767.98px) {
+    .home-hero--sea .home-hero__art { aspect-ratio: 8 / 3; }
+    .home-hero--sea .home-hero__title { font-size: 21px; }
+    .home-hero--sea .home-hero__features strong { font-size: 12px; }
 }
 
 .page-sea-home .sea-nav {
@@ -46,7 +122,7 @@
 .sea-home-overview, .sea-home-catalog {
     display: grid;
     grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
-    gap: clamp(.85rem, 1.7vw, 1.4rem);
+    gap: 16px;
 }
 
 .sea-home-catalog {
@@ -56,8 +132,8 @@
 .sea-home-panel, .sea-home-empty {
     display: grid;
     align-content: start;
-    gap: .85rem;
-    padding: clamp(1rem, 2.3vw, 1.6rem);
+    gap: 8px;
+    padding: 14px 18px;
     border: 1px solid var(--border-card);
     border-radius: var(--radius-panel);
     background: var(--surface-section) var(--surface-sheen);
@@ -79,6 +155,8 @@
     gap: .5rem;
     font-weight: 700;
 }
+
+.sea-home-forecast__foot { gap: 0 12px; }
 
 .sea-home-heading h2 i {
     font-size: var(--icon-heading-size);
@@ -104,8 +182,7 @@
 .sea-home-readings > div {
     display: grid;
     align-content: start;
-    gap: .35rem;
-    padding: .9rem 1rem;
+    padding: 8px 14px;
     border: 1px solid var(--border-subtle);
     border-radius: .75rem;
     background: color-mix(in srgb, var(--surface-elevated) 68%, var(--surface-card));
@@ -123,7 +200,7 @@
 .sea-home-readings dd {
     margin: 0;
     color: var(--text-primary);
-    font-size: clamp(1.3rem, 2.2vw, 2rem);
+    font-size: 24px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
@@ -170,7 +247,7 @@
 }
 
 .sea-home-regions {
-    padding-top: .75rem;
+    padding-top: 6px;
     border-top: 1px solid var(--border-subtle);
 }
 
@@ -235,6 +312,7 @@
 @media (max-width: 960px) {
     .sea-home-overview {
         grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
     }
     .sea-home-empty {
         grid-template-columns: auto minmax(0, 1fr);
@@ -245,7 +323,12 @@
 }
 
 @media (max-width: 720px) {
+    .sea-home-panel, .sea-home-empty { padding: 10px 12px; }
+    .sea-home-readings > div { padding: 6px 10px; }
+    .sea-home-readings dd { font-size: 20px; }
+    .sea-home-forecast__foot a, .sea-home-forecast__foot p { font-size: 13px; }
     .page-sea-home .sea-nav {
+        padding-bottom: 4px;
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: .15rem;
@@ -268,4 +351,3 @@
         grid-column: 1 / -1;
     }
 }
-

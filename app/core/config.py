@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     SEA_PUBLIC_ENABLED: bool = False
     SEA_CONTACTS_PUBLIC_ENABLED: bool = False
     SEA_ADMIN_ENABLED: bool = False
+    SPOT_QUICK_PUBLISH_ENABLED: bool = False
     RUN_STARTUP_MAINTENANCE: bool = True
     DATABASE_URL: str = Field(..., min_length=1, repr=False)
     JWT_SECRET_KEY: str = Field(..., min_length=32, repr=False)

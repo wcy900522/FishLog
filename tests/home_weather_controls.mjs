@@ -8,18 +8,34 @@ const city={name:'杭州',lat:30.27,lng:120.15,source:'manual'};
 const good=h=>({status:'ok',source:'open-meteo',temperature:12,weather:'晴',wind_speed:6,retrieved_at:new Date(h.now()).toISOString()});
 {
  const h=harness();let finish;h.setWeather(()=>new Promise(r=>finish=r));const pending=h.api.loadWeather(city);
- assert.equal(h.el('environmentWeatherRetry').disabled,true);assert.equal(h.el('environmentRefreshLabel').textContent,'更新中');assert.equal(h.el('environmentWeatherRetry').attrs['aria-busy'],'true');
- assert.equal(h.el('environmentRefreshFeedback').textContent,'');finish(good(h));await pending;
- assert.equal(h.el('environmentWeatherRetry').disabled,false);assert.equal(h.el('environmentWeatherRetry').attrs['aria-busy'],'false');assert.equal(h.el('environmentRefreshLabel').textContent,'重新获取');assert.equal(h.el('environmentRefreshFeedback').textContent,'已更新');assert.match(h.el('environmentWeatherTime').textContent,/获取于/);
- assert.match(h.el('environmentLocationCurrent').textContent,/杭州.*手选地区/);assert.equal(h.el('environmentPositionSelected').hidden,true);assert.equal(h.el('environmentSpotSelected').hidden,true);
- h.setWeather(()=>good(h));await h.api.retryWeather();assert.equal(h.requests.length,2);assert.match(h.requests[1],/latitude=30.27/);assert.match(h.requests[1],/longitude=120.15/);pass('refresh loading, completion, current coordinates and manual source');
- h.setWeather(()=>new Error('offline'));await h.api.retryWeather();assert.equal(h.el('environmentWeatherRetry').disabled,false);assert.equal(h.el('environmentWeatherRetry').attrs['aria-busy'],'false');assert.equal(h.el('environmentRefreshFeedback').textContent,'暂用缓存');assert.match(h.el('environmentWeatherStatus').textContent,/缓存/);pass('failed refresh preserves cache and never reports success');
+ const retry=h.el('environmentWeatherRetry');
+ assert.equal(retry.disabled,true);assert.equal(retry.hidden,true);
+ assert.equal(h.el('weatherReadings').attrs['aria-busy'],'true');
+ finish(good(h));await pending;
+ assert.equal(retry.disabled,false);assert.equal(retry.hidden,true);
+ assert.equal(h.el('weatherReadings').attrs['aria-busy'],'false');
+ assert.match(h.el('environmentWeatherTime').textContent,/更新于/);
+ assert.match(h.el('environmentLocationCurrent').textContent,/杭州.*手选地区/);
+ assert.equal(h.el('environmentPositionSelected').hidden,true);assert.equal(h.el('environmentSpotSelected').hidden,true);
+ h.setWeather(()=>new Error('offline'));await h.api.retryWeather();
+ assert.equal(retry.hidden,false);assert.equal(retry.disabled,false);
+ assert.equal(h.el('environmentWeather').dataset.state,'stale');
+ assert.match(h.el('environmentWeatherStatus').textContent,/缓存/);
+ pass('failed refresh preserves cache and offers retry');
+ h.setWeather(()=>new Promise(r=>finish=r));const again=h.api.retryWeather();
+ assert.equal(retry.disabled,true);assert.equal(retry.attrs['aria-busy'],'true');
+ assert.equal(h.el('environmentRefreshLabel').textContent,'正在重试');
+ finish(good(h));await again;
+ assert.equal(retry.hidden,true);assert.equal(retry.attrs['aria-busy'],'false');
+ assert.equal(h.el('environmentWeather').dataset.state,'ready');
+ assert.equal(h.requests.length,3);assert.match(h.requests[2],/latitude=30.27/);assert.match(h.requests[2],/longitude=120.15/);
+ pass('retry loading, completion, current coordinates and manual source');
 }
 {
  const h=harness();h.setWeather(()=>good(h));await h.api.locate();assert.equal(h.geoCalls(),1);assert.match(h.requests[0],/latitude=31.23/);assert.match(h.requests[0],/precise=true/);assert.equal(h.el('environmentLocate').attrs['aria-current'],'true');assert.equal(h.el('environmentPositionSelected').hidden,false);assert.equal(h.el('environmentLocate').disabled,false);pass('browser location uses original precise query and marks source');
 }
 for(const code of [1,2,3]){
- const h=harness();h.setWeather(()=>good(h));h.setGeo((ok,fail)=>fail({code}));await h.api.locate();assert.equal(h.el('environmentLocate').disabled,false);assert.equal(h.el('environmentPositionSelected').hidden,true);assert.match(h.el('environmentWeatherStatus').textContent,code===1?/未授权/:/无法定位/);assert.match(h.requests[0],/latitude=39.94/);pass('geolocation error '+code+' falls back with explicit feedback');
+ const h=harness();h.setWeather(()=>good(h));h.setGeo((ok,fail)=>fail({code}));await h.api.locate();assert.equal(h.el('environmentLocate').disabled,false);assert.equal(h.el('environmentPositionSelected').hidden,true);assert.match(h.el('environmentLocationStatus').textContent,code===1?/未授权/:/无法定位/);assert.match(h.requests[0],/latitude=39.94/);pass('geolocation error '+code+' falls back with explicit feedback');
 }
 {
  const h=harness();h.setWeather(()=>good(h));const spot={id:10,name:'已核实淡水钓点',latitude:30,longitude:120,coordinates_verified:true,coordinate_crs:'WGS84',water_type:'lake'};
@@ -39,5 +55,5 @@ for(const code of [1,2,3]){
 {
  const h=harness({home:false});h.setWeather(()=>good(h));await h.api.loadWeather(city);assert.equal(h.el('environmentWeather').dataset.state,'ready');assert.equal(h.el('environmentWeatherRetry').attrs['aria-busy'],undefined);assert.equal(h.el('environmentSpotOpen').attrs['aria-current'],undefined);await h.api.retryWeather();assert.equal(h.requests.length,2);pass('fixed spot page works without homepage-only controls');
 }
-fs.mkdirSync('.home-controls-20261204',{recursive:true});
-fs.writeFileSync('.home-controls-20261204/interaction-results.json',JSON.stringify({passed:results.length,cases:results},null,2));
+fs.mkdirSync('.local-dev/home-controls',{recursive:true});
+fs.writeFileSync('.local-dev/home-controls/interaction-results.json',JSON.stringify({passed:results.length,cases:results},null,2));

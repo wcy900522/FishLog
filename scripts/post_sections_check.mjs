@@ -7,9 +7,9 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const base = process.env.BASE || 'https://127.0.0.1';
-const output = '/tmp/post-sections-check';
+const output = process.env.OUTPUT || '/tmp/post-sections-check';
 mkdirSync(output, { recursive: true });
-const browser = await chromium.launch({ args: ['--disable-gpu', ...(process.env.LOW_MEMORY === '1' ? ['--single-process', '--no-zygote'] : [])] });
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL, args: ['--disable-gpu', ...(process.env.LOW_MEMORY === '1' ? ['--single-process', '--no-zygote'] : [])] });
 try {
     for (const width of process.env.WIDTH ? [Number(process.env.WIDTH)] : [1280, 390]) {
         const context = await browser.newContext({ viewport: { width, height: 900 }, ignoreHTTPSErrors: true });
@@ -31,11 +31,17 @@ try {
             requests.push({ path: url.pathname, params: Object.fromEntries(url.searchParams), method });
             const reply = body => route.fulfill({ json: body });
             if (url.pathname === '/api/auth/me') return reply(user);
+            if (url.pathname === '/api/classifications') return reply({
+                terms: [{key: 'channel:sea', label: '海钓', dimension: 'channel', active: true, channels: ['sea']}],
+                related: {}, dimensions: {}, redirects: {},
+            });
+            if (url.pathname === '/api/classifications/suggestions/mine') return reply([]);
             if (method === 'POST' && url.pathname === '/api/forum/posts') {
                 writes.push(request.postDataJSON());
                 saved = { ...saved, ...writes.at(-1) };
                 return reply(saved);
             }
+            if (url.pathname === '/api/forum/posts/99900/reading') return reply({related:[],latest:[]});
             if (url.pathname === '/api/forum/posts/99900') {
                 if (method === 'PUT') {
                     writes.push(request.postDataJSON());
@@ -47,8 +53,9 @@ try {
                 const section = url.searchParams.get('section');
                 const tag = url.searchParams.get('tag');
                 const keyword = url.searchParams.get('keyword');
-                const posts = Array.from({ length: 12 }, (_, i) => ({
+                const posts = Array.from({ length: 33 }, (_, i) => ({
                     ...template, id: (section === 'guide' ? 1000 : 2000) + i,
+                    is_pinned: i === 0, is_featured: i === 0,
                     title: `${section === 'guide' ? '攻略' : '社区'}海钓${i}`, section,
                 })).filter(p => (!tag || p.tag === tag) && (!keyword || p.title.includes(keyword)));
                 const skip = Number(url.searchParams.get('skip') || 0);
@@ -81,63 +88,60 @@ try {
             await page.goto(base + path);
             await settled();
             assert.equal(await page.locator('.page-head__title').innerText(), heading);
-            assert.equal(await page.locator('.post-row').count(), 10);
-            await page.locator('#loadMoreBtn').click();
+            assert.ok(await page.locator('#createPostLink').isVisible());
+            assert.equal(await page.locator('#createPostLink').getAttribute('href'), `${path}/create`);
+            assert.ok((await page.locator('.post-row').first().boundingBox()).y<=320);
+            assert.equal(await page.locator('.post-row').count(), 30);
+            assert.equal(await page.locator('.post-row').first().locator('.post-row__pin').innerText(), '置顶');
+            await page.locator('#loadMoreWrap').evaluate(el => el.scrollIntoView());
+            await page.waitForFunction(() => document.querySelectorAll('.post-row').length === 33);
             await settled();
-            assert.equal(await page.locator('.post-row').count(), 12);
-            assert.equal(requests.at(-1).params.section, section);
-            if (section === 'guide') {
-                assert.equal(await page.locator('.technique-card').count(), 5);
-                await page.evaluate(() => scrollTo(0, 0));
-                if (process.env.NO_SCREENSHOTS !== '1') await page.screenshot({ path: `${output}/categories-${width}.png`, fullPage: false });
-                for (const tag of ['路亚', '台钓', '黑坑', '野钓', '海钓']) {
-                    const loaded = page.waitForResponse(response => {
-                        const url = new URL(response.url());
-                        return url.pathname === '/api/forum/posts' && url.searchParams.get('tag') === tag;
-                    });
-                    await page.locator(`[data-guide-tag="${tag}"]`).click();
-                    const response = await loaded;
-                    await settled();
-                    assert.equal(new URL(page.url()).searchParams.get('tag'), tag);
-                    assert.equal(await page.locator('#guideResults').innerText(), `${tag}攻略`);
-                    assert.equal(await page.locator('.technique-card[aria-current="true"]').getAttribute('data-guide-tag'), tag);
-                    assert.equal(new URL(response.url()).searchParams.get('section'), 'guide');
-                    assert.equal(response.status(), 200);
-                    assert.equal(await page.locator('#createPostLink').getAttribute('href'), '/guides/create?tag=' + encodeURIComponent(tag));
-                }
-            } else {
-                assert.equal(await page.locator('.technique-card').count(), 0);
-                await page.locator('#tagFilter [data-tag="海钓"]').click();
+            assert.equal(await page.locator('.post-row h3 a').evaluateAll(rows => new Set(rows.map(row => row.href)).size), 33);
+            assert.equal(await page.locator('#loadMoreWrap').isVisible(), false);
+            for (const sort of ['active', 'hot']) {
+                await page.locator(`[data-sort="${sort}"]`).click();
+                await settled();
+                assert.equal(requests.at(-1).params.sort, sort);
+                assert.equal(requests.at(-1).params.skip, '0');
+                assert.equal(await page.locator('.post-row').count(), 30);
             }
+            await page.locator('#tagFilter [data-tag="海钓"]').click();
+            await settled();
+            assert.equal(new URL(page.url()).searchParams.get('term'), 'channel:sea');
+            if (section === 'guide') assert.equal(await page.locator('#guideResults').innerText(), '海钓攻略');
             await page.locator('#searchInput').fill('海钓1');
             await page.locator('#searchInput').press('Enter');
             await settled();
-            assert.equal(await page.locator('.post-row').count(), 3);
+            assert.equal(await page.locator('.post-row').count(), 11);
             assert.equal(requests.at(-1).path, '/api/forum/posts/search');
             assert.equal(requests.at(-1).params.section, section);
-            assert.equal(requests.at(-1).params.tag, '海钓');
+            assert.equal(requests.at(-1).params.term, 'channel:sea');
+            assert.equal(requests.at(-1).params.sort, 'hot');
             if (process.env.NO_SCREENSHOTS !== '1') await page.screenshot({ path: `${output}/${section}-${width}.png`, fullPage: false });
             if (section === 'guide') {
                 await page.locator('#tagFilter [data-tag=""]').click();
                 await settled();
-                assert.equal(new URL(page.url()).searchParams.has('tag'), false);
-                assert.equal(await page.locator('.technique-card[aria-current]').count(), 0);
+                assert.equal(new URL(page.url()).searchParams.has('term'), false);
                 assert.equal(await page.locator('#guideResults').innerText(), '全部攻略');
             }
             console.log(`OK ${width}px: ${section} list, search and pagination`);
         }
+        if (process.env.LIST_ONLY === '1') {
+            assert.deepEqual(errors, []);
+            await context.close();
+            continue;
+        }
         await page.goto(base + '/techniques?tag=海钓');
         await settled();
         assert.equal(new URL(page.url()).pathname, '/guides');
-        assert.equal(new URL(page.url()).searchParams.get('tag'), '海钓');
+        assert.equal(new URL(page.url()).searchParams.get('term'), 'channel:sea');
         await page.goto(base + '/forum?tag=技术分享');
         await settled();
         assert.equal(new URL(page.url()).pathname, '/guides');
-        // Historical content-type links now land on all guides after reclassification.
-        assert.equal(await page.locator('#tagFilter .chip--active').innerText(), '全部');
-        assert.equal(new URL(page.url()).searchParams.has('tag'), false);
+        assert.equal(new URL(page.url()).searchParams.get('tag'), '技术分享');
+        assert.equal(requests.at(-1).params.tag, '技术分享');
 
-        await page.locator('.topnav__cta').click();
+        await page.locator(width===390?'.tabbar__item--cta':'.topnav__cta').click();
         await settled();
         } else {
             await page.goto(base + '/publish', { waitUntil: 'domcontentloaded' });
@@ -147,12 +151,17 @@ try {
         assert.equal(await page.locator('.publish-option').count(), 2);
         await page.locator('.publish-option[href="/forum/create"]').click();
         await settled();
-        assert.equal(await page.locator('.page-head__title').innerText(), '发社区');
+        assert.equal(await page.locator('.compose-title').innerText(), '发社区');
         assert.equal(await page.locator('#section').inputValue(), 'community');
-        assert.equal(await page.locator('#tagChips [data-tag="技术分享"]').count(), 0);
-        await page.locator('#tagChips [data-tag="秀出鱼获"]').click();
-        assert.match(await page.locator('#postImageLimitText').innerText(), /3/);
+        assert.equal(await page.locator('#tag option[value="技术分享"]').count(), 0);
+        await page.click('#postClassification > summary');
+        await page.selectOption('#tag','秀出鱼获');
+        await page.click('#postClassification > summary');
+        assert.match(await page.locator('#postImageLimitText').innerText(), /9/);
         await page.locator('#title').fill('今天的海钓鱼获');
+        await page.click('#submitBtn');
+        assert.equal(writes.length,0);
+        assert.ok(await page.locator('#content').evaluate(el=>el===document.activeElement));
         await page.locator('#content').fill('记录一下今天的出钓经历');
         if (process.env.NO_SCREENSHOTS !== '1') await page.screenshot({ path: `${output}/create-community-${width}.png`, fullPage: true });
         await page.locator('#submitBtn').click();
@@ -162,21 +171,29 @@ try {
         assert.equal(await page.locator('#crumb-section').innerText(), '钓友社区');
 
         if (width === 390) {
+            // Post detail replaces the tab bar. Return to the feed to use the site-wide publish action.
+            await page.locator('.comment-dock .dock-prompt').waitFor();
+            assert.equal(await page.locator('#tabbar').isVisible(), false);
+            await page.locator('#crumb-section').click();
+            await page.waitForURL('**/forum');
+            assert.equal(await page.locator('.comment-dock').count(), 0);
             await page.locator('.tabbar__item--cta').click();
             await settled();
             assert.equal(new URL(page.url()).pathname, '/publish');
             await page.locator('.publish-option[href="/guides/create"]').click();
             await settled();
-            assert.equal(await page.locator('.page-head__title').innerText(), '写攻略');
+            assert.equal(await page.locator('.compose-title').innerText(), '写攻略');
         }
         await page.goto(base + '/forum/create?section=guide&tag=海钓');
         await settled();
         assert.equal(new URL(page.url()).pathname, '/guides/create');
-        assert.equal(await page.locator('.page-head__title').innerText(), '写攻略');
+        assert.equal(await page.locator('.compose-title').innerText(), '写攻略');
         assert.equal(await page.locator('#section').inputValue(), 'guide');
-        assert.equal(await page.locator('#tagChips .chip').count(), 6);
-        assert.equal(await page.locator('#tagChips [data-tag="秀出鱼获"]').count(), 0);
-        assert.equal(await page.locator('#tag').inputValue(), '海钓');
+        assert.equal(await page.locator('#tag option:not([disabled])').count(), 5);
+        assert.equal(await page.locator('#tag option[value="秀出鱼获"]').count(), 0);
+        await page.click('#postClassification > summary');
+        assert.equal(await page.locator('#postMainFields select:not(#tag)').inputValue(), 'channel:sea');
+        await page.selectOption('#tag','技术分享');
         await page.locator('#title').fill('海钓实战经验');
         await page.locator('#content').fill('一、线组\n说明可复用的方法与经验');
         if (process.env.NO_SCREENSHOTS !== '1') await page.screenshot({ path: `${output}/create-${width}.png`, fullPage: true });

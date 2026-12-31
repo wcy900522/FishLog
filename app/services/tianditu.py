@@ -29,7 +29,9 @@ def item(raw,kind='place'):
     name=str(raw.get('name') or raw.get('keyWord') or '')[:150]
     # Classification labels describe places, never permission to fish.
     if kind!='administrative':
-        kind=next((label for word,label in [('码头','pier'),('海洋牧场','marine_ranch'),('岛','island'),('海岸','coast')] if word in name),'place')
+        kind=next((label for word,label in [('码头','pier'),('海洋牧场','marine_ranch'),('海岸','coast')] if word in name),'place')
+        if kind=='place' and name.endswith('岛') and not any(name.endswith(city_name) for city_name in ('青岛','秦皇岛','葫芦岛')):
+            kind='island'
     return {'name':name,'latitude':xy[0],'longitude':xy[1],'address':str(raw.get('address') or '')[:300],
             'province':raw.get('province'),'city':raw.get('city'),'district':raw.get('county'),
             'admin_code':str(raw.get('adminCode') or ''),'place_type':kind,'source':'tianditu',
@@ -44,7 +46,7 @@ class TiandituProvider:
         if not settings.TIANDITU_SERVER_KEY:return failure('not_configured')
         cache_key=(path,json.dumps(params,sort_keys=True,ensure_ascii=False))
         # Single deployed worker: serialize all provider calls and bound queue wait.
-        try:await asyncio.wait_for(_LOCK.acquire(),timeout=3)
+        try:await asyncio.wait_for(_LOCK.acquire(),timeout=6)
         except asyncio.TimeoutError:return failure('timeout')
         try:
             now=time.monotonic();cached=_CACHE.get(cache_key)
@@ -52,7 +54,7 @@ class TiandituProvider:
             await asyncio.sleep(max(0,1-(time.monotonic()-_LAST)))
             _LAST=time.monotonic()
             try:
-                async with httpx.AsyncClient(timeout=httpx.Timeout(8,connect=3),trust_env=False) as client:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(10,connect=5),trust_env=False) as client:
                     res=await client.get(settings.TIANDITU_GEO_URL+path,params={**params,'tk':settings.TIANDITU_SERVER_KEY},headers={'User-Agent':'AnglrLog/3.2 (+https://www.anglrlog.com/)'})
                     res.raise_for_status();data=res.json()
                 if not isinstance(data,dict):return failure('invalid_response')

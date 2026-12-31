@@ -27,7 +27,7 @@ class SeaDiscoveryTest(unittest.IsolatedAsyncioTestCase):
         for i in range(11,19):
             self.db.add(FishingSpot(id=i,name="样本"+str(i),user_id=2,water_type="sea",
                 latitude=38.987654,longitude=121.123456,catalog_data={"private":"SECRET"},
-                fishing_status="confirmed_fishing",publish_status="published",last_verified_at=datetime.utcnow()))
+                fishing_status="confirmed_fishing",fishing_status_source="样本公开依据",publish_status="published",last_verified_at=datetime.utcnow()))
         self.db.flush()
         self.db.add_all([db.SeaSpotProfile(spot_id=i,role="fishing_spot",area_id=2,region_id=1,
                terrain="砂底",depth_min_m=5,depth_max_m=20,history_notes="SECRET") for i in range(11,19)])

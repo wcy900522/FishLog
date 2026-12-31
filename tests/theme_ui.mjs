@@ -62,7 +62,7 @@ try {
                 expect(css(root).colorScheme === theme, 'color scheme');
                 expect(css(document.body).backgroundColor === (light ? 'rgb(237, 247, 252)' : 'rgb(8, 21, 34)'), 'page');
                 expect(css(nav).backgroundColor === (light ? 'rgb(248, 252, 255)' : 'rgb(12, 32, 51)'), 'navigation');
-                expect(find('meta[name="theme-color"]').content === (light ? '#F8FCFF' : '#0C2033'), 'browser bar');
+                expect(find('meta[name="theme-color"]').content === (light ? '#F6FCFF' : '#061E2D'), 'browser bar');
                 expect(root.scrollWidth <= innerWidth, `overflow ${root.scrollWidth}`);
                 expect(!!desktop.offsetWidth === (innerWidth >= 992), 'desktop switch visibility');
                 const secondary = find('#anglrConfirmCancel');

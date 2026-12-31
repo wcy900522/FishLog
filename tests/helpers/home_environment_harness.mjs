@@ -27,6 +27,10 @@ function harness({home=true}={}){
   else data={results:[]};
   if(data instanceof Error)throw data;return {ok:true,json:async()=>data};
  }};
+ if(home){
+  vm.runInNewContext(fs.readFileSync('app/static/js/home-weather-request.js','utf8'),context);
+  context.window.AnglrHomeWeatherView={render(){},renderAssessment(){},renderAdvice(){},zoneFor:()=> 'Asia/Shanghai'};
+ }
  vm.runInNewContext(source,context);
  return {api:context.window.test,el,local,session,requests,timers,events,setSpots:s=>spots=s,setSpot:s=>spot=s,setPermission:p=>permission=p,setGeo:g=>geo=g,setWeather:w=>weather=w,setMarine:m=>marine=m,setGeocode:g=>geocode=g,geoCalls:()=>geoCalls,advance:ms=>now+=ms,now:()=>now};
 }

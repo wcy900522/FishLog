@@ -34,10 +34,10 @@
    <div><h2 id="marinePlaceHeading">沿海海况</h2><p id="marineOverviewTime"></p></div>
    <button type="button" class="btn btn-secondary" id="marineRefresh"><i class="fas fa-rotate" aria-hidden="true"></i>更新海况</button>
   </header>
-  <details class="marine-picker filter-more" id="marinePicker">
+  <details class="marine-picker filter-more" id="marinePicker" open>
    <summary>更换地点</summary>
    <div class="marine-toolbar">
-   <label>地点范围<select id="marineSea"><option value="">全部沿海地点</option><option value="bohai">环渤海</option><option value="northern_yellow_sea">黄海北部</option><option value="liaoning">辽宁</option><option value="hebei">河北</option><option value="tianjin">天津</option></select></label>
+   <label>地点范围<select id="marineSea"><option value="">全部沿海地点</option><option value="bohai">环渤海</option><option value="northern_yellow_sea">黄海北部</option><option value="yellow_sea">黄海</option><option value="east_china_sea">东海</option><option value="south_china_sea">南海</option></select></label>
    <label>地点类型<select id="marinePlaceType"><option value="">全部类型</option></select></label>
    <label class="marine-place-select">海岸 / 钓点<select id="marineRegion" aria-label="海岸或钓点"></select></label>
    <button type="button" class="btn btn-secondary" id="marineLocate"><i class="fas fa-location-crosshairs" aria-hidden="true"></i>使用当前位置</button>
@@ -66,7 +66,7 @@
  </div>
 </div>
 <script defer src="/static/js/spot-catalog.js?v={{ theme_v }}"></script>
-<script defer src="/static/js/tide.js?v=20261215-dark-ocean-{{ asset_v }}"></script>
+<script defer src="/static/js/tide.js?v=20261225-marine-sync"></script>
 <script defer src="/static/js/timeline.js?v={{ asset_v }}"></script>
-<script defer src="/static/js/marine.js?v={{ theme_v }}"></script>
+<script defer src="/static/js/marine.js?v=20261225-marine-sync"></script>
 {% endblock %}

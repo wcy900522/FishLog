@@ -146,6 +146,7 @@
         const form = node('form');
         form.noValidate = true;
         form.className='card card-body review-decision';
+        const quick = $('reviewWorkspace').dataset.quickPublish === '1';
         const isCatalog = d.catalog_key && !d.is_sea;
         const catalog = d.catalog_data || {};
         form.append(node('h3','审核决定'));
@@ -172,10 +173,13 @@
         const longitude=field(position,'longitude','经度（WGS84）',{type:'number',value:trustedCoords?coords.longitude:''});
         const isAreaReference=coords.accuracy==='area_reference'||coords===areaReference||
             (coords===d&&catalog.coordinate_accuracy==='area_reference');
-        field(position,'expires_at','授权截止时间',{type:'datetime-local',value:localDate(activePermit?permit.expires_at:null)});
+        field(position,'expires_at',quick?'授权截止时间（留空默认十年）':'授权截止时间',{type:'datetime-local',value:quick&&!activePermit?'':localDate(activePermit?permit.expires_at:null)});
         const access = field(position,'fishing_status','实际作钓点准入',{choices:[
             ['','请选择已核实的准入结论'],['confirmed_fishing','可作钓'],['conditional_fishing','有条件开放']
         ],value:['confirmed_fishing','conditional_fishing'].includes(d.fishing_status)?d.fishing_status:''});
+        if (quick && !permit && trustedCoords && latitude.value && longitude.value && !['restricted','prohibited'].includes(d.fishing_status)) {
+            mode.value = isAreaReference ? 'area_reference' : 'point';
+        }
         form.append(position);
         const evidence = node('section');
         evidence.className='review-evidence';
@@ -183,9 +187,9 @@
         const validSources = d.sources.filter(s=>Object.hasOwn(kinds,s.kind));
         const catalogSources = (catalog.sources||[]).filter(s=>Object.hasOwn(kinds,s.source_type));
         const source = field(evidence,'source_id','核验来源',{choices:[
-            ['','请选择来源'],...validSources.map(s=>[s.id,s.title+' · '+kinds[s.kind]]),
+            ['',quick?'管理员审核确认（自动记录）':'请选择来源'],...validSources.map(s=>[s.id,s.title+' · '+kinds[s.kind]]),
             ...catalogSources.map((s,i)=>['catalog:'+i,s.title+' · 已导入来源']),['new','添加来源']
-        ],value:validSources.some(s=>s.id===coords.source_id)?coords.source_id:validSources.length?validSources[0].id:catalogSources.length?'catalog:0':'new'});
+        ],value:validSources.some(s=>s.id===coords.source_id)?coords.source_id:validSources.length?validSources[0].id:catalogSources.length?'catalog:0':quick?'':'new'});
         const sourceLink=node('a','查看来源网页');
         sourceLink.target='_blank';
         sourceLink.rel='noopener noreferrer';
@@ -223,7 +227,7 @@
         sync();
         const actions = node('div');
         actions.className='catalog-actions review-actions';
-        const approve = node('button',d.publish_status==='published'?'保存公开设置':'通过并公开');
+        const approve = node('button',d.publish_status==='published'?'保存公开设置':quick?'快速审核并公开':'通过并公开');
         approve.className='btn btn-primary';
         approve.disabled=!!d.feedback.length;
         actions.append(approve,button(d.publish_status==='published'?'撤下公开':'退回修改',async()=>{
@@ -241,17 +245,18 @@
                     map_mode:position.hidden?mode.value:'grant'};
                 if (isCatalog) Object.assign(payload,{rights_notes:value('rights_notes'),access_evidence:value('access_evidence')});
                 if (!evidence.hidden) {
-                    if (!source.value) throw Error('请选择可靠的核验来源');
+                    if (!quick && !source.value) throw Error('请选择可靠的核验来源');
                     if (source.value==='new') payload.source={kind:value('kind'),title:value('title'),url:value('url')};
                     else if (source.value.startsWith('catalog:')) {
                         const selected=catalogSources[Number(source.value.split(':')[1])];
                         payload.source={kind:selected.source_type,title:selected.title.slice(0,100),url:selected.url};
                     }
-                    else payload.source_id=Number(source.value);
+                    else if (source.value) payload.source_id=Number(source.value);
                 }
                 if (!position.hidden) {
-                    if (!value('latitude')||!value('longitude')||!value('expires_at')) throw Error('请填写公开坐标及授权截止时间');
-                    payload.position={accuracy:mode.value,latitude:value('latitude'),longitude:value('longitude'),expires_at:new Date(value('expires_at')).toISOString()};
+                    if (!value('latitude')||!value('longitude')||(!quick&&!value('expires_at'))) throw Error('请填写公开坐标及授权截止时间');
+                    payload.position={accuracy:mode.value,latitude:value('latitude'),longitude:value('longitude')};
+                    if (value('expires_at')) payload.position.expires_at = new Date(value('expires_at')).toISOString();
                     if (mode.value==='point') {
                         if (!access.value) throw Error('请选择已核实的作钓准入结论');
                         payload.fishing_status=access.value;
